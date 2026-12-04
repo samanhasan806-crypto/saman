@@ -371,11 +371,13 @@
     height: clamp(220px, 34vw, 440px);
     background: linear-gradient(135deg, #0b1f3f, #163e7a);
     overflow: hidden;
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
   @media (min-width: 900px) {
     .cover-wrap {
-      height: clamp(320px, 30vw, 450px);
+      height: clamp(340px, 36vw, 520px);
     }
   }
   .cover-wrap img.cover-fg,
@@ -389,6 +391,15 @@
     object-fit: cover;
     object-position: center center;
     display: block;
+  }
+  @media (min-width: 900px) {
+    .cover-wrap.portrait-cover-desktop img.cover-fg {
+      width: auto;
+      height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      margin: 0 auto;
+    }
   }
   .media-blur-bg {
     position: absolute;
@@ -571,6 +582,10 @@
   .c-vib { background: var(--viber); }
   .c-call { background: #1c1e21; }
   .c-fb { background: #1877f2; }
+  .c-ig { background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af, #515bd4); }
+  .c-tg { background: #229ed9; }
+  .c-tt { background: #111827; border: 1px solid rgba(255,255,255,0.22); }
+  .c-imo { background: #0088ff; }
 
   .toggle-chip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
   @media (min-width: 560px) { .toggle-chip-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -660,10 +675,34 @@
   }
   .cat-pill.active { background: var(--primary); color: #fff; }
 
+  #productsFeed {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+  @media (min-width: 900px) {
+    #productsFeed {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      padding: 0 12px;
+      align-items: stretch;
+    }
+    #productsFeed > .note-post-card {
+      grid-column: 1 / -1;
+    }
+  }
   .post-card {
     background: var(--card); border-radius: 0; box-shadow: var(--shadow); width: 100%;
-    margin-bottom: 12px; overflow: hidden; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    margin-bottom: 0; overflow: hidden; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
     display: flex; flex-direction: column;
+  }
+  @media (min-width: 900px) {
+    .post-card {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
   }
   .post-card.pinned { border-top: 2px solid var(--primary); border-bottom: 2px solid var(--primary); }
   .post-card.visual-matched-card { border-top: 2.5px solid #16a34a; border-bottom: 2.5px solid #16a34a; }
@@ -1650,6 +1689,22 @@
           <span>📤 شێرکردنی سایت</span>
           <span id="toggleStateLbl_shareSite">چالاکە</span>
         </button>
+        <button type="button" id="toggleBtn_instagram" class="toggle-channel-btn" onclick="toggleContactChannelVisibility('instagram')">
+          <span>📸 ئینستاگرام</span>
+          <span id="toggleStateLbl_instagram">چالاکە</span>
+        </button>
+        <button type="button" id="toggleBtn_telegram" class="toggle-channel-btn" onclick="toggleContactChannelVisibility('telegram')">
+          <span>✈️ تێلێگرام</span>
+          <span id="toggleStateLbl_telegram">چالاکە</span>
+        </button>
+        <button type="button" id="toggleBtn_tiktok" class="toggle-channel-btn" onclick="toggleContactChannelVisibility('tiktok')">
+          <span>🎵 تیکتۆک</span>
+          <span id="toggleStateLbl_tiktok">چالاکە</span>
+        </button>
+        <button type="button" id="toggleBtn_imo" class="toggle-channel-btn" onclick="toggleContactChannelVisibility('imo')">
+          <span>📞 ئیمۆ</span>
+          <span id="toggleStateLbl_imo">چالاکە</span>
+        </button>
       </div>
 
       <hr style="margin:14px 0; border:none; border-top:1px solid var(--border);">
@@ -1694,7 +1749,27 @@
         <label class="form-label">⚡ لینکی ڕاستەوخۆی مەسنجەری پەیج (بۆ ناردنی لیستی داواکاری کڕیار ڕاستەوخۆ بۆ مەسنجەرت)</label>
         <input id="setMessengerPageLink" class="form-input" placeholder="https://m.me/YourPageUsername">
       </div>
-      <button type="button" class="btn-full" onclick="saveShopLinks()">💾 پاشەکەوتکردنی زانیاری دوکان و مەسنجەر</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label class="form-label">📸 لینکی ئینستاگرام (Instagram URL)</label>
+          <input id="setInstagramLink" class="form-input" placeholder="https://instagram.com/yourpage">
+        </div>
+        <div class="form-group">
+          <label class="form-label">🎵 لینکی تیکتۆک (TikTok URL)</label>
+          <input id="setTiktokLink" class="form-input" placeholder="https://www.tiktok.com/@yourusername">
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label class="form-label">✈️ تێلێگرام (لینک، یوزەرنەیم یان ژمارە مۆبایل)</label>
+          <input id="setTelegramLink" class="form-input" placeholder="https://t.me/username یان +964750... یان @username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">📞 ئیمۆ (IMO لینک، ژمارە مۆبایل یان ID)</label>
+          <input id="setImoLink" class="form-input" placeholder="https://imo.im/... یان +964750... یان IMO ID">
+        </div>
+      </div>
+      <button type="button" class="btn-full" onclick="saveShopLinks()">💾 پاشەکەوتکردنی زانیاری دوکان و تۆڕە کۆمەڵایەتییەکان</button>
 
       <hr style="margin:14px 0; border:none; border-top:1px solid var(--border);">
       <div class="box-title"><span>🔐 دانان و گۆڕینی ئیمێڵ و پاسۆردی بەڕێوەبەر</span></div>
@@ -1758,6 +1833,10 @@
         <a id="linkMsg" href="https://m.me/" target="_blank" rel="noopener noreferrer" class="c-btn c-msg">⚡ <span data-t="messenger">مەسنجەر</span></a>
         <a id="linkVib" href="#" class="c-btn c-vib">💜 <span data-t="viber">ڤایبەر</span></a>
         <a id="linkFb" href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="c-btn c-fb">📘 <span data-t="facebook">پەیج</span></a>
+        <a id="linkIg" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-ig hidden">📸 <span data-t="instagram">ئینستاگرام</span></a>
+        <a id="linkTg" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-tg hidden">✈️ <span data-t="telegram">تێلێگرام</span></a>
+        <a id="linkTt" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-tt hidden">🎵 <span data-t="tiktok">تیکتۆک</span></a>
+        <a id="linkImo" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-imo hidden">📞 <span data-t="imo">ئیمۆ</span></a>
       </div>
     </div>
   </section>
@@ -2613,6 +2692,10 @@ const defaultState = {
   viber: '',
   fbPage: 'https://facebook.com',
   messengerPageLink: 'https://m.me/',
+  instagramLink: '',
+  tiktokLink: '',
+  telegramLink: '',
+  imoLink: '',
   channelVisibility: {
     whatsapp: true,
     messenger: true,
@@ -2620,7 +2703,11 @@ const defaultState = {
     phone: true,
     facebook: true,
     location: true,
-    shareSite: true
+    shareSite: true,
+    instagram: false,
+    telegram: false,
+    tiktok: false,
+    imo: false
   },
   orderChannels: {
     whatsapp: true,
@@ -2951,7 +3038,7 @@ const i18n = {
     similar_items_lbl: '🔗 کاڵا هاوشێوەکان (بۆ لای ڕاست و چەپ ڕایبکێشە)',
     shop_sub: 'فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر',
     gps: 'نەخشە (GPS)', call: 'پەیوەندی', whatsapp: '', messenger: 'مەسنجەر',
-    viber: '', facebook: 'پەیج', share_site_btn: 'شێرکردنی سایت',
+    viber: '', facebook: 'پەیج', share_site_btn: 'شێرکردنی سایت', instagram: 'ئینستاگرام', telegram: 'تێلێگرام', tiktok: 'تیکتۆک', imo: 'ئیمۆ',
     tv_news_label: 'هەواڵی ڕۆژانە',
     search_placeholder: '🔍 گەڕان بە ناوی کاڵا یان مۆدێل...',
     all_years: '📅 هەموو ساڵەکان (٢٠٢٦ - ٢١٠٠)', year_prefix: 'ساڵی',
@@ -3012,7 +3099,7 @@ const i18n = {
     similar_items_lbl: '🔗 کەلوپەلێن هەڤشێوە (بۆ راست و چەپ بکێشە)',
     shop_sub: 'فروشتنا هەمی جورێن پارچەیێن یەدەگ یێن سەلاجە، سپلیت، جلشۆر و قاپشۆران',
     gps: 'نەخشە (GPS)', call: 'پەیوەندی', whatsapp: '', messenger: 'مەسنجەر',
-    viber: '', facebook: 'پەیج', share_site_btn: 'بەلاڤکرنا مالپەری',
+    viber: '', facebook: 'پەیج', share_site_btn: 'بەلاڤکرنا مالپەری', instagram: 'ئینستاگرام', telegram: 'تێلێگرام', tiktok: 'تیکتۆک', imo: 'ئیمۆ',
     tv_news_label: 'نووچەیێن رۆژانە',
     search_placeholder: '🔍 لێگەریان ب ناڤێ کەلوپەلی یان مۆدێلی...',
     all_years: '📅 هەمی سال (٢٠٢٦ - ٢١٠٠)', year_prefix: 'سالا',
@@ -3073,7 +3160,7 @@ const i18n = {
     similar_items_lbl: '🔗 قطع مشابهة (اسحب يميناً ويساراً)',
     shop_sub: 'بيع جميع قطع غيار الثلاجات والسبلت والغسالات والجلايات',
     gps: 'الخريطة (GPS)', call: 'اتصال', whatsapp: '', messenger: 'ماسنجر',
-    viber: '', facebook: 'الصفحة', share_site_btn: 'مشاركة الموقع',
+    viber: '', facebook: 'الصفحة', share_site_btn: 'مشاركة الموقع', instagram: 'إنستغرام', telegram: 'تيليجرام', tiktok: 'تيك توك', imo: 'إيمو',
     tv_news_label: 'أخبار يومية',
     search_placeholder: '🔍 بحث باسم القطعة أو الموديل...',
     all_years: '📅 كل السنوات (٢٠٢٦ - ٢١٠٠)', year_prefix: 'سنة',
@@ -3134,7 +3221,7 @@ const i18n = {
     similar_items_lbl: '🔗 Similar Items (Swipe left or right)',
     shop_sub: 'Spare parts for refrigerators, split ACs, washing machines & dishwashers',
     gps: 'Map (GPS)', call: 'Call', whatsapp: '', messenger: 'Messenger',
-    viber: '', facebook: 'Page', share_site_btn: 'Share Site',
+    viber: '', facebook: 'Page', share_site_btn: 'Share Site', instagram: 'Instagram', telegram: 'Telegram', tiktok: 'TikTok', imo: 'IMO',
     tv_news_label: 'Daily News',
     search_placeholder: '🔍 Search by part name or model...',
     all_years: '📅 All Years (2026 - 2100)', year_prefix: 'Year',
@@ -3688,6 +3775,10 @@ function buildPublicShareableDbPayload() {
     viber: state.viber,
     fbPage: state.fbPage,
     messengerPageLink: state.messengerPageLink,
+    instagramLink: state.instagramLink,
+    tiktokLink: state.tiktokLink,
+    telegramLink: state.telegramLink,
+    imoLink: state.imoLink,
     channelVisibility: state.channelVisibility,
     orderChannels: state.orderChannels,
     coverType: state.coverType,
@@ -4240,11 +4331,17 @@ function ensureStateArrays() {
     state.maintenanceMessages = { ...defaultState.maintenanceMessages };
   }
   if (!state.channelVisibility || typeof state.channelVisibility !== 'object') {
-    state.channelVisibility = { whatsapp: true, messenger: true, viber: true, phone: true, facebook: true, location: true, shareSite: true };
+    state.channelVisibility = { whatsapp: true, messenger: true, viber: true, phone: true, facebook: true, location: true, shareSite: true, instagram: false, telegram: false, tiktok: false, imo: false };
   }
-  if (typeof state.channelVisibility.shareSite === 'undefined') {
-    state.channelVisibility.shareSite = true;
-  }
+  if (typeof state.channelVisibility.shareSite === 'undefined') state.channelVisibility.shareSite = true;
+  if (typeof state.channelVisibility.instagram === 'undefined') state.channelVisibility.instagram = false;
+  if (typeof state.channelVisibility.telegram === 'undefined') state.channelVisibility.telegram = false;
+  if (typeof state.channelVisibility.tiktok === 'undefined') state.channelVisibility.tiktok = false;
+  if (typeof state.channelVisibility.imo === 'undefined') state.channelVisibility.imo = false;
+  if (typeof state.instagramLink !== 'string') state.instagramLink = '';
+  if (typeof state.tiktokLink !== 'string') state.tiktokLink = '';
+  if (typeof state.telegramLink !== 'string') state.telegramLink = '';
+  if (typeof state.imoLink !== 'string') state.imoLink = '';
   if (!state.orderChannels || typeof state.orderChannels !== 'object') {
     state.orderChannels = { whatsapp: true, messenger: true };
   }
@@ -4625,7 +4722,21 @@ function applyShopProfile() {
   document.getElementById('linkVib').href = cleanVib ? ('viber://chat?number=%2B' + cleanVib) : '#';
   document.getElementById('linkFb').href = safeUrl(state.fbPage || 'https://facebook.com', 'https://facebook.com');
 
-  const vis = state.channelVisibility || { whatsapp: true, messenger: true, viber: true, phone: true, facebook: true, location: true, shareSite: true };
+  const igUrl = formatInstagramUrl(state.instagramLink);
+  const tgUrl = formatTelegramUrl(state.telegramLink);
+  const ttUrl = formatTikTokUrl(state.tiktokLink);
+  const imoUrl = formatImoUrl(state.imoLink);
+
+  const igEl = document.getElementById('linkIg');
+  const tgEl = document.getElementById('linkTg');
+  const ttEl = document.getElementById('linkTt');
+  const imoEl = document.getElementById('linkImo');
+  if (igEl) igEl.href = igUrl;
+  if (tgEl) tgEl.href = tgUrl;
+  if (ttEl) ttEl.href = ttUrl;
+  if (imoEl) imoEl.href = imoUrl;
+
+  const vis = state.channelVisibility || {};
   document.getElementById('linkWa').classList.toggle('hidden', vis.whatsapp === false);
   document.getElementById('linkMsg').classList.toggle('hidden', vis.messenger === false);
   document.getElementById('linkVib').classList.toggle('hidden', vis.viber === false);
@@ -4633,11 +4744,16 @@ function applyShopProfile() {
   document.getElementById('linkFb').classList.toggle('hidden', vis.facebook === false);
   document.getElementById('addressBarBox').classList.toggle('hidden', vis.location === false);
   document.getElementById('btnShareSiteRow').classList.toggle('hidden', vis.shareSite === false);
+  if (igEl) igEl.classList.toggle('hidden', vis.instagram !== true);
+  if (tgEl) tgEl.classList.toggle('hidden', vis.telegram !== true);
+  if (ttEl) ttEl.classList.toggle('hidden', vis.tiktok !== true);
+  if (imoEl) imoEl.classList.toggle('hidden', vis.imo !== true);
 
-  ['whatsapp', 'messenger', 'viber', 'phone', 'facebook', 'location', 'shareSite'].forEach(ch => {
+  ['whatsapp', 'messenger', 'viber', 'phone', 'facebook', 'location', 'shareSite', 'instagram', 'telegram', 'tiktok', 'imo'].forEach(ch => {
     const btn = document.getElementById('toggleBtn_' + ch);
     const lbl = document.getElementById('toggleStateLbl_' + ch);
-    const isOn = vis[ch] !== false;
+    const defaultOn = !['instagram', 'telegram', 'tiktok', 'imo'].includes(ch);
+    const isOn = defaultOn ? (vis[ch] !== false) : (vis[ch] === true);
     if (btn) {
       btn.classList.toggle('is-on', isOn);
       btn.classList.toggle('is-off', !isOn);
@@ -4672,6 +4788,13 @@ function applyShopProfile() {
     cVid.classList.add('hidden');
     cImg.classList.remove('hidden');
     const safeCoverSrc = safeUrl(state.coverImg, DEFAULT_AVATAR);
+    cImg.onload = function() {
+      const wrapEl = document.getElementById('coverWrapBox');
+      if (wrapEl) {
+        const isPortrait = cImg.naturalHeight > cImg.naturalWidth * 1.05;
+        wrapEl.classList.toggle('portrait-cover-desktop', isPortrait);
+      }
+    };
     cImg.src = safeCoverSrc;
     if (cBlur) {
       cBlur.src = safeCoverSrc;
@@ -4693,6 +4816,14 @@ function applyShopProfile() {
   document.getElementById('setViber').value = state.viber;
   document.getElementById('setFbPage').value = state.fbPage;
   document.getElementById('setMessengerPageLink').value = state.messengerPageLink || '';
+  const igInp = document.getElementById('setInstagramLink');
+  const tgInp = document.getElementById('setTelegramLink');
+  const ttInp = document.getElementById('setTiktokLink');
+  const imoInp = document.getElementById('setImoLink');
+  if (igInp) igInp.value = state.instagramLink || '';
+  if (tgInp) tgInp.value = state.telegramLink || '';
+  if (ttInp) ttInp.value = state.tiktokLink || '';
+  if (imoInp) imoInp.value = state.imoLink || '';
   document.getElementById('setAdminEmail').value = state.adminEmailHint || '';
 
   const cfg = getAllUniversalDbConfig();
@@ -4730,10 +4861,67 @@ function applyShopProfile() {
 function toggleContactChannelVisibility(channel) {
   if (!validateCurrentDeviceAdminAccess()) return;
   if (!state.channelVisibility) state.channelVisibility = {};
-  state.channelVisibility[channel] = state.channelVisibility[channel] === false ? true : false;
+  const optChannels = ['instagram', 'telegram', 'tiktok', 'imo'];
+  if (optChannels.includes(channel)) {
+    state.channelVisibility[channel] = state.channelVisibility[channel] === true ? false : true;
+  } else {
+    state.channelVisibility[channel] = state.channelVisibility[channel] === false ? true : false;
+  }
+  const nowActive = optChannels.includes(channel) ? (state.channelVisibility[channel] === true) : (state.channelVisibility[channel] !== false);
   saveState();
   applyShopProfile();
-  showToast(state.channelVisibility[channel] ? '✅ دوگمەکە لەسەر سایت دانرایەوە' : '🚫 دوگمەکە لەسەر سایت لابرا');
+  showToast(nowActive ? '✅ دوگمەکە لەسەر سایت دانرایەوە' : '🚫 دوگمەکە لەسەر سایت لابرا');
+}
+
+function normalizeIraqPhoneForSocial(raw) {
+  let digits = String(raw || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00964')) digits = digits.slice(2);
+  else if (digits.startsWith('07') && digits.length === 11) digits = '964' + digits.slice(1);
+  else if (digits.startsWith('7') && digits.length === 10) digits = '964' + digits;
+  return digits;
+}
+
+function formatInstagramUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '#';
+  if (/^https?:\/\//i.test(s)) return safeUrl(s, '#');
+  const handle = s.replace(/^@+/, '').replace(/^instagram\.com\//i, '').replace(/\/+$/, '');
+  return handle ? safeUrl('https://instagram.com/' + handle, '#') : '#';
+}
+
+function formatTikTokUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '#';
+  if (/^https?:\/\//i.test(s)) return safeUrl(s, '#');
+  const clean = s.replace(/^tiktok\.com\//i, '').replace(/\/+$/, '');
+  if (!clean) return '#';
+  const handle = clean.startsWith('@') ? clean : ('@' + clean);
+  return safeUrl('https://www.tiktok.com/' + handle, '#');
+}
+
+function formatTelegramUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '#';
+  if (/^https?:\/\//i.test(s)) return safeUrl(s, '#');
+  const phoneDigits = normalizeIraqPhoneForSocial(s);
+  if (phoneDigits && /^[\d+\s()-]+$/.test(s)) {
+    return safeUrl('https://t.me/+' + phoneDigits, '#');
+  }
+  const user = s.replace(/^@+/, '').replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i, '').replace(/\/+$/, '');
+  return user ? safeUrl('https://t.me/' + user, '#') : '#';
+}
+
+function formatImoUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '#';
+  if (/^https?:\/\//i.test(s)) return safeUrl(s, '#');
+  const phoneDigits = normalizeIraqPhoneForSocial(s);
+  if (phoneDigits && /^[\d+\s()-]+$/.test(s)) {
+    return safeUrl('https://imo.im/+' + phoneDigits, '#');
+  }
+  const cleanId = encodeURIComponent(s.replace(/^@+/, ''));
+  return cleanId ? safeUrl('https://imo.im/' + cleanId, '#') : '#';
 }
 
 function updateOrderChannelButtonsUi() {
@@ -5431,7 +5619,7 @@ function renderFeed() {
           '</div>'
         : '';
 
-      return '<article class="post-card ' + (item.pinned ? 'pinned' : '') + '">' +
+      return '<article class="post-card note-post-card ' + (item.pinned ? 'pinned' : '') + '">' +
         '<div class="post-head">' +
           '<div class="post-author">' +
             '<img src="' + safeUrl(state.avatarImg, DEFAULT_AVATAR) + '" alt="">' +
@@ -7569,10 +7757,14 @@ function saveShopLinks() {
   state.viber = (document.getElementById('setViber').value || '').trim() || state.viber;
   state.fbPage = (document.getElementById('setFbPage').value || '').trim() || state.fbPage;
   state.messengerPageLink = (document.getElementById('setMessengerPageLink').value || '').trim() || 'https://m.me/';
+  state.instagramLink = (document.getElementById('setInstagramLink')?.value || '').trim();
+  state.tiktokLink = (document.getElementById('setTiktokLink')?.value || '').trim();
+  state.telegramLink = (document.getElementById('setTelegramLink')?.value || '').trim();
+  state.imoLink = (document.getElementById('setImoLink')?.value || '').trim();
   saveState();
   applyShopProfile();
   renderFeed();
-  showToast('💾 زانیاری دوکان و مەسنجەر پاشەکەوت کران');
+  showToast('💾 زانیاری دوکان و تۆڕە کۆمەڵایەتییەکان پاشەکەوت کران');
 }
 
 function togglePassVis() {
