@@ -366,27 +366,26 @@
   .cover-wrap {
     position: relative;
     width: 100%;
-    height: 220px;
-    background: linear-gradient(135deg, #0d47a1, #1976d2);
+    height: 230px;
+    background: linear-gradient(135deg, #0b1f3f, #163e7a);
     overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
   @media (min-width: 640px) {
-    .cover-wrap { height: 300px; }
+    .cover-wrap { height: 320px; }
   }
   @media (min-width: 900px) {
-    .cover-wrap { height: 350px; }
+    .cover-wrap { height: 400px; }
   }
   .cover-wrap img,
   .cover-wrap video {
-    position: absolute;
-    top: 0;
-    left: 0;
     width: 100%;
     height: 100%;
-    min-width: 100%;
-    min-height: 100%;
-    max-width: none;
-    object-fit: cover;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
     object-position: center center;
     display: block;
   }
@@ -695,14 +694,14 @@
   .usd-price-tag { background: #dbeafe; color: #1d4ed8; font-size: 14px; font-weight: 900; }
 
   .media-main {
-    position: relative; background: #000; height: 290px; max-height: 420px; display: flex;
+    position: relative; background: #0f1115; height: 300px; max-height: 520px; display: flex;
     align-items: center; justify-content: center; overflow: hidden; width: 100%;
   }
   @media (min-width: 768px) {
-    .media-main { height: 380px; }
+    .media-main { height: 440px; max-height: 540px; }
   }
   .media-main img { cursor: zoom-in; }
-  .media-main img, .media-main video { width: 100%; height: 100%; max-height: 420px; object-fit: cover; }
+  .media-main img, .media-main video { width: 100%; height: 100%; max-height: 100%; object-fit: contain; object-position: center center; display: block; }
   .zoom-hint {
     position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #fff;
     font-size: 11px; padding: 3px 8px; border-radius: 12px; z-index: 4; cursor: zoom-in;
@@ -983,10 +982,27 @@
   .similar-mini-card:hover { border-color: var(--primary); transform: translateY(-1px); }
   .similar-mini-card img {
     width: 100%;
-    height: 74px;
-    object-fit: cover;
+    height: 78px;
+    object-fit: contain;
     display: block;
-    background: #111;
+    background: var(--subtle-surface);
+  }
+  .similar-pct-badge {
+    display: inline-block;
+    align-self: flex-start;
+    background: #dcfce7;
+    color: #14532d;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+    padding: 1px 5px;
+    font-size: 10px;
+    font-weight: 900;
+    margin-bottom: 2px;
+  }
+  body.dark-mode .similar-pct-badge {
+    background: rgba(22, 163, 74, 0.25);
+    color: #86efac;
+    border-color: rgba(134, 239, 172, 0.35);
   }
   .similar-mini-body {
     padding: 5px 6px;
@@ -1509,7 +1525,7 @@
       </div>
       <div class="sound-choice-box">
         <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-          <input type="checkbox" id="dbAutoSyncCheckbox" checked style="width:18px; height:18px;">
+          <input type="checkbox" id="dbAutoSyncCheckbox" checked onchange="toggleAutoDbPushAndPull(this.checked)" style="width:18px; height:18px;">
           <span>🔄 هاوکاتکردنی خۆکار لەگەڵ داتابەیس و گەیاندنی بە بینەران</span>
         </label>
       </div>
@@ -3750,6 +3766,10 @@ function saveDatabaseSettings() {
   pushStateToUniversalDb(false);
 }
 
+let isDbPushInFlight = false;
+let dbPushQueued = false;
+let lastLocalMutationAt = 0;
+
 async function pushStateToUniversalDb(silent = false) {
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('dbActionStatus');
@@ -3761,8 +3781,14 @@ async function pushStateToUniversalDb(silent = false) {
     return false;
   }
 
+  if (isDbPushInFlight) {
+    dbPushQueued = true;
+    return true;
+  }
+
+  isDbPushInFlight = true;
   try {
-    setSyncStatusIndicator('🔄 خەریکی ناردنە بۆ داتابەیس...', false);
+    setSyncStatusIndicator('🔄 خەریکی ناردنی ئۆتۆماتیکیە بۆ داتابەیس...', false);
     const payload = buildPublicShareableDbPayload();
     const req = buildUniversalDbRequest(cfg, 'PUT', payload);
     const resp = await fetch(req.endpoint, { method: req.method, headers: req.headers, body: req.body });
@@ -3780,6 +3806,12 @@ async function pushStateToUniversalDb(silent = false) {
       showToast('❌ هەڵە لە ناردن بۆ داتابەیس');
     }
     return false;
+  } finally {
+    isDbPushInFlight = false;
+    if (dbPushQueued) {
+      dbPushQueued = false;
+      pushStateToUniversalDb(true);
+    }
   }
 }
 
@@ -3787,11 +3819,17 @@ async function pullStateFromUniversalDb(silent = false) {
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('dbActionStatus');
   if (!cfg.url) return false;
+  if (silent && (isDbPushInFlight || AUTO_DB_PUSH_CONF.pushTimer !== null || (Date.now() - lastLocalMutationAt < 5000))) {
+    return false;
+  }
 
   try {
     const req = buildUniversalDbRequest(cfg, 'GET', null);
     const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    if (silent && (isDbPushInFlight || AUTO_DB_PUSH_CONF.pushTimer !== null || (Date.now() - lastLocalMutationAt < 5000))) {
+      return false;
+    }
     const rawJson = await resp.json();
     let remote = rawJson;
     if (Array.isArray(rawJson) && rawJson[0] && rawJson[0].payload) remote = rawJson[0].payload;
@@ -3870,12 +3908,31 @@ function startUniversalDbAutoSyncLoop() {
   }, AUTO_DB_PUSH_CONF.pollIntervalMs);
 }
 
-function scheduleAutoPushToUniversalDb() {
+function scheduleAutoPushToUniversalDb(immediate = false) {
   const cfg = getAllUniversalDbConfig();
   if (!cfg.url || !cfg.autoSync) return;
-  if (AUTO_DB_PUSH_CONF.pushTimer) clearTimeout(AUTO_DB_PUSH_CONF.pushTimer);
-  AUTO_DB_PUSH_CONF.pushTimer = setTimeout(() => { pushStateToUniversalDb(true); }, AUTO_DB_PUSH_CONF.debounceMs);
+  lastLocalMutationAt = Date.now();
+  if (AUTO_DB_PUSH_CONF.pushTimer) {
+    clearTimeout(AUTO_DB_PUSH_CONF.pushTimer);
+    AUTO_DB_PUSH_CONF.pushTimer = null;
+  }
+  if (immediate) {
+    pushStateToUniversalDb(true);
+    return;
+  }
+  AUTO_DB_PUSH_CONF.pushTimer = setTimeout(() => {
+    AUTO_DB_PUSH_CONF.pushTimer = null;
+    pushStateToUniversalDb(true);
+  }, 150);
 }
+
+window.addEventListener('pagehide', () => {
+  if (AUTO_DB_PUSH_CONF.pushTimer) {
+    clearTimeout(AUTO_DB_PUSH_CONF.pushTimer);
+    AUTO_DB_PUSH_CONF.pushTimer = null;
+    pushStateToUniversalDb(true);
+  }
+});
 
 function downloadSiteDataJsonToMobile() {
   if (!validateCurrentDeviceAdminAccess()) return;
@@ -4224,14 +4281,15 @@ function loadState() {
   return { ...defaultState };
 }
 
-function saveState(skipCloudPush = false) {
+function saveState(skipCloudPush = false, immediateCloudPush = false) {
   state.updatedAt = Date.now();
+  if (!skipCloudPush) lastLocalMutationAt = Date.now();
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
   } catch (e) {
     showToast('⚠️ قەبارەی فایلەکان زۆرە؛ تکایە ڤیدیۆی بچووکتر دابنێ');
   }
-  if (!skipCloudPush) scheduleAutoPushToUniversalDb();
+  if (!skipCloudPush) scheduleAutoPushToUniversalDb(immediateCloudPush);
 }
 
 function escapeHtml(str) {
@@ -5428,13 +5486,16 @@ function renderFeed() {
             '<span>↔️</span>' +
           '</div>' +
           '<div class="similar-strip-scroll">' +
-            simList.map(sp => {
+            simList.map(simEntry => {
+              const sp = simEntry.prod || simEntry;
+              const simPct = Number(simEntry.pct || 0);
               const sThumb = getProductPrimaryThumb(sp);
               const sTitle = translateTextByLang(sp.title, currentLang);
               const sPrice = formatProductPrimaryPrice(sp);
               return '<div class="similar-mini-card" onclick="openQuickProductModal(\'' + safeId(sp.id) + '\')">' +
                 '<img src="' + safeUrl(sThumb, DEFAULT_AVATAR) + '" alt="" loading="lazy">' +
                 '<div class="similar-mini-body">' +
+                  (simPct > 0 ? '<span class="similar-pct-badge">' + localizeDigits(simPct) + (currentLang === 'en' ? '%' : '٪') + '</span>' : '') +
                   '<div class="similar-mini-title">' + escapeHtml(sTitle) + '</div>' +
                   '<div class="similar-mini-price">' + escapeHtml(sPrice) + '</div>' +
                 '</div>' +
@@ -6634,15 +6695,50 @@ function getValidStories() {
   return state.stories.filter(s => (now - Number(s.createdAt || 0)) < limitMs);
 }
 
+function compressImageDataUrlIfNeeded(dataUrl, maxDim = 1280, quality = 0.82) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (!w || !h) { resolve(dataUrl); return; }
+        if (w <= maxDim && h <= maxDim && dataUrl.length < 350000) {
+          resolve(dataUrl);
+          return;
+        }
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        const cw = Math.max(1, Math.round(w * scale));
+        const ch = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, cw, ch);
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressed && compressed.length < dataUrl.length ? compressed : dataUrl);
+      } catch (e) {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 function readFilesAsMediaList(fileList, maxCount) {
   const files = Array.from(fileList || []).slice(0, maxCount);
   return Promise.all(files.map(file => new Promise(resolve => {
+    const isVideo = file.type.startsWith('video/');
     const reader = new FileReader();
-    reader.onload = ev => {
-      resolve({
-        type: file.type.startsWith('video/') ? 'video' : 'image',
-        url: ev.target.result
-      });
+    reader.onload = async ev => {
+      const rawUrl = ev.target.result;
+      if (isVideo) {
+        resolve({ type: 'video', url: rawUrl });
+      } else {
+        const finalUrl = await compressImageDataUrlIfNeeded(rawUrl);
+        resolve({ type: 'image', url: finalUrl });
+      }
     };
     reader.onerror = () => resolve(null);
     reader.readAsDataURL(file);
@@ -6692,11 +6788,11 @@ async function publishProduct() {
   document.getElementById('pImagesFile').value = '';
   document.getElementById('newProdPreview').innerHTML = '';
 
-  saveState();
+  saveState(false, true);
   renderFeed();
   renderAdminProductsManageList();
   renderRestoreArchiveList();
-  showToast('✅ کاڵاکە بڵاوکرایەوە و نێردرا بۆ داتابەیس');
+  showToast('✅ کاڵاکە بڵاوکرایەوە و خۆکار نێردرا بۆ داتابەیس');
 }
 
 function renderAdminProductsManageList() {
@@ -7045,13 +7141,12 @@ async function deleteItem(kind, id) {
     state.saved = (state.saved || []).filter(sid => sid !== id);
     if (state.postInteractions) delete state.postInteractions['prod_' + id];
   }
-  saveState();
+  saveState(false, true);
   renderFeed();
   updateBadges();
   renderAdminCommentsList();
   renderAdminProductsManageList();
   renderRestoreArchiveList();
-  await pushStateToUniversalDb(true);
   showToast('🗑️ بە یەکجاری لە سایت و داتابەیس سڕایەوە');
 }
 
@@ -7132,10 +7227,10 @@ function saveEditedItem() {
     item.price = Number(document.getElementById('editPrice').value || 0);
   }
 
-  saveState();
+  saveState(false, true);
   closeModal('editModal');
   renderFeed();
-  showToast('💾 گۆڕانکارییەکان پاشەکەوت کران');
+  showToast('💾 گۆڕانکارییەکان پاشەکەوت کران و نێردران بۆ داتابەیس');
 }
 
 async function publishStory() {
@@ -7861,32 +7956,117 @@ function applyZoomTransform() {
 })();
 
 
+const SPARE_PART_TYPE_RULES = [
+  { type: 'board', words: ['کارت', 'کارتی', 'بۆرد', 'بۆردی', 'بورد', 'عەقڵ', 'عەقل', 'board', 'pcb', 'mainboard', 'inverter board', 'power board', 'module', 'بوردة', 'لوحة', 'كارت'] },
+  { type: 'compressor', words: ['ماتۆڕ', 'ماتۆر', 'مۆتۆر', 'کۆمپرێسەر', 'کومپریسەر', 'كمبريسور', 'ماطور', 'موتور', 'compressor', 'motor'] },
+  { type: 'thermostat', words: ['تێرمۆستات', 'ثيرموستات', 'thermostat'] },
+  { type: 'sensor', words: ['سێنسەر', 'حەساس', 'حساس', 'sensor', 'thermistor', 'probe'] },
+  { type: 'fan', words: ['فان', 'پانکە', 'مروحة', 'مەڕوەحە', 'fan', 'blower'] },
+  { type: 'heater', words: ['هیتەر', 'سەخان', 'سخان', 'heater', 'defrost'] },
+  { type: 'timer', words: ['تایمەر', 'مؤقت', 'timer'] },
+  { type: 'relay', words: ['ڕیلێ', 'ئۆڤەرلۆد', 'ريلي', 'اوفرلود', 'relay', 'overload', 'ptc', 'starter'] },
+  { type: 'capacitor', words: ['کەپەستەر', 'كابستر', 'كابستور', 'capacitor'] },
+  { type: 'valve', words: ['ڤاڵڤ', 'صمام', 'valve', 'solenoid'] },
+  { type: 'pump', words: ['پەمپ', 'پومپ', 'ترومپا', 'مضخة', 'pump', 'drain'] },
+  { type: 'belt', words: ['قایش', 'قاش', 'حزام', 'سير', 'belt'] },
+  { type: 'gasket', words: ['لاستیک', 'جلدة', 'كاسكيت', 'gasket', 'seal'] },
+  { type: 'filter', words: ['فلتەر', 'فلتر', 'درايەر', 'درایەر', 'filter', 'dryer', 'drier'] },
+  { type: 'switch', words: ['سویچ', 'قوفڵ', 'قفل', 'سويتش', 'switch', 'latch'] },
+  { type: 'remote', words: ['ڕیمۆت', 'ريموت', 'remote'] },
+  { type: 'display', words: ['شاشە', 'دیسپڵەی', 'شاشة', 'display'] },
+  { type: 'gauge', words: ['ساعەت', 'گیج', 'گێچ', 'مەڵتیمیتەر', 'مقياس', 'gauge', 'multimeter', 'vacuum'] }
+];
+
+const SIMILAR_STOP_WORDS = new Set([
+  'سەلاجە', 'سەلاجەی', 'سپلیت', 'جلشۆر', 'قاپشۆر', 'بۆ', 'لە', 'ئەسڵی', 'نوێ', 'تازە',
+  'ثلاجة', 'سبلت', 'غسالة', 'جلاية', 'أصلي', 'جديد', 'fridge', 'refrigerator', 'washer', 'dishwasher', 'ac', 'new', 'original', 'for'
+]);
+
+function detectSparePartType(prod) {
+  const txt = ((prod.title || '') + ' ' + (prod.model || '') + ' ' + (prod.desc || '')).toLowerCase();
+  let bestType = '';
+  let bestHits = 0;
+  for (const rule of SPARE_PART_TYPE_RULES) {
+    let hits = 0;
+    for (const w of rule.words) {
+      if (txt.includes(w.toLowerCase())) hits++;
+    }
+    if (hits > bestHits) {
+      bestHits = hits;
+      bestType = rule.type;
+    }
+  }
+  return bestType;
+}
+
 function getSimilarProductsForItem(targetProd, maxCount = 12) {
   if (!targetProd || !Array.isArray(state.products)) return [];
-  const tokenize = (str) => String(str || '')
+  const tokenize = (str, dropStops = false) => String(str || '')
     .toLowerCase()
     .split(/[\s.,،؛:!?()\-—/\[\]]+/)
     .map(w => w.trim())
-    .filter(w => w.length >= 2);
+    .filter(w => w.length >= 2 && (!dropStops || !SIMILAR_STOP_WORDS.has(w)));
 
-  const targetTokens = new Set(tokenize((targetProd.title || '') + ' ' + (targetProd.model || '') + ' ' + (targetProd.desc || '')));
+  const targetType = detectSparePartType(targetProd);
+  const targetTitleTokens = new Set(tokenize(targetProd.title || '', true));
+  const targetAllTokens = new Set(tokenize((targetProd.title || '') + ' ' + (targetProd.model || '') + ' ' + (targetProd.desc || ''), true));
+  const targetModel = String(targetProd.model || '').trim().toLowerCase();
 
   const scored = [];
   for (const p of state.products) {
     if (!p || p.id === targetProd.id) continue;
-    let score = 0;
-    if (p.cat && targetProd.cat && p.cat === targetProd.cat) score += 50;
-    const candTokens = tokenize((p.title || '') + ' ' + (p.model || '') + ' ' + (p.desc || ''));
-    for (const tok of candTokens) {
-      if (targetTokens.has(tok)) score += 12;
+    if (targetProd.cat && p.cat && p.cat !== targetProd.cat) continue;
+
+    const candType = detectSparePartType(p);
+    if (targetType && candType !== targetType) continue;
+
+    const candTitleTokens = new Set(tokenize(p.title || '', true));
+    const candAllTokens = new Set(tokenize((p.title || '') + ' ' + (p.model || '') + ' ' + (p.desc || ''), true));
+    const candModel = String(p.model || '').trim().toLowerCase();
+
+    let pct = targetType ? 48 : 25;
+
+    if (targetTitleTokens.size > 0 && candTitleTokens.size > 0) {
+      let commonTitle = 0;
+      targetTitleTokens.forEach(tok => { if (candTitleTokens.has(tok)) commonTitle++; });
+      const unionTitle = new Set([...targetTitleTokens, ...candTitleTokens]).size || 1;
+      pct += Math.round((commonTitle / unionTitle) * 32);
     }
-    if (score > 0) {
-      if (p.available !== false) score += 3;
-      scored.push({ prod: p, score });
+
+    if (targetModel && candModel) {
+      if (targetModel === candModel) {
+        pct += 18;
+      } else if (targetModel.includes(candModel) || candModel.includes(targetModel)) {
+        pct += 12;
+      } else {
+        const mToksA = tokenize(targetModel, false);
+        const mToksB = new Set(tokenize(candModel, false));
+        const mHits = mToksA.filter(t => mToksB.has(t)).length;
+        if (mHits > 0) pct += Math.min(10, mHits * 5);
+      }
+    }
+
+    if (targetAllTokens.size > 0 && candAllTokens.size > 0) {
+      let commonAll = 0;
+      targetAllTokens.forEach(tok => { if (candAllTokens.has(tok)) commonAll++; });
+      const ratioAll = commonAll / Math.max(targetAllTokens.size, 1);
+      pct += Math.round(Math.min(1, ratioAll) * 10);
+    }
+
+    if (!targetType) {
+      let hasOverlap = false;
+      targetAllTokens.forEach(tok => { if (candAllTokens.has(tok)) hasOverlap = true; });
+      if (!hasOverlap) continue;
+    }
+
+    pct = Math.max(1, Math.min(99, pct));
+    if (pct >= (targetType ? 48 : 38)) {
+      scored.push({ prod: p, pct });
     }
   }
-  scored.sort((a, b) => (b.score - a.score) || ((b.prod.createdAt || 0) - (a.prod.createdAt || 0)));
-  return scored.slice(0, maxCount).map(x => x.prod);
+
+  scored.sort((a, b) => (b.pct - a.pct) || ((b.prod.available !== false ? 1 : 0) - (a.prod.available !== false ? 1 : 0)) || ((b.prod.createdAt || 0) - (a.prod.createdAt || 0)));
+  return scored.slice(0, maxCount);
 }
 
 let activeQuickProdId = null;
