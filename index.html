@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https: wss:; font-src 'self' https: data:; frame-ancestors 'none';">
 <title>پارچەی یەدەگی سەلاجە | قەڵادزێ</title>
 <style>
   :root {
@@ -366,18 +367,16 @@
   .cover-wrap {
     position: relative;
     width: 100%;
-    height: 240px;
+    min-height: 210px;
+    height: clamp(220px, 34vw, 440px);
     background: linear-gradient(135deg, #0b1f3f, #163e7a);
     overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  @media (min-width: 640px) {
-    .cover-wrap { height: 320px; }
+    display: block;
   }
   @media (min-width: 900px) {
-    .cover-wrap { height: 420px; }
+    .cover-wrap {
+      height: clamp(320px, 30vw, 450px);
+    }
   }
   .cover-wrap img.cover-fg,
   .cover-wrap video.cover-fg {
@@ -385,9 +384,9 @@
     z-index: 2;
     width: 100%;
     height: 100%;
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
     object-position: center center;
     display: block;
   }
@@ -1753,11 +1752,11 @@
       </div>
 
       <div class="contact-grid" id="contactGridBox">
-        <a id="linkCall" href="tel:07501163671" class="c-btn c-call">📞 <span data-t="call">پەیوەندی</span></a>
-        <a id="linkWa" href="https://wa.me/9647501163671" target="_blank" rel="noopener noreferrer" class="c-btn c-wa">💬 <span data-t="whatsapp">واتسئاپ</span></a>
+        <a id="linkCall" href="#" class="c-btn c-call">📞 <span data-t="call">پەیوەندی</span></a>
+        <a id="linkWa" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-wa">💬 <span data-t="whatsapp">واتسئاپ</span></a>
         <button id="btnShareSiteRow" type="button" class="c-btn c-share-site" onclick="openSiteShareModal()">📤 <span data-t="share_site_btn">شێرکردنی سایت</span></button>
         <a id="linkMsg" href="https://m.me/" target="_blank" rel="noopener noreferrer" class="c-btn c-msg">⚡ <span data-t="messenger">مەسنجەر</span></a>
-        <a id="linkVib" href="viber://chat?number=%2B9647501163671" class="c-btn c-vib">💜 <span data-t="viber">ڤایبەر</span></a>
+        <a id="linkVib" href="#" class="c-btn c-vib">💜 <span data-t="viber">ڤایبەر</span></a>
         <a id="linkFb" href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="c-btn c-fb">📘 <span data-t="facebook">پەیج</span></a>
       </div>
     </div>
@@ -2609,9 +2608,9 @@ const defaultState = {
   shopName: 'پارچەی یەدەگی سەلاجە',
   address: 'قەڵادزێ - شەقامی ڕاپەڕین',
   mapLocation: 'https://maps.google.com/?q=36.1836,45.1268',
-  phone: '07501163671',
-  whatsapp: '9647501163671',
-  viber: '9647501163671',
+  phone: '',
+  whatsapp: '',
+  viber: '',
   fbPage: 'https://facebook.com',
   messengerPageLink: 'https://m.me/',
   channelVisibility: {
@@ -2951,8 +2950,8 @@ const i18n = {
   ckb: {
     similar_items_lbl: '🔗 کاڵا هاوشێوەکان (بۆ لای ڕاست و چەپ ڕایبکێشە)',
     shop_sub: 'فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر',
-    gps: 'نەخشە (GPS)', call: 'پەیوەندی', whatsapp: 'واتسئاپ', messenger: 'مەسنجەر',
-    viber: 'ڤایبەر', facebook: 'پەیج', share_site_btn: 'شێرکردنی سایت',
+    gps: 'نەخشە (GPS)', call: 'پەیوەندی', whatsapp: '', messenger: 'مەسنجەر',
+    viber: '', facebook: 'پەیج', share_site_btn: 'شێرکردنی سایت',
     tv_news_label: 'هەواڵی ڕۆژانە',
     search_placeholder: '🔍 گەڕان بە ناوی کاڵا یان مۆدێل...',
     all_years: '📅 هەموو ساڵەکان (٢٠٢٦ - ٢١٠٠)', year_prefix: 'ساڵی',
@@ -2988,7 +2987,7 @@ const i18n = {
     more_apps: 'سۆشیال میدیا', copy_link: 'کۆپیکردنی لینک',
     zoom_hint: 'بە دوو پەنجە زوم بکە • بە یەک پەنجە بجوڵێنە • دوو جار پەنجە بدە بۆ زوم',
     cart_title: '🛒 سەبەتەی کڕین و لیستی داواکاری (پەنجە بدە لە وێنە بۆ زوم)', saved_title: '🔖 کاڵا پاشەکەوتکراوەکان (پەنجە بدە لە وێنە بۆ زوم)',
-    clear_sent_list: '🗑️ ڕەشکردنەوەی هەموو لیست', cust_name: 'ناوی کڕیار', cust_phone: 'ژمارە مۆبایل',
+    clear_sent_list: '🗑️ ڕەشکردنەوەی هەموو لیست', cust_name: 'ناوی کڕیار', cust_phone: '',
     select_region: '١. پارێزگا هەڵبژێرە',
     select_qaza: '٢. قەزا هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان ناحیەیت هەڵیمەبژێرە)',
     select_nahya: '٣. ناحیە هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان قەزایت هەڵیمەبژێرە)',
@@ -3012,8 +3011,8 @@ const i18n = {
   kmr: {
     similar_items_lbl: '🔗 کەلوپەلێن هەڤشێوە (بۆ راست و چەپ بکێشە)',
     shop_sub: 'فروشتنا هەمی جورێن پارچەیێن یەدەگ یێن سەلاجە، سپلیت، جلشۆر و قاپشۆران',
-    gps: 'نەخشە (GPS)', call: 'پەیوەندی', whatsapp: 'واتسئاپ', messenger: 'مەسنجەر',
-    viber: 'ڤایبەر', facebook: 'پەیج', share_site_btn: 'بەلاڤکرنا مالپەری',
+    gps: 'نەخشە (GPS)', call: 'پەیوەندی', whatsapp: '', messenger: 'مەسنجەر',
+    viber: '', facebook: 'پەیج', share_site_btn: 'بەلاڤکرنا مالپەری',
     tv_news_label: 'نووچەیێن رۆژانە',
     search_placeholder: '🔍 لێگەریان ب ناڤێ کەلوپەلی یان مۆدێلی...',
     all_years: '📅 هەمی سال (٢٠٢٦ - ٢١٠٠)', year_prefix: 'سالا',
@@ -3049,7 +3048,7 @@ const i18n = {
     more_apps: 'سۆشیال میدیا', copy_link: 'کۆپیکرنا لینکێ',
     zoom_hint: 'ب دوو تبلان زوم بکە • ب ئێک تبلێ بلڤینە • دوو جاران پەنجێ بدە بۆ زومێ',
     cart_title: '🛒 سەبەتا کرینێ و لیستا داخوازیێ', saved_title: '🔖 کەلوپەلێن پاراستی',
-    clear_sent_list: '🗑️ پاقژکرنا هەمی لیستێ', cust_name: 'ناڤێ کریاڕی', cust_phone: 'ژمارا مۆبایلێ',
+    clear_sent_list: '🗑️ پاقژکرنا هەمی لیستێ', cust_name: 'ناڤێ کریاڕی', cust_phone: '',
     select_region: '١. پارێزگەهێ هەلبژێرە',
     select_qaza: '٢. قەزایێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان ناحیێ بی هەلنەبژێرە)',
     select_nahya: '٣. ناحیێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان قەزایێ بی هەلنەبژێرە)',
@@ -3073,8 +3072,8 @@ const i18n = {
   ar: {
     similar_items_lbl: '🔗 قطع مشابهة (اسحب يميناً ويساراً)',
     shop_sub: 'بيع جميع قطع غيار الثلاجات والسبلت والغسالات والجلايات',
-    gps: 'الخريطة (GPS)', call: 'اتصال', whatsapp: 'واتساب', messenger: 'ماسنجر',
-    viber: 'فايبر', facebook: 'الصفحة', share_site_btn: 'مشاركة الموقع',
+    gps: 'الخريطة (GPS)', call: 'اتصال', whatsapp: '', messenger: 'ماسنجر',
+    viber: '', facebook: 'الصفحة', share_site_btn: 'مشاركة الموقع',
     tv_news_label: 'أخبار يومية',
     search_placeholder: '🔍 بحث باسم القطعة أو الموديل...',
     all_years: '📅 كل السنوات (٢٠٢٦ - ٢١٠٠)', year_prefix: 'سنة',
@@ -3110,7 +3109,7 @@ const i18n = {
     more_apps: 'تطبيقات أخرى', copy_link: 'نسخ الرابط',
     zoom_hint: 'قرّب بإصبعين • اسحب بإصبع واحد • انقر مرتين للتكبير',
     cart_title: '🛒 سلة الشراء وقائمة الطلب', saved_title: '🔖 المواد المحفوظة',
-    clear_sent_list: '🗑️ مسح القائمة بالكامل', cust_name: 'اسم الزبون', cust_phone: 'رقم الهاتف',
+    clear_sent_list: '🗑️ مسح القائمة بالكامل', cust_name: 'اسم الزبون', cust_phone: '',
     select_region: '١. اختر المحافظة',
     select_qaza: '٢. اختر القضاء (اتركه فارغاً إذا كنت من مركز المحافظة أو ناحية)',
     select_nahya: '٣. اختر الناحية (اتركه فارغاً إذا كنت من مركز المحافظة أو قضاء)',
@@ -3134,8 +3133,8 @@ const i18n = {
   en: {
     similar_items_lbl: '🔗 Similar Items (Swipe left or right)',
     shop_sub: 'Spare parts for refrigerators, split ACs, washing machines & dishwashers',
-    gps: 'Map (GPS)', call: 'Call', whatsapp: 'WhatsApp', messenger: 'Messenger',
-    viber: 'Viber', facebook: 'Page', share_site_btn: 'Share Site',
+    gps: 'Map (GPS)', call: 'Call', whatsapp: '', messenger: 'Messenger',
+    viber: '', facebook: 'Page', share_site_btn: 'Share Site',
     tv_news_label: 'Daily News',
     search_placeholder: '🔍 Search by part name or model...',
     all_years: '📅 All Years (2026 - 2100)', year_prefix: 'Year',
@@ -3171,7 +3170,7 @@ const i18n = {
     more_apps: 'More Apps', copy_link: 'Copy Link',
     zoom_hint: 'Pinch with 2 fingers • Drag with 1 finger • Double-tap to zoom',
     cart_title: '🛒 Shopping Cart & Order List', saved_title: '🔖 Saved Items',
-    clear_sent_list: '🗑️ Clear Entire List', cust_name: 'Customer Name', cust_phone: 'Phone Number',
+    clear_sent_list: '🗑️ Clear Entire List', cust_name: 'Customer Name', cust_phone: '',
     select_region: '1. Select Governorate',
     select_qaza: '2. Select District / Qaza (Leave empty if Governorate Center or Subdistrict)',
     select_nahya: '3. Select Subdistrict / Nahya (Leave empty if Governorate Center or District)',
@@ -4620,10 +4619,10 @@ function applyShopProfile() {
   const cleanVib = (state.viber || '').replace(/[^\d]/g, '');
   const msgLink = safeUrl((state.messengerPageLink || '').trim() || 'https://m.me/', 'https://m.me/');
 
-  document.getElementById('linkCall').href = 'tel:' + cleanPhone;
-  document.getElementById('linkWa').href = 'https://wa.me/' + cleanWa;
+  document.getElementById('linkCall').href = cleanPhone ? ('tel:' + cleanPhone) : '#';
+  document.getElementById('linkWa').href = cleanWa ? ('https://wa.me/' + cleanWa) : '#';
   document.getElementById('linkMsg').href = msgLink;
-  document.getElementById('linkVib').href = 'viber://chat?number=%2B' + cleanVib;
+  document.getElementById('linkVib').href = cleanVib ? ('viber://chat?number=%2B' + cleanVib) : '#';
   document.getElementById('linkFb').href = safeUrl(state.fbPage || 'https://facebook.com', 'https://facebook.com');
 
   const vis = state.channelVisibility || { whatsapp: true, messenger: true, viber: true, phone: true, facebook: true, location: true, shareSite: true };
@@ -7635,8 +7634,8 @@ async function attemptAdminLogin() {
   const passHash = await computeDigestHex(pass);
 
   if (!isAdminCredentialConfigured()) {
-    if (pass.length < 6) {
-      showToast('⚠️ تکایە پاسۆردێک بنووسە کە لانیکەم ٦ پیت یان ژمارە بێت');
+    if (pass.length < 8) {
+      showToast('⚠️ تکایە پاسۆردێک بنووسە کە لانیکەم ٨ پیت یان ژمارە بێت بۆ پاراستنی ئەکاونتەکەت');
       return;
     }
     state.adminEmailHash = emailHash;
