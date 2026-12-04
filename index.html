@@ -366,7 +366,7 @@
   .cover-wrap {
     position: relative;
     width: 100%;
-    height: 230px;
+    height: 240px;
     background: linear-gradient(135deg, #0b1f3f, #163e7a);
     overflow: hidden;
     display: flex;
@@ -377,10 +377,12 @@
     .cover-wrap { height: 320px; }
   }
   @media (min-width: 900px) {
-    .cover-wrap { height: 400px; }
+    .cover-wrap { height: 420px; }
   }
-  .cover-wrap img,
-  .cover-wrap video {
+  .cover-wrap img.cover-fg,
+  .cover-wrap video.cover-fg {
+    position: relative;
+    z-index: 2;
     width: 100%;
     height: 100%;
     max-width: 100%;
@@ -388,6 +390,18 @@
     object-fit: contain;
     object-position: center center;
     display: block;
+  }
+  .media-blur-bg {
+    position: absolute;
+    inset: -14px;
+    width: calc(100% + 28px);
+    height: calc(100% + 28px);
+    object-fit: cover;
+    object-position: center center;
+    filter: blur(22px) brightness(0.74);
+    transform: scale(1.06);
+    z-index: 1;
+    pointer-events: none;
   }
 
   .cover-cam {
@@ -694,14 +708,24 @@
   .usd-price-tag { background: #dbeafe; color: #1d4ed8; font-size: 14px; font-weight: 900; }
 
   .media-main {
-    position: relative; background: #0f1115; height: 300px; max-height: 520px; display: flex;
-    align-items: center; justify-content: center; overflow: hidden; width: 100%;
+    position: relative; background: #0f1115; width: 100%;
+    min-height: 220px; max-height: 78vh;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   @media (min-width: 768px) {
-    .media-main { height: 440px; max-height: 540px; }
+    .media-main { min-height: 320px; max-height: 74vh; }
   }
-  .media-main img { cursor: zoom-in; }
-  .media-main img, .media-main video { width: 100%; height: 100%; max-height: 100%; object-fit: contain; object-position: center center; display: block; }
+  .media-main img.media-fg { cursor: zoom-in; }
+  .media-main img.media-fg, .media-main video.media-fg {
+    position: relative; z-index: 2;
+    width: 100%; height: auto; max-height: 78vh;
+    object-fit: contain; object-position: center center; display: block;
+  }
+  @media (min-width: 768px) {
+    .media-main img.media-fg, .media-main video.media-fg {
+      max-height: 74vh;
+    }
+  }
   .zoom-hint {
     position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #fff;
     font-size: 11px; padding: 3px 8px; border-radius: 12px; z-index: 4; cursor: zoom-in;
@@ -1029,8 +1053,9 @@
   .quick-prod-media {
     position: relative;
     width: 100%;
-    height: 240px;
-    background: #000;
+    min-height: 220px;
+    max-height: 60vh;
+    background: #0f1115;
     border-radius: 10px;
     overflow: hidden;
     display: flex;
@@ -1038,11 +1063,15 @@
     justify-content: center;
     margin-bottom: 8px;
   }
-  .quick-prod-media img,
-  .quick-prod-media video {
+  .quick-prod-media img.media-fg,
+  .quick-prod-media video.media-fg {
+    position: relative;
+    z-index: 2;
     width: 100%;
-    height: 100%;
+    height: auto;
+    max-height: 60vh;
     object-fit: contain;
+    display: block;
   }
 </style>
 </head>
@@ -1691,8 +1720,9 @@
 
   <section class="profile-card">
     <div class="cover-wrap" id="coverWrapBox">
-      <img id="coverImg" src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1400&q=80" alt="Cover">
-      <video id="coverVideo" class="hidden" autoplay loop muted playsinline></video>
+      <img id="coverBlurBg" class="media-blur-bg" src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1400&q=80" alt="" aria-hidden="true">
+      <img id="coverImg" class="cover-fg" src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1400&q=80" alt="Cover">
+      <video id="coverVideo" class="cover-fg hidden" autoplay loop muted playsinline></video>
       <button id="btnCoverSound" type="button" class="media-sound-btn hidden" onclick="toggleCoverSound()">🔇 دەنگ</button>
       <button id="btnChangeCover" type="button" class="cover-cam hidden" onclick="openCoverPicker()" title="Cover">📷</button>
       <input id="coverInput" type="file" accept="image/*,video/*" class="hidden" onchange="handleCoverFileChange(event)">
@@ -4616,11 +4646,13 @@ function applyShopProfile() {
     if (lbl) lbl.textContent = isOn ? 'چالاکە ✅' : 'لابراوە ❌';
   });
 
+  const cBlur = document.getElementById('coverBlurBg');
   const cImg = document.getElementById('coverImg');
   const cVid = document.getElementById('coverVideo');
   const cSoundBtn = document.getElementById('btnCoverSound');
 
   if (state.coverType === 'video' && state.coverVideo) {
+    if (cBlur) cBlur.classList.add('hidden');
     cImg.classList.add('hidden');
     cVid.classList.remove('hidden');
     if (cVid.getAttribute('src') !== state.coverVideo) cVid.src = safeUrl(state.coverVideo, '');
@@ -4640,7 +4672,12 @@ function applyShopProfile() {
     cVid.pause();
     cVid.classList.add('hidden');
     cImg.classList.remove('hidden');
-    cImg.src = safeUrl(state.coverImg, DEFAULT_AVATAR);
+    const safeCoverSrc = safeUrl(state.coverImg, DEFAULT_AVATAR);
+    cImg.src = safeCoverSrc;
+    if (cBlur) {
+      cBlur.src = safeCoverSrc;
+      cBlur.classList.remove('hidden');
+    }
     if (cSoundBtn) cSoundBtn.classList.add('hidden');
   }
 
@@ -5269,8 +5306,8 @@ function renderFeed() {
       const m0 = item.media[0];
       const mutedAttr = item.videoSound ? '' : 'muted';
       const firstMediaEl = m0.type === 'video'
-        ? '<video id="mainVid_' + item.id + '" src="' + safeUrl(m0.url, '') + '" controls ' + mutedAttr + ' playsinline></video>'
-        : '<img id="mainImg_' + item.id + '" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + item.id + '\').src)">🔍 زوم</span>';
+        ? '<video id="mainVid_' + item.id + '" class="media-fg" src="' + safeUrl(m0.url, '') + '" controls ' + mutedAttr + ' playsinline></video>'
+        : '<img class="media-blur-bg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" aria-hidden="true"><img id="mainImg_' + item.id + '" class="media-fg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + item.id + '\').src)">🔍 زوم</span>';
 
       const thumbsHtml = item.media.length > 1
         ? '<div class="thumb-strip">' + item.media.map((m, idx) =>
@@ -5533,9 +5570,10 @@ function switchMedia(itemId, idx, thumbEl, kind) {
   const box = document.getElementById('mediaMain_' + itemId);
   const mutedAttr = item.videoSound ? '' : 'muted';
   if (m.type === 'video') {
-    box.innerHTML = '<video src="' + safeUrl(m.url, '') + '" controls ' + mutedAttr + ' autoplay playsinline></video>';
+    box.innerHTML = '<video class="media-fg" src="' + safeUrl(m.url, '') + '" controls ' + mutedAttr + ' autoplay playsinline></video>';
   } else {
-    box.innerHTML = '<img id="mainImg_' + itemId + '" src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + itemId + '\').src)">🔍 زوم</span>';
+    const safeImgSrc = safeUrl(m.url, DEFAULT_AVATAR);
+    box.innerHTML = '<img class="media-blur-bg" src="' + safeImgSrc + '" alt="" aria-hidden="true"><img id="mainImg_' + itemId + '" class="media-fg" src="' + safeImgSrc + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + itemId + '\').src)">🔍 زوم</span>';
   }
   thumbEl.parentElement.querySelectorAll('.thumb-item').forEach(el => el.classList.remove('active'));
   thumbEl.classList.add('active');
@@ -8126,9 +8164,10 @@ function setQuickProdMainMedia(p, idx) {
   }
   const mutedAttr = p.videoSound ? '' : 'muted';
   if (m.type === 'video') {
-    mediaBox.innerHTML = '<video src="' + safeUrl(m.url, '') + '" controls ' + mutedAttr + ' playsinline></video>';
+    mediaBox.innerHTML = '<video class="media-fg" src="' + safeUrl(m.url, '') + '" controls ' + mutedAttr + ' playsinline></video>';
   } else {
-    mediaBox.innerHTML = '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="" style="cursor:zoom-in;" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(\'' + safeUrl(m.url, DEFAULT_AVATAR).replace(/'/g, '') + '\')">🔍 زوم</span>';
+    const safeQuickSrc = safeUrl(m.url, DEFAULT_AVATAR);
+    mediaBox.innerHTML = '<img class="media-blur-bg" src="' + safeQuickSrc + '" alt="" aria-hidden="true"><img class="media-fg" src="' + safeQuickSrc + '" alt="" style="cursor:zoom-in;" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(\'' + safeQuickSrc.replace(/'/g, '') + '\')">🔍 زوم</span>';
   }
 }
 
