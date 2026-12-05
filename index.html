@@ -2683,25 +2683,7 @@ const TRUSTED_DEVICE_ID = getOrCreateDeviceId();
 
 function bootstrapSharedDbConfigFromUrlAndEmbedded() {
   try {
-    const params = new URLSearchParams(window.location.search || '');
-    const sharedDb = (params.get('db') || '').trim();
-    const sharedNode = (params.get('node') || '').trim();
-    const sharedType = (params.get('dbtype') || '').trim();
-    const sharedKey = (params.get('dbkey') || '').trim();
-    const sharedOtp = (params.get('otpapi') || '').trim();
-
-    if (sharedDb && /^https?:\/\//i.test(sharedDb)) {
-      localStorage.setItem(FIREBASE_URL_KEY, sharedDb);
-      if (sharedNode) localStorage.setItem(FIREBASE_NODE_KEY, sharedNode);
-      if (sharedType && ['auto', 'firebase', 'supabase', 'rest'].includes(sharedType)) {
-        localStorage.setItem(DB_PROVIDER_TYPE_KEY, sharedType);
-      }
-      if (sharedKey) localStorage.setItem(DB_API_KEY_STORAGE, sharedKey);
-      localStorage.setItem(FIREBASE_AUTOSYNC_KEY, 'true');
-    }
-    if (sharedOtp && /^https?:\/\//i.test(sharedOtp)) {
-      localStorage.setItem(OTP_BACKEND_URL_KEY, sharedOtp);
-    }
+    // Security: URL parameters (?db=, ?dbkey=, ?otpapi=) are disabled to prevent remote database hijacking.
 
     const embeddedDbEl = document.getElementById('embedded-db-config');
     if (embeddedDbEl && embeddedDbEl.textContent) {
@@ -3208,8 +3190,8 @@ function renderAdminDailyNewsList() {
           '<div style="font-size:13.5px; font-weight:800; margin-top:6px; white-space:pre-line;">' + escapeHtml(translateTextByLang(it.text || '', currentLang)) + '</div>' +
         '</div>' +
         '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-          '<button type="button" class="sm-btn blue" onclick="startEditDailyNews(\'' + escapeHtml(it.id) + '\')">✏️ دەستکاری</button>' +
-          '<button type="button" class="sm-btn red" onclick="deleteDailyNewsItem(\'' + escapeHtml(it.id) + '\')">🗑️ سڕینەوە</button>' +
+          '<button type="button" class="sm-btn blue" onclick="startEditDailyNews(\'' + safeId(it.id) + '\')">✏️ دەستکاری</button>' +
+          '<button type="button" class="sm-btn red" onclick="deleteDailyNewsItem(\'' + safeId(it.id) + '\')">🗑️ سڕینەوە</button>' +
         '</div>' +
       '</div>' +
     '</div>'
@@ -4070,14 +4052,8 @@ function toggleAutoDbPushAndPull(enabled) {
 function buildPublicShareableDbPayload() {
   return {
     updatedAt: state.updatedAt || Date.now(),
-    adminEmailHash: state.adminEmailHash || '',
-    adminPassHash: state.adminPassHash || '',
     adminSessionEpoch: state.adminSessionEpoch || 1,
-    trustedOwnerDeviceId: state.trustedOwnerDeviceId || '',
-    failedLoginAttempts: state.failedLoginAttempts || 0,
-    forgotPasswordAttempts: state.forgotPasswordAttempts || 0,
     securityLocationPreset: state.securityLocationPreset,
-    securityAlerts: state.securityAlerts || [],
     sitePaused: !!state.sitePaused,
     siteBurned: !!state.siteBurned,
     themeColors: state.themeColors,
@@ -4087,7 +4063,6 @@ function buildPublicShareableDbPayload() {
     clockVisible: state.clockVisible,
     clockOffsetMs: state.clockOffsetMs || 0,
     totalVisits: state.totalVisits || 0,
-    visitLogs: (state.visitLogs || []).slice(0, 120),
     twoMonthSavedLists: state.twoMonthSavedLists || [],
     shopName: state.shopName,
     address: state.address,
@@ -4114,8 +4089,7 @@ function buildPublicShareableDbPayload() {
     postInteractions: state.postInteractions || {},
     stories: state.stories || [],
     productInteractions: state.productInteractions || [],
-    orders: state.orders || [],
-    repeatCustomers: state.repeatCustomers || [],
+    // Security: customer orders & repeatCustomers are never exposed in the public DB node.
     previousDataVault: state.previousDataVault || [],
     deletedTombstones: state.deletedTombstones || {}
   };
@@ -4191,6 +4165,48 @@ function mergeRemoteDbPayloadIntoState(remote) {
   updateOrderChannelButtonsUi();
   syncMaintenanceMessagesInputs();
   return true;
+}
+
+
+async function sendOrderToFirebaseInbox(orderObj) {
+  const cfg = getAllUniversalDbConfig();
+  if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
+  try {
+    const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
+    const inboxUrl = base + '/' + cfg.node + '_inbox/orders.json';
+    await fetch(inboxUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderObj)
+    });
+  } catch (e) {}
+}
+
+async function pullOrdersFromFirebaseInbox() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const cfg = getAllUniversalDbConfig();
+  if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
+  try {
+    const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
+    let inboxUrl = base + '/' + cfg.node + '_inbox/orders.json';
+    if (cfg.apiKey) inboxUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
+    const resp = await fetch(inboxUrl, { cache: 'no-store' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (!data || typeof data !== 'object') return;
+    let added = 0;
+    Object.values(data).forEach(o => {
+      if (o && o.id && !state.orders.some(ex => ex.id === o.id)) {
+        state.orders.unshift(stripDangerousProtoKeys(o));
+        added++;
+      }
+    });
+    if (added > 0) {
+      state.orders.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      saveState(true);
+      renderAdminOrders();
+    }
+  } catch (e) {}
 }
 
 function saveDatabaseSettings() {
@@ -4310,6 +4326,7 @@ async function pullStateFromUniversalDb(silent = false) {
       if (statusEl) statusEl.textContent = updated ? '✅ تازەترین داتا لە داتابەیس وەرگیرایەوە.' : '✅ داتاکانی سایتەکەت تازەن.';
       showToast(updated ? '⬇️ داتا لە داتابەیس وەرگیرایەوە' : '✅ هەموو داتاکان تازەن');
     }
+    if (validateCurrentDeviceAdminAccess()) pullOrdersFromFirebaseInbox();
     return updated;
   } catch (err) {
     setSyncStatusIndicator('⚠️ هەڵە لە پەیوەندی داتابەیس', true);
@@ -4438,6 +4455,7 @@ function startUniversalDbAutoSyncLoop() {
 }
 
 function scheduleAutoPushToUniversalDb(immediate = false) {
+  if (!validateCurrentDeviceAdminAccess()) return;
   const cfg = getAllUniversalDbConfig();
   if (!cfg.url || !cfg.autoSync) return;
   lastLocalMutationAt = Date.now();
@@ -6142,10 +6160,10 @@ function renderAdminCommentsList() {
             '<div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;">' +
               '<div><strong>' + escapeHtml(r.authorName) + (r.isOwner ? ' (بەڕێوەبەر)' : '') + ':</strong> ' + escapeHtml(r.text) + '</div>' +
               '<div style="display:flex; gap:6px; align-items:center;">' +
-                '<button type="button" class="cmt-action-link ' + (rLiked ? 'liked' : '') + '" onclick="toggleCommentReaction(\'' + np.id + '\', \'' + c.id + '\', \'' + r.id + '\', \'like\')">👍 ' + localizeDigits(r.likes || 0) + '</button>' +
-                '<button type="button" class="cmt-action-link ' + (rHearted ? 'hearted' : '') + '" onclick="toggleCommentReaction(\'' + np.id + '\', \'' + c.id + '\', \'' + r.id + '\', \'heart\')">❤️ ' + localizeDigits(r.hearts || 0) + '</button>' +
-                '<button type="button" class="cmt-action-link" onclick="editCommentOrReply(\'' + np.id + '\', \'' + c.id + '\', \'' + r.id + '\')">✏️ دەستکاری</button>' +
-                '<button type="button" class="cmt-action-link del" onclick="deleteCommentOrReply(\'' + np.id + '\', \'' + c.id + '\', \'' + r.id + '\')">🗑️ سڕینەوە</button>' +
+                '<button type="button" class="cmt-action-link ' + (rLiked ? 'liked' : '') + '" onclick="toggleCommentReaction(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\', \'like\')">👍 ' + localizeDigits(r.likes || 0) + '</button>' +
+                '<button type="button" class="cmt-action-link ' + (rHearted ? 'hearted' : '') + '" onclick="toggleCommentReaction(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\', \'heart\')">❤️ ' + localizeDigits(r.hearts || 0) + '</button>' +
+                '<button type="button" class="cmt-action-link" onclick="editCommentOrReply(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\')">✏️ دەستکاری</button>' +
+                '<button type="button" class="cmt-action-link del" onclick="deleteCommentOrReply(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\')">🗑️ سڕینەوە</button>' +
               '</div>' +
             '</div>' +
           '</div>';
@@ -6159,16 +6177,16 @@ function renderAdminCommentsList() {
               '<div style="font-size:11px; color:var(--muted); margin-top:2px;">🕒 ' + formatFullDateTimeDisplay(c.ts) + '</div>' +
             '</div>' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
-              '<button type="button" class="sm-btn ' + (isLiked ? 'blue' : '') + '" onclick="toggleCommentReaction(\'' + np.id + '\', \'' + c.id + '\', \'\', \'like\')">👍 ' + localizeDigits(c.likes || 0) + '</button>' +
-              '<button type="button" class="sm-btn ' + (isHearted ? 'red' : '') + '" onclick="toggleCommentReaction(\'' + np.id + '\', \'' + c.id + '\', \'\', \'heart\')">❤️ ' + localizeDigits(c.hearts || 0) + '</button>' +
-              '<button type="button" class="sm-btn" onclick="editCommentOrReply(\'' + np.id + '\', \'' + c.id + '\', \'\')">✏️ دەستکاری</button>' +
-              '<button type="button" class="sm-btn red" onclick="deleteCommentOrReply(\'' + np.id + '\', \'' + c.id + '\', \'\')">🗑️ سڕینەوە</button>' +
+              '<button type="button" class="sm-btn ' + (isLiked ? 'blue' : '') + '" onclick="toggleCommentReaction(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\', \'\', \'like\')">👍 ' + localizeDigits(c.likes || 0) + '</button>' +
+              '<button type="button" class="sm-btn ' + (isHearted ? 'red' : '') + '" onclick="toggleCommentReaction(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\', \'\', \'heart\')">❤️ ' + localizeDigits(c.hearts || 0) + '</button>' +
+              '<button type="button" class="sm-btn" onclick="editCommentOrReply(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\', \'\')">✏️ دەستکاری</button>' +
+              '<button type="button" class="sm-btn red" onclick="deleteCommentOrReply(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\', \'\')">🗑️ سڕینەوە</button>' +
             '</div>' +
           '</div>' +
           repliesHtml +
           '<div style="display:flex; gap:6px; margin-top:6px;">' +
             '<input id="adminTabReplyInp_' + np.id + '_' + c.id + '" class="comment-input" placeholder="وەڵام بدەرەوە وەک بەڕێوەبەر...">' +
-            '<button type="button" class="sm-btn blue" onclick="adminReplyFromCommentsTab(\'' + np.id + '\', \'' + c.id + '\')">وەڵام</button>' +
+            '<button type="button" class="sm-btn blue" onclick="adminReplyFromCommentsTab(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\')">وەڵام</button>' +
           '</div>' +
         '</div>';
       }).join('') +
@@ -7165,8 +7183,8 @@ function openSavedModal() {
           '<div style="font-weight:900; font-size:13.5px;">' + escapeHtml(translateTextByLang(p.title, currentLang)) + '</div>' +
           '<div style="font-size:12.5px; color:#137333; font-weight:800;">' + formatProductPrimaryPrice(p) + '</div>' +
         '</div>' +
-        '<button type="button" class="sm-btn blue" onclick="addToCart(\'' + p.id + '\'); closeModal(\'savedModal\');">🛒</button>' +
-        '<button type="button" class="sm-btn red" onclick="toggleSave(\'' + p.id + '\'); openSavedModal();">✕</button>' +
+        '<button type="button" class="sm-btn blue" onclick="addToCart(\'' + safeId(p.id) + '\'); closeModal(\'savedModal\');">🛒</button>' +
+        '<button type="button" class="sm-btn red" onclick="toggleSave(\'' + safeId(p.id) + '\'); openSavedModal();">✕</button>' +
       '</div>';
     }).join('');
   }
@@ -7422,6 +7440,7 @@ function submitOrder(channel) {
   };
 
   state.orders.unshift(orderObj);
+  sendOrderToFirebaseInbox(orderObj);
   state.lastSentOrder = { code: orderCode, ts: now };
 
   const phoneKey = normalizePhoneKey(phone);
@@ -7553,9 +7572,9 @@ function renderAdminOrders() {
           (it.model ? ' <span style="color:var(--muted);">[' + escapeHtml(it.model) + ']</span>' : '') +
           '<div>' + formatCurrencyLocalized(it.price, curr, 'ckb') + ' × ' + localizeDigits(it.qty) + '</div>' +
         '</div>' +
-        '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + o.id + '\', ' + idx + ', -1)">-</button>' +
-        '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + o.id + '\', ' + idx + ', 1)">+</button>' +
-        '<button type="button" class="sm-btn red" onclick="adminRemoveOrderItem(\'' + o.id + '\', ' + idx + ')">✕</button>' +
+        '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', -1)">-</button>' +
+        '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', 1)">+</button>' +
+        '<button type="button" class="sm-btn red" onclick="adminRemoveOrderItem(\'' + safeId(o.id) + '\', ' + idx + ')">✕</button>' +
       '</div>';
     }).join('');
 
@@ -7577,8 +7596,8 @@ function renderAdminOrders() {
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px;">' +
         '<strong>💵 کۆی گشتی: ' + totalDisplay + '</strong>' +
         '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-          (isUnread ? '<button type="button" class="sm-btn green" onclick="markOrderAsRead(\'' + o.id + '\')">✅ خوێندرایەوە</button>' : '') +
-          '<button type="button" class="sm-btn red" onclick="deleteAdminOrder(\'' + o.id + '\')">🗑️ سڕینەوەی داواکاری</button>' +
+          (isUnread ? '<button type="button" class="sm-btn green" onclick="markOrderAsRead(\'' + safeId(o.id) + '\')">✅ خوێندرایەوە</button>' : '') +
+          '<button type="button" class="sm-btn red" onclick="deleteAdminOrder(\'' + safeId(o.id) + '\')">🗑️ سڕینەوەی داواکاری</button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -8534,7 +8553,7 @@ function renderAdminStoriesList() {
         '<div><strong>⭕ ستۆری #' + localizeDigits(idx + 1) + (st.type === 'youtube' ? ' (🎬 یوتوب)' : '') + '</strong> ' + escapeHtml(st.caption || '') + '</div>' +
         '<div style="display:flex; gap:6px; align-items:center;">' +
           '<span style="font-size:12px;">👁️ ' + localizeDigits((st.views || []).length) + ' • 👍 ' + localizeDigits(st.likes || 0) + ' • ❤️ ' + localizeDigits(st.hearts || 0) + '</span>' +
-          '<button type="button" class="sm-btn red" onclick="deleteStory(\'' + st.id + '\')">🗑️</button>' +
+          '<button type="button" class="sm-btn red" onclick="deleteStory(\'' + safeId(st.id) + '\')">🗑️</button>' +
         '</div>' +
       '</div>' +
     '</div>'
