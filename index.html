@@ -4929,7 +4929,7 @@ function applyShopProfile() {
   const cleanPhone = (state.phone || '').replace(/[^\d+]/g, '');
   const cleanWa = (state.whatsapp || '').replace(/[^\d]/g, '');
   const cleanVib = (state.viber || '').replace(/[^\d]/g, '');
-  const msgLink = safeUrl((state.messengerPageLink || '').trim(), '#');
+  const msgLink = formatMessengerPageUrl(state.messengerPageLink, state.fbPage);
 
   const setAnchorSafe = (elId, urlVal, blank = true) => {
     const el = document.getElementById(elId);
@@ -5107,6 +5107,50 @@ function normalizeIraqPhoneForSocial(raw) {
   else if (digits.startsWith('07') && digits.length === 11) digits = '964' + digits.slice(1);
   else if (digits.startsWith('7') && digits.length === 10) digits = '964' + digits;
   return digits;
+}
+
+function extractFbOrMessengerHandle(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\/[^/]*facebook\.com\/share\//i.test(s) || /^https?:\/\/fb\.me\//i.test(s)) {
+    return '';
+  }
+  const mMe = s.match(/^(?:https?:\/\/)?(?:www\.)?m\.me\/([^/?#]+)/i);
+  if (mMe && mMe[1]) return mMe[1];
+
+  const msgT = s.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:messenger\.com|facebook\.com)\/(?:messages\/)?t\/([^/?#]+)/i);
+  if (msgT && msgT[1]) return msgT[1];
+
+  const fbId = s.match(/facebook\.com\/profile\.php\?[^#]*\bid=(\d+)/i);
+  if (fbId && fbId[1]) return fbId[1];
+
+  const fbPage = s.match(/^(?:https?:\/\/)?(?:www\.|m\.|mbasic\.)?facebook\.com\/([^/?#]+)/i);
+  if (fbPage && fbPage[1] && !['sharer', 'share', 'profile.php', 'messages', 'watch', 'groups', 'events', 'marketplace', 'gaming', 'pages'].includes(fbPage[1].toLowerCase())) {
+    return fbPage[1];
+  }
+
+  if (!/[/:?\s]/.test(s) && !/\.(com|net|org|me)\b/i.test(s)) {
+    return s.replace(/^@+/, '');
+  }
+  return '';
+}
+
+function formatMessengerPageUrl(raw, fallbackFb = '') {
+  const s = String(raw || '').trim();
+  const handle = extractFbOrMessengerHandle(s);
+  if (handle) return safeUrl('https://m.me/' + handle, '#');
+
+  if (s && s !== 'https://m.me/' && s !== 'https://m.me') {
+    const withProto = /^https?:\/\//i.test(s) ? s : ('https://' + s.replace(/^\/+/, ''));
+    const checked = safeUrl(withProto, '#');
+    if (checked !== '#') return checked;
+  }
+
+  if (fallbackFb) {
+    const fbHandle = extractFbOrMessengerHandle(fallbackFb);
+    if (fbHandle) return safeUrl('https://m.me/' + fbHandle, '#');
+  }
+  return '#';
 }
 
 function formatInstagramUrl(raw) {
@@ -6917,21 +6961,24 @@ function submitOrder(channel) {
     const cleanWa = (state.whatsapp || '').replace(/[^\d]/g, '');
     openSafeExternalUrl('https://wa.me/' + cleanWa + '?text=' + encodeURIComponent(msgText));
   } else {
-    let rawMsgUrl = (state.messengerPageLink || '').trim();
-    if (!rawMsgUrl || rawMsgUrl === 'https://m.me/' || rawMsgUrl === 'https://m.me') {
-      const fbRaw = (state.fbPage || '').trim();
-      const fbMatch = fbRaw.match(/facebook\.com\/(?:profile\.php\?id=(\d+)|([^/?#]+))/i);
-      if (fbMatch) {
-        const pageHandle = fbMatch[1] || fbMatch[2];
-        if (pageHandle && pageHandle.toLowerCase() !== 'sharer') {
-          rawMsgUrl = 'https://m.me/' + pageHandle;
-        }
-      }
+    const pageLink = formatMessengerPageUrl(state.messengerPageLink, state.fbPage);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msgText).catch(() => {});
     }
-    const pageLink = safeUrl(rawMsgUrl || 'https://m.me/', 'https://m.me/');
+    if (!pageLink || pageLink === '#') {
+      showToast('⚠️ تکایە لە ژووری بەڕێوەبەر لینکی مەسنجەری پەیج دابنێ (لیستەکە کۆپی کرا)');
+      return;
+    }
     const cleanBase = pageLink.replace(/\/+$/, '');
     const sep = cleanBase.includes('?') ? '&' : '?';
-    openSafeExternalUrl(cleanBase + sep + 'text=' + encodeURIComponent(msgText));
+    const targetUrl = cleanBase + sep + 'text=' + encodeURIComponent(msgText);
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    if (isMobile) {
+      window.location.href = targetUrl;
+    } else {
+      const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      if (!win) window.location.href = targetUrl;
+    }
     showToast('⚡ مەسنجەری پەیج کرایەوە و لیستی داواکاری ڕاستەوخۆ نێردرا');
   }
 }
@@ -7993,7 +8040,9 @@ function saveShopLinks() {
   state.whatsapp = (document.getElementById('setWhatsapp').value || '').trim() || state.whatsapp;
   state.viber = (document.getElementById('setViber').value || '').trim() || state.viber;
   state.fbPage = (document.getElementById('setFbPage').value || '').trim() || state.fbPage;
-  state.messengerPageLink = (document.getElementById('setMessengerPageLink').value || '').trim() || 'https://m.me/';
+  const rawMsgLinkInput = (document.getElementById('setMessengerPageLink').value || '').trim();
+  const normalizedMsgLink = rawMsgLinkInput ? formatMessengerPageUrl(rawMsgLinkInput, state.fbPage) : '';
+  state.messengerPageLink = (normalizedMsgLink && normalizedMsgLink !== '#') ? normalizedMsgLink : rawMsgLinkInput;
   state.instagramLink = (document.getElementById('setInstagramLink')?.value || '').trim();
   state.tiktokLink = (document.getElementById('setTiktokLink')?.value || '').trim();
   state.telegramLink = (document.getElementById('setTelegramLink')?.value || '').trim();
