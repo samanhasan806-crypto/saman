@@ -1675,7 +1675,7 @@
         <button type="button" class="sm-btn green" onclick="pushStateToUniversalDb()">⬆️ ناردنی هەموو داتاکان بۆ داتابەیس و سێرڤەر</button>
         <button type="button" class="sm-btn amber" onclick="pullStateFromUniversalDb()">⬇️ وەرگرتنەوەی داتا لە داتابەیس</button>
         <button type="button" class="sm-btn" onclick="testUniversalDbConnection()">🔌 پشکنینی پەیوەندی</button>
-        <button type="button" class="sm-btn red" onclick="clearRemoteAndLocalDbData()">🗑️ سڕینەوەی داتای ناو داتابەیس</button>
+        <button type="button" class="sm-btn red" onclick="clearRemoteAndLocalDbData()">🗑️ سڕینەوەی هەموو داتاکانی سایت و داتابەیس</button>
       </div>
       <div id="dbActionStatus" style="margin-top:10px; font-size:13px; font-weight:800; color:var(--primary);"></div>
     </div>
@@ -2448,6 +2448,20 @@
   </div>
 </div>
 
+<div id="customConfirmModal" class="modal" style="z-index:2700;">
+  <div class="modal-box" style="max-width:400px;">
+    <div class="modal-head">
+      <strong id="customConfirmTitle" style="color:var(--danger);">⚠️ دڵنیاکردنەوە</strong>
+      <button type="button" class="close-x" onclick="resolveCustomConfirm(false)">✕</button>
+    </div>
+    <p id="customConfirmMessage" style="font-size:13.5px; line-height:1.6; margin-bottom:16px; white-space:pre-line;"></p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button type="button" id="customConfirmYesBtn" class="btn-full" style="background:var(--danger);" onclick="resolveCustomConfirm(true)">✅ بەڵێ، بسڕدرێتەوە</button>
+      <button type="button" class="btn-full" style="background:var(--soft-surface); color:var(--text); border:1px solid var(--border);" onclick="resolveCustomConfirm(false)">✕ پەشیمانبوونەوە</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -3095,9 +3109,9 @@ function deleteDailyNewsItem(id) {
   showToast('🗑️ هەواڵەکە سڕایەوە');
 }
 
-function clearAllDailyNews() {
+async function clearAllDailyNews() {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!confirm('دڵنیایت لە سڕینەوەی هەموو هەواڵە ڕۆژانەکان بەیەکەوە؟')) return;
+  if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو هەواڵە ڕۆژانەکان بەیەکەوە؟'))) return;
   state.dailyNewsItems = [];
   cancelEditDailyNews();
   saveState();
@@ -4107,19 +4121,82 @@ async function testUniversalDbConnection() {
   }
 }
 
+let customConfirmResolver = null;
+function openConfirmModal(message, title = '⚠️ دڵنیاکردنەوە', yesText = '✅ بەڵێ، بسڕدرێتەوە') {
+  return new Promise(resolve => {
+    const modal = document.getElementById('customConfirmModal');
+    const titleEl = document.getElementById('customConfirmTitle');
+    const msgEl = document.getElementById('customConfirmMessage');
+    const yesBtn = document.getElementById('customConfirmYesBtn');
+    if (!modal || !msgEl) {
+      resolve(window.confirm(message));
+      return;
+    }
+    if (titleEl) titleEl.textContent = title;
+    msgEl.textContent = message;
+    if (yesBtn) yesBtn.textContent = yesText;
+    customConfirmResolver = resolve;
+    modal.classList.add('open');
+  });
+}
+function resolveCustomConfirm(val) {
+  closeModal('customConfirmModal');
+  if (typeof customConfirmResolver === 'function') {
+    const fn = customConfirmResolver;
+    customConfirmResolver = null;
+    fn(!!val);
+  }
+}
+
 async function clearRemoteAndLocalDbData() {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!confirm('دڵنیایت لە سڕینەوەی داتاکانی ناو داتابەیس؟')) return;
+  const ok = await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو داتاکانی ناو سایت و داتابەیس؟\n(هەموو کاڵاکان، پۆستەکان، ستۆرییەکان، هەواڵەکان، داواکارییەکان، کۆمێنتەکان و سەردانەکان دەسڕێنەوە)');
+  if (!ok) return;
+
+  state.products = [];
+  state.textPosts = [];
+  state.postInteractions = {};
+  state.stories = [];
+  state.productInteractions = [];
+  state.orders = [];
+  state.repeatCustomers = [];
+  state.archivedRestorePool = [];
+  state.dailyNewsItems = [];
+  state.cart = [];
+  state.saved = [];
+  state.lastSentOrder = null;
+  state.securityAlerts = [];
+  state.visitLogs = [];
+  state.twoMonthSavedLists = [];
+  state.totalVisits = 0;
+
+  saveState(true);
+  applyShopProfile();
+  renderDailyNewsTicker();
+  renderAdminDailyNewsList();
+  renderFeed();
+  updateBadges();
+  renderAdminOrders();
+  renderRepeatCustomers();
+  renderAdminStoriesList();
+  renderAdminProductsManageList();
+  renderRestoreArchiveList();
+  renderSecurityAlerts();
+  renderProductInteractionsLog();
+  renderAdminCommentsList();
+  renderVisitLogs();
+
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('dbActionStatus');
   if (cfg.url) {
     try {
-      const req = buildUniversalDbRequest(cfg, 'PUT', { clearedAt: Date.now() });
+      const payload = buildPublicShareableDbPayload();
+      const req = buildUniversalDbRequest(cfg, 'PUT', payload);
       await fetch(req.endpoint, { method: req.method, headers: req.headers, body: req.body });
     } catch (e) {}
   }
-  if (statusEl) statusEl.textContent = '🗑️ داتای ناو داتابەیس پاک کرایەوە.';
-  showToast('🗑️ داتای ناو داتابەیس سڕایەوە');
+  if (statusEl) statusEl.textContent = '🗑️ هەموو داتاکانی سایت و ناو داتابەیس بە تەواوی سڕانەوە.';
+  showToast('🗑️ هەموو داتاکانی سایت و داتابەیس سڕانەوە');
 }
 
 function startUniversalDbAutoSyncLoop() {
@@ -4524,10 +4601,25 @@ function loadState() {
 function saveState(skipCloudPush = false, immediateCloudPush = false) {
   state.updatedAt = Date.now();
   if (!skipCloudPush) lastLocalMutationAt = Date.now();
+  let savedOk = false;
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    savedOk = true;
   } catch (e) {
-    showToast('⚠️ قەبارەی فایلەکان زۆرە؛ تکایە ڤیدیۆی بچووکتر دابنێ');
+    try {
+      while (Array.isArray(state.archivedRestorePool) && state.archivedRestorePool.length > 0 && !savedOk) {
+        state.archivedRestorePool.pop();
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(state));
+          savedOk = true;
+        } catch (err2) {}
+      }
+      if (!savedOk) {
+        localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      }
+    } catch (e3) {
+      showToast('⚠️ قەبارەی فایلەکان زۆرە؛ تکایە ڤیدیۆی بچووکتر دابنێ');
+    }
   }
   if (!skipCloudPush) scheduleAutoPushToUniversalDb(immediateCloudPush);
 }
@@ -4727,9 +4819,9 @@ function renderVisitLogs() {
   ).join('');
 }
 
-function clearVisitLogs() {
+async function clearVisitLogs() {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!confirm('تۆماری ناوی سەردانیکەران بسڕدرێتەوە؟ (ژمارەی سەردانیکەران لە خوارەوە هەر دەمێنێتەوە)')) return;
+  if (!(await openConfirmModal('تۆماری ناوی سەردانیکەران بسڕدرێتەوە؟ (ژمارەی سەردانیکەران لە خوارەوە هەر دەمێنێتەوە)'))) return;
   state.visitLogs = [];
   saveState();
   renderVisitLogs();
@@ -5415,9 +5507,9 @@ function deleteCommentOrReply(postId, commentId, replyId) {
   renderAdminCommentsList();
 }
 
-function deleteAllCommentsGlobal() {
+async function deleteAllCommentsGlobal() {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!confirm('دڵنیایت لە سڕینەوەی هەموو کۆمێنتەکانی هەموو پۆستەکان؟')) return;
+  if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو کۆمێنتەکانی هەموو پۆستەکان؟'))) return;
   Object.keys(state.postInteractions).forEach(k => {
     if (state.postInteractions[k]) state.postInteractions[k].comments = [];
   });
@@ -6957,8 +7049,8 @@ function adminRemoveOrderItem(orderId, itemIdx) {
   renderAdminOrders();
 }
 
-function deleteAdminOrder(orderId) {
-  if (!confirm('ئەم داواکارییە بسڕدرێتەوە؟')) return;
+async function deleteAdminOrder(orderId) {
+  if (!(await openConfirmModal('ئەم داواکارییە بسڕدرێتەوە؟'))) return;
   state.orders = state.orders.filter(o => o.id !== orderId);
   saveState();
   renderAdminOrders();
@@ -7008,8 +7100,8 @@ function deleteRepeatCustomer(idx) {
   renderRepeatCustomers();
 }
 
-function deleteAllRepeatCustomers() {
-  if (!confirm('هەموو مشتەرییە دووبارەکان بسڕدرێنەوە؟')) return;
+async function deleteAllRepeatCustomers() {
+  if (!(await openConfirmModal('هەموو مشتەرییە دووبارەکان بسڕدرێنەوە؟'))) return;
   state.repeatCustomers = [];
   saveState();
   renderRepeatCustomers();
@@ -7195,12 +7287,11 @@ async function confirmDeleteAllProductsWithAuth() {
   document.getElementById('delAllProdEmail').value = '';
   document.getElementById('delAllProdPass').value = '';
   closeModal('deleteAllProductsAuthModal');
-  saveState();
+  saveState(false, true);
   renderFeed();
   updateBadges();
   renderAdminProductsManageList();
   renderRestoreArchiveList();
-  await pushStateToUniversalDb(true);
   showToast('🗑️ هەموو کاڵاکان لە سایت و داتابەیس بە یەکجاری سڕانەوە');
 }
 
@@ -7359,7 +7450,7 @@ async function restoreAllFromArchive() {
 
 async function permanentlyDeleteFromArchive(archiveId) {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!confirm('ئەم داتایە بە یەکجاری لە بۆکسەکە و داتابەیس بسڕدرێتەوە؟')) return;
+  if (!(await openConfirmModal('ئەم داتایە بە یەکجاری لە بۆکسەکە و داتابەیس بسڕدرێتەوە؟'))) return;
   state.archivedRestorePool = (state.archivedRestorePool || []).filter(a => a.archiveId !== archiveId);
   saveState();
   renderRestoreArchiveList();
@@ -7369,7 +7460,7 @@ async function permanentlyDeleteFromArchive(archiveId) {
 
 async function permanentlyDeleteAllArchive() {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!confirm('دڵنیایت لە سڕینەوەی هەموو داتا گێڕاوەکان بەیەکجاری لە بۆکسەکە و داتابەیس؟')) return;
+  if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو داتا گێڕاوەکان بەیەکجاری لە بۆکسەکە و داتابەیس؟'))) return;
   state.archivedRestorePool = [];
   saveState();
   renderRestoreArchiveList();
@@ -7453,19 +7544,22 @@ function toggleNoteCommentsSetting(noteId) {
 
 async function deleteItem(kind, id) {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!confirm('دڵنیایت لە سڕینەوەی ئەم بڵاوکراوەیە لە سایت و داتابەیس؟')) return;
+  if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی ئەم بڵاوکراوەیە لە سایت و داتابەیس؟'))) return;
+  const matchId = x => x && (x.id === id || safeId(x.id) === id);
   if (kind === 'note') {
-    const targetNote = state.textPosts.find(x => x.id === id);
+    const targetNote = state.textPosts.find(matchId);
+    const realId = targetNote ? targetNote.id : id;
     if (targetNote) archiveItemToRestorePool('note', targetNote);
-    state.textPosts = state.textPosts.filter(x => x.id !== id);
-    if (state.postInteractions) delete state.postInteractions['note_' + id];
+    state.textPosts = state.textPosts.filter(x => !matchId(x));
+    if (state.postInteractions) delete state.postInteractions['note_' + realId];
   } else {
-    const targetProd = state.products.find(x => x.id === id);
+    const targetProd = state.products.find(matchId);
+    const realId = targetProd ? targetProd.id : id;
     if (targetProd) archiveItemToRestorePool('product', targetProd);
-    state.products = state.products.filter(x => x.id !== id);
-    state.cart = (state.cart || []).filter(c => c.id !== id);
-    state.saved = (state.saved || []).filter(sid => sid !== id);
-    if (state.postInteractions) delete state.postInteractions['prod_' + id];
+    state.products = state.products.filter(x => !matchId(x));
+    state.cart = (state.cart || []).filter(c => c.id !== realId && safeId(c.id) !== id);
+    state.saved = (state.saved || []).filter(sid => sid !== realId && safeId(sid) !== id);
+    if (state.postInteractions) delete state.postInteractions['prod_' + realId];
   }
   saveState(false, true);
   renderFeed();
@@ -7620,28 +7714,26 @@ function renderAdminStoriesList() {
 
 async function deleteStory(id) {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!confirm('ئەم ستۆرییە لە سایت و داتابەیس بسڕدرێتەوە؟')) return;
-  const targetStory = state.stories.find(s => s.id === id);
+  if (!(await openConfirmModal('ئەم ستۆرییە لە سایت و داتابەیس بسڕدرێتەوە؟'))) return;
+  const targetStory = state.stories.find(s => s.id === id || safeId(s.id) === id);
   if (targetStory) archiveItemToRestorePool('story', targetStory);
-  state.stories = state.stories.filter(s => s.id !== id);
-  saveState();
+  state.stories = state.stories.filter(s => s.id !== id && safeId(s.id) !== id);
+  saveState(false, true);
   applyShopProfile();
   renderAdminStoriesList();
   renderRestoreArchiveList();
-  await pushStateToUniversalDb(true);
   showToast('🗑️ ستۆرییەکە لە سایت و داتابەیس سڕایەوە');
 }
 
 async function deleteAllStories() {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!confirm('دڵنیایت لە سڕینەوەی هەموو ستۆرییەکان بەیەکەوە لە سایت و داتابەیس؟')) return;
+  if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو ستۆرییەکان بەیەکەوە لە سایت و داتابەیس؟'))) return;
   (state.stories || []).forEach(st => archiveItemToRestorePool('story', st));
   state.stories = [];
-  saveState();
+  saveState(false, true);
   applyShopProfile();
   renderAdminStoriesList();
   renderRestoreArchiveList();
-  await pushStateToUniversalDb(true);
   showToast('🗑️ هەموو ستۆرییەکان لە سایت و داتابەیس بە یەکجاری سڕانەوە');
 }
 
