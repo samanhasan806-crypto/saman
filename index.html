@@ -1094,14 +1094,16 @@
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity;
+    scroll-snap-type: x mandatory;
     touch-action: pan-x pan-y;
     padding-bottom: 4px;
     scrollbar-width: thin;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .similar-mini-card {
-    flex: 0 0 112px;
-    width: 112px;
+    flex: 0 0 106px;
+    width: 106px;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -5825,33 +5827,7 @@ function renderFeed() {
         '</div>' +
       '</div>' +
       mediaHtml +
-      (() => {
-        const simList = getSimilarProductsForItem(item, 12);
-        if (!simList.length) return '';
-        return '<div class="similar-strip-wrap">' +
-          '<div class="similar-strip-header">' +
-            '<span>' + escapeHtml(t.similar_items_lbl || '🔗 کاڵا هاوشێوەکان') + '</span>' +
-            '<span>↔️</span>' +
-          '</div>' +
-          '<div class="similar-strip-scroll">' +
-            simList.map(simEntry => {
-              const sp = simEntry.prod || simEntry;
-              const simPct = Number(simEntry.pct || 0);
-              const sThumb = getProductPrimaryThumb(sp);
-              const sTitle = translateTextByLang(sp.title, currentLang);
-              const sPrice = formatProductPrimaryPrice(sp);
-              return '<div class="similar-mini-card" onclick="openQuickProductModal(\'' + safeId(sp.id) + '\')">' +
-                '<img src="' + safeUrl(sThumb, DEFAULT_AVATAR) + '" alt="" loading="lazy">' +
-                '<div class="similar-mini-body">' +
-                  (simPct > 0 ? '<span class="similar-pct-badge">' + localizeDigits(simPct) + (currentLang === 'en' ? '%' : '٪') + '</span>' : '') +
-                  '<div class="similar-mini-title">' + escapeHtml(sTitle) + '</div>' +
-                  '<div class="similar-mini-price">' + escapeHtml(sPrice) + '</div>' +
-                '</div>' +
-              '</div>';
-            }).join('') +
-          '</div>' +
-        '</div>';
-      })() +
+      '<div class="similar-strip-slot" data-prod-id="' + safeId(item.id) + '">' + renderSimilarStripHtml(item) + '</div>' +
       '<div class="reaction-summary">' +
         '<span>👍 ' + localizeDigits(inter.likes || 0) + ' • ❤️ ' + localizeDigits(inter.hearts || 0) + '</span>' +
         '<span>' + (isAvail ? ('✅ ' + t.in_stock_msg) : ('❌ ' + t.unavailable_badge)) + '</span>' +
@@ -5871,6 +5847,7 @@ function renderFeed() {
     clearTimeout(onlineTranslateDebounceTimer);
     onlineTranslateDebounceTimer = setTimeout(() => fetchOnlineTranslationsForAllDynamicContent(currentLang), 150);
   }
+  warmUpProductImageSignatures();
 }
 
 function switchMedia(itemId, idx, thumbEl, kind) {
@@ -8360,7 +8337,94 @@ function detectSparePartType(prod) {
   return bestType;
 }
 
-function getSimilarProductsForItem(targetProd, maxCount = 12) {
+const productImageSigCache = new Map();
+let isWarmingProductSigs = false;
+
+function getProductPrimaryImageUrl(prod) {
+  if (!prod || !Array.isArray(prod.media)) return '';
+  const imgItem = prod.media.find(m => m && m.type === 'image' && m.url);
+  return imgItem ? imgItem.url : '';
+}
+
+function getCachedProductImageSig(prod) {
+  const url = getProductPrimaryImageUrl(prod);
+  if (!url) return null;
+  const cacheKey = prod.id + '|' + url;
+  if (productImageSigCache.has(cacheKey)) return productImageSigCache.get(cacheKey);
+  const imgItem = prod.media.find(m => m && m.type === 'image' && m.url === url);
+  if (imgItem && imgItem._sig) {
+    productImageSigCache.set(cacheKey, imgItem._sig);
+    return imgItem._sig;
+  }
+  return null;
+}
+
+async function warmUpProductImageSignatures() {
+  if (isWarmingProductSigs || !Array.isArray(state.products) || !state.products.length) return;
+  isWarmingProductSigs = true;
+  let newlyComputed = 0;
+  try {
+    for (const prod of state.products) {
+      const url = getProductPrimaryImageUrl(prod);
+      if (!url) continue;
+      const cacheKey = prod.id + '|' + url;
+      if (productImageSigCache.has(cacheKey)) continue;
+      try {
+        const imgEl = await loadImageElementFromSrc(url);
+        const sig = extractImageSignatureFromElement(imgEl);
+        productImageSigCache.set(cacheKey, sig);
+        newlyComputed++;
+      } catch (e) {
+        productImageSigCache.set(cacheKey, null);
+      }
+    }
+  } finally {
+    isWarmingProductSigs = false;
+  }
+  if (newlyComputed > 0) {
+    refreshSimilarStripsInDom();
+  }
+}
+
+function refreshSimilarStripsInDom() {
+  document.querySelectorAll('.similar-strip-slot').forEach(slot => {
+    const pid = slot.getAttribute('data-prod-id');
+    const prod = state.products.find(p => safeId(p.id) === pid);
+    if (!prod) return;
+    slot.innerHTML = renderSimilarStripHtml(prod);
+  });
+}
+
+function renderSimilarStripHtml(item) {
+  const t = i18n[currentLang] || i18n.ckb;
+  const simList = getSimilarProductsForItem(item, 15);
+  if (!simList.length) return '';
+  return '<div class="similar-strip-wrap">' +
+    '<div class="similar-strip-header">' +
+      '<span>' + escapeHtml(t.similar_items_lbl || '🔗 کاڵا هاوشێوەکان') + '</span>' +
+      '<span>↔️</span>' +
+    '</div>' +
+    '<div class="similar-strip-scroll">' +
+      simList.map(simEntry => {
+        const sp = simEntry.prod || simEntry;
+        const simPct = Number(simEntry.pct || 0);
+        const sThumb = getProductPrimaryThumb(sp);
+        const sTitle = translateTextByLang(sp.title, currentLang);
+        const sPrice = formatProductPrimaryPrice(sp);
+        return '<div class="similar-mini-card" onclick="openQuickProductModal(\'' + safeId(sp.id) + '\')">' +
+          '<img src="' + safeUrl(sThumb, DEFAULT_AVATAR) + '" alt="" loading="lazy">' +
+          '<div class="similar-mini-body">' +
+            (simPct > 0 ? '<span class="similar-pct-badge">' + localizeDigits(simPct) + (currentLang === 'en' ? '%' : '٪') + '</span>' : '') +
+            '<div class="similar-mini-title">' + escapeHtml(sTitle) + '</div>' +
+            '<div class="similar-mini-price">' + escapeHtml(sPrice) + '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('') +
+    '</div>' +
+  '</div>';
+}
+
+function getSimilarProductsForItem(targetProd, maxCount = 15) {
   if (!targetProd || !Array.isArray(state.products)) return [];
   const tokenize = (str, dropStops = false) => String(str || '')
     .toLowerCase()
@@ -8372,6 +8436,7 @@ function getSimilarProductsForItem(targetProd, maxCount = 12) {
   const targetTitleTokens = new Set(tokenize(targetProd.title || '', true));
   const targetAllTokens = new Set(tokenize((targetProd.title || '') + ' ' + (targetProd.model || '') + ' ' + (targetProd.desc || ''), true));
   const targetModel = String(targetProd.model || '').trim().toLowerCase();
+  const targetSig = getCachedProductImageSig(targetProd);
 
   const scored = [];
   for (const p of state.products) {
@@ -8379,6 +8444,7 @@ function getSimilarProductsForItem(targetProd, maxCount = 12) {
     if (targetProd.cat && p.cat && p.cat !== targetProd.cat) continue;
 
     const candType = detectSparePartType(p);
+    // Strict guard: never mix different part types (e.g. compressor vs board)
     if (targetType !== candType) continue;
 
     const candTitleTokens = new Set(tokenize(p.title || '', true));
@@ -8402,31 +8468,52 @@ function getSimilarProductsForItem(targetProd, maxCount = 12) {
       }
     }
 
-    if (!targetType && commonTitle === 0 && modelBonus === 0) continue;
-
-    let pct = targetType ? 52 : 30;
-
-    if (targetTitleTokens.size > 0 && candTitleTokens.size > 0) {
-      const unionTitle = new Set([...targetTitleTokens, ...candTitleTokens]).size || 1;
-      pct += Math.round((commonTitle / unionTitle) * 28);
+    const candSig = getCachedProductImageSig(p);
+    const hasBothSigs = !!(targetSig && candSig);
+    let imgSim = 0;
+    if (hasBothSigs) {
+      imgSim = computeSignatureSimilarity(targetSig, candSig);
+      // If images are visually unrelated, exclude this item
+      if (imgSim < 0.56) continue;
+    } else {
+      if (!targetType && commonTitle === 0 && modelBonus === 0) continue;
     }
 
-    pct += modelBonus;
-
+    // Text similarity score (0..100)
+    let textPct = targetType ? 52 : 30;
+    if (targetTitleTokens.size > 0 && candTitleTokens.size > 0) {
+      const unionTitle = new Set([...targetTitleTokens, ...candTitleTokens]).size || 1;
+      textPct += Math.round((commonTitle / unionTitle) * 28);
+    }
+    textPct += modelBonus;
     if (targetAllTokens.size > 0 && candAllTokens.size > 0) {
       let commonAll = 0;
       targetAllTokens.forEach(tok => { if (candAllTokens.has(tok)) commonAll++; });
       const ratioAll = commonAll / Math.max(targetAllTokens.size, 1);
-      pct += Math.round(Math.min(1, ratioAll) * 8);
+      textPct += Math.round(Math.min(1, ratioAll) * 8);
+    }
+    textPct = Math.max(1, Math.min(99, textPct));
+
+    let finalPct = textPct;
+    if (hasBothSigs) {
+      const imgPct = Math.round(imgSim * 100);
+      // Prioritize image similarity (75%) combined with part/model match (25%)
+      finalPct = Math.round(imgPct * 0.75 + textPct * 0.25);
+      finalPct = Math.max(1, Math.min(99, finalPct));
+      if (finalPct < 58) continue;
+    } else {
+      if (finalPct < (targetType ? 52 : 55)) continue;
     }
 
-    pct = Math.max(1, Math.min(99, pct));
-    if (pct >= (targetType ? 52 : 55)) {
-      scored.push({ prod: p, pct });
-    }
+    scored.push({ prod: p, pct: finalPct, imgSim });
   }
 
-  scored.sort((a, b) => (b.pct - a.pct) || ((b.prod.available !== false ? 1 : 0) - (a.prod.available !== false ? 1 : 0)) || ((b.prod.createdAt || 0) - (a.prod.createdAt || 0)));
+  scored.sort((a, b) =>
+    (b.pct - a.pct) ||
+    (b.imgSim - a.imgSim) ||
+    ((b.prod.available !== false ? 1 : 0) - (a.prod.available !== false ? 1 : 0)) ||
+    ((b.prod.createdAt || 0) - (a.prod.createdAt || 0))
+  );
   return scored.slice(0, maxCount);
 }
 
