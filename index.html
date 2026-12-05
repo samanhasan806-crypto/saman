@@ -5383,7 +5383,7 @@ function applyShopProfile() {
   setAnchorSafe('linkWa', cleanWa ? ('https://wa.me/' + cleanWa) : '#', true);
   setAnchorSafe('linkMsg', msgLink, true);
   setAnchorSafe('linkVib', cleanVib ? ('viber://chat?number=%2B' + cleanVib) : '#', false);
-  setAnchorSafe('linkFb', safeUrl(state.fbPage || '', '#'), true);
+  setAnchorSafe('linkFb', formatFacebookPageUrl(state.fbPage || ''), true);
   setAnchorSafe('gpsLinkAnchor', mapUrl, true);
 
   const igUrl = formatInstagramUrl(state.instagramLink);
@@ -5634,6 +5634,19 @@ function extractFbOrMessengerHandle(raw) {
     return s.replace(/^@+/, '');
   }
   return '';
+}
+
+function formatFacebookPageUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '#';
+  if (/^https?:\/\//i.test(s)) return safeUrl(s, '#');
+  if (/^(?:www\.|m\.|mbasic\.)?facebook\.com\//i.test(s) || /^fb\.me\//i.test(s)) {
+    return safeUrl('https://' + s.replace(/^\/+/, ''), '#');
+  }
+  const clean = s.replace(/^@+/, '').replace(/\/+$/, '');
+  if (!clean) return '#';
+  if (/^\d{8,}$/.test(clean)) return safeUrl('https://www.facebook.com/profile.php?id=' + clean, '#');
+  return safeUrl('https://www.facebook.com/' + clean, '#');
 }
 
 function formatMessengerPageUrl(raw, fallbackFb = '') {
@@ -6295,7 +6308,7 @@ function renderFeed() {
 
       const thumbsHtml = item.media.length > 1
         ? '<div class="thumb-strip">' + item.media.map((m, idx) =>
-            '<div class="thumb-item ' + (idx === 0 ? 'active' : '') + '" onclick="switchMedia(\'' + item.id + '\', ' + idx + ', this, \'' + entry.kind + '\')">' +
+            '<div class="thumb-item ' + (idx === 0 ? 'active' : '') + '" onclick="switchMedia(\'' + safeId(item.id) + '\', ' + idx + ', this, \'' + entry.kind + '\')">' +
               (m.type === 'video'
                 ? '<video src="' + safeUrl(m.url, '') + '" muted playsinline preload="metadata"></video><span class="thumb-vid-badge">▶</span>'
                 : (m.type === 'youtube'
@@ -6398,9 +6411,9 @@ function renderFeed() {
         ? '<div class="admin-post-bar">' +
             '<span style="font-size:12px; font-weight:800;">🛠️ کۆنتڕۆڵی پۆستی نووسراو:</span>' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-              '<button type="button" class="sm-btn" onclick="togglePinItem(\'note\', \'' + item.id + '\')">' + (item.pinned ? '📌 لابردنی پێشەنگ' : '📌 بێتە پێشەوە') + '</button>' +
-              '<button type="button" class="sm-btn" onclick="toggleNoteCommentsSetting(\'' + item.id + '\')">' + (isCommentsOn ? '💬 لابردنی کۆمێنت' : '💬 دانەوەی کۆمێنت') + '</button>' +
-              '<button type="button" class="sm-btn blue" onclick="openEditModal(\'note\', \'' + item.id + '\')">✏️ دەستکاری</button>' +
+              '<button type="button" class="sm-btn" onclick="togglePinItem(\'note\', \'' + safeId(item.id) + '\')">' + (item.pinned ? '📌 لابردنی پێشەنگ' : '📌 بێتە پێشەوە') + '</button>' +
+              '<button type="button" class="sm-btn" onclick="toggleNoteCommentsSetting(\'' + safeId(item.id) + '\')">' + (isCommentsOn ? '💬 لابردنی کۆمێنت' : '💬 دانەوەی کۆمێنت') + '</button>' +
+              '<button type="button" class="sm-btn blue" onclick="openEditModal(\'note\', \'' + safeId(item.id) + '\')">✏️ دەستکاری</button>' +
               '<button type="button" class="sm-btn red" onclick="deleteItem(\'note\', \'' + safeId(item.id) + '\')">🗑️ سڕینەوە</button>' +
             '</div>' +
           '</div>'
@@ -6411,8 +6424,8 @@ function renderFeed() {
         ? '<div class="comments-box" id="commentsBox_' + item.id + '">' +
             '<div class="comment-composer">' +
               '<img src="' + safeUrl(composerAvatar, DEFAULT_AVATAR) + '" alt="">' +
-              '<input id="cmtInput_' + item.id + '" class="comment-input" placeholder="' + t.comment_placeholder + '" onkeydown="if(event.key===\'Enter\') addPostComment(\'' + item.id + '\')">' +
-              '<button type="button" class="sm-btn blue" onclick="addPostComment(\'' + item.id + '\')">➤</button>' +
+              '<input id="cmtInput_' + item.id + '" class="comment-input" placeholder="' + t.comment_placeholder + '" onkeydown="if(event.key===\'Enter\') addPostComment(\'' + safeId(item.id) + '\')">' +
+              '<button type="button" class="sm-btn blue" onclick="addPostComment(\'' + safeId(item.id) + '\')">➤</button>' +
             '</div>' +
             commentsListHtml +
           '</div>'
@@ -6446,7 +6459,7 @@ function renderFeed() {
           '<button type="button" class="act-btn ' + (isLiked ? 'liked' : '') + '" onclick="togglePostReaction(\'' + key + '\', \'like\')">👍 <span>' + t.like + '</span></button>' +
           '<button type="button" class="act-btn ' + (isHearted ? 'hearted' : '') + '" onclick="togglePostReaction(\'' + key + '\', \'heart\')">❤️ <span>' + t.heart + '</span></button>' +
           (isCommentsOn ? '<button type="button" class="act-btn" onclick="document.getElementById(\'cmtInput_' + item.id + '\')?.focus()">💬 <span>کۆمێنت</span></button>' : '') +
-          '<button type="button" class="act-btn" onclick="openShareModal(\'note\', \'' + item.id + '\')">📤 <span>' + t.share + '</span></button>' +
+          '<button type="button" class="act-btn" onclick="openShareModal(\'note\', \'' + safeId(item.id) + '\')">📤 <span>' + t.share + '</span></button>' +
         '</div>' +
         commentsSectionHtml +
         adminNoteBar +
@@ -6464,11 +6477,11 @@ function renderFeed() {
       ? '<div class="admin-post-bar">' +
           '<span style="font-size:12px; font-weight:800;">🛠️ کۆنتڕۆڵی کاڵا:</span>' +
           '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-            '<button type="button" class="sm-btn ' + (isAvail ? 'amber' : 'green') + '" onclick="toggleProductAvailability(\'' + item.id + '\')">' +
+            '<button type="button" class="sm-btn ' + (isAvail ? 'amber' : 'green') + '" onclick="toggleProductAvailability(\'' + safeId(item.id) + '\')">' +
               (isAvail ? '🚫 بەردەست نییە' : '✅ بەردەستە') +
             '</button>' +
-            '<button type="button" class="sm-btn" onclick="togglePinItem(\'product\', \'' + item.id + '\')">' + (item.pinned ? '📌 لابردنی پێشەنگ' : '📌 بێتە پێشەوە') + '</button>' +
-            '<button type="button" class="sm-btn blue" onclick="openEditModal(\'product\', \'' + item.id + '\')">✏️ دەستکاری</button>' +
+            '<button type="button" class="sm-btn" onclick="togglePinItem(\'product\', \'' + safeId(item.id) + '\')">' + (item.pinned ? '📌 لابردنی پێشەنگ' : '📌 بێتە پێشەوە') + '</button>' +
+            '<button type="button" class="sm-btn blue" onclick="openEditModal(\'product\', \'' + safeId(item.id) + '\')">✏️ دەستکاری</button>' +
             '<button type="button" class="sm-btn red" onclick="deleteItem(\'product\', \'' + safeId(item.id) + '\')">🗑️ سڕینەوە</button>' +
           '</div>' +
         '</div>'
@@ -6507,9 +6520,9 @@ function renderFeed() {
       '<div class="post-actions">' +
         '<button type="button" class="act-btn ' + (isLiked ? 'liked' : '') + '" onclick="togglePostReaction(\'' + key + '\', \'like\')">👍 <span>' + t.like + '</span></button>' +
         '<button type="button" class="act-btn ' + (isHearted ? 'hearted' : '') + '" onclick="togglePostReaction(\'' + key + '\', \'heart\')">❤️ <span>' + t.heart + '</span></button>' +
-        '<button type="button" class="act-btn ' + (isSaved ? 'saved' : '') + '" onclick="toggleSave(\'' + item.id + '\')">🔖 <span>' + (isSaved ? t.saved : t.save) + '</span></button>' +
-        '<button type="button" class="act-btn cart-add ' + (!isAvail ? 'disabled-action' : '') + '" onclick="addToCart(\'' + item.id + '\')">🛒 <span>' + (isAvail ? t.add_cart : t.out_of_stock_btn) + '</span></button>' +
-        '<button type="button" class="act-btn" onclick="openShareModal(\'product\', \'' + item.id + '\')">📤 <span>' + t.share + '</span></button>' +
+        '<button type="button" class="act-btn ' + (isSaved ? 'saved' : '') + '" onclick="toggleSave(\'' + safeId(item.id) + '\')">🔖 <span>' + (isSaved ? t.saved : t.save) + '</span></button>' +
+        '<button type="button" class="act-btn cart-add ' + (!isAvail ? 'disabled-action' : '') + '" onclick="addToCart(\'' + safeId(item.id) + '\')">🛒 <span>' + (isAvail ? t.add_cart : t.out_of_stock_btn) + '</span></button>' +
+        '<button type="button" class="act-btn" onclick="openShareModal(\'product\', \'' + safeId(item.id) + '\')">📤 <span>' + t.share + '</span></button>' +
       '</div>' +
       '<div class="similar-strip-slot" data-prod-id="' + safeId(item.id) + '">' + renderSimilarStripHtml(item) + '</div>' +
       adminProdBar +
