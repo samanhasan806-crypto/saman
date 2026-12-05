@@ -623,12 +623,19 @@
   .filter-top-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
   .year-calc-group { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; flex-shrink: 0; }
   .calc-trigger-btn {
-    width: 40px; height: 40px; border-radius: 12px;
+    min-width: 46px; min-height: 44px; padding: 4px 7px; border-radius: 12px;
     background: linear-gradient(135deg, var(--primary), #0f52ba);
     border: 1px solid rgba(255,255,255,0.22);
     color: #fff;
     box-shadow: 0 3px 10px rgba(24, 119, 242, 0.28);
-    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex-shrink: 0;
+  }
+  .calc-btn-label {
+    font-size: 9.5px;
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    letter-spacing: 0;
   }
   .calc-trigger-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
   .calc-trigger-btn:hover { border-color: var(--primary); filter: brightness(0.96); }
@@ -811,7 +818,7 @@
   }
   .media-main {
     position: relative; background: #0f1115; width: 100%;
-    min-height: 150px; max-height: 230px;
+    min-height: 180px; max-height: 75vh;
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   @media (min-width: 768px) {
@@ -820,12 +827,13 @@
   .media-main img.media-fg { cursor: zoom-in; }
   .media-main img.media-fg, .media-main video.media-fg {
     position: relative; z-index: 2;
-    width: 100%; height: auto; max-height: 230px;
-    object-fit: contain; object-position: center center; display: block;
+    width: 100%; height: auto; max-height: 75vh;
+    object-fit: cover; object-position: center center; display: block;
   }
   @media (min-width: 768px) {
     .media-main img.media-fg, .media-main video.media-fg {
       max-height: 68vh;
+      object-fit: contain;
     }
   }
   .zoom-hint {
@@ -1087,7 +1095,7 @@
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
     scroll-snap-type: x proximity;
-    touch-action: pan-x;
+    touch-action: pan-x pan-y;
     padding-bottom: 4px;
     scrollbar-width: thin;
   }
@@ -1921,7 +1929,7 @@
       <input id="searchInput" class="search-box" placeholder="🔍 گەڕان بە ناوی کاڵا یان مۆدێل..." oninput="handleManualTextSearchInput()">
       <div class="year-calc-group">
         <select id="yearFilterSelect" class="year-filter-select" aria-label="Year Filter" onchange="setSelectedYear(this.value)"></select>
-        <button type="button" id="btnOpenMiniCalc" class="calc-trigger-btn" onclick="toggleMiniCalculator()" title="حاسیبە" aria-label="حاسیبە"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="12" y2="19"/><line x1="16" y1="19" x2="16.01" y2="19"/></svg></button>
+        <button type="button" id="btnOpenMiniCalc" class="calc-trigger-btn" onclick="toggleMiniCalculator()" title="حاسیبە" aria-label="حاسیبە"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="12" y2="19"/><line x1="16" y1="19" x2="16.01" y2="19"/></svg><span class="calc-btn-label">حاسیبە</span></button>
       </div>
     </div>
 
@@ -2407,7 +2415,7 @@
   <div class="modal-box" style="max-width:520px;">
     <div class="modal-head">
       <strong id="quickProdModalTitle">🔍 وردەکاری کاڵا</strong>
-      <button type="button" class="close-x" onclick="closeModal('similarProductModal')" aria-label="داخستن">✕</button>
+      <button type="button" class="close-x" onclick="closeModal('similarProductModal')" aria-label="داخستن">×</button>
     </div>
     <div id="quickProdMediaBox" class="quick-prod-media"></div>
     <div id="quickProdThumbsBox" class="thumb-strip hidden" style="border-radius:8px; margin-bottom:8px;"></div>
