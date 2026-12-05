@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ku" dir="rtl">
 <head>
@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https: wss:; font-src 'self' https: data:; frame-ancestors 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https: wss:; font-src 'self' https: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
 <title>پارچەی یەدەگی سەلاجە | قەڵادزێ</title>
 <style>
   :root {
@@ -621,6 +621,54 @@
     box-shadow: var(--shadow); margin-bottom: 10px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
   }
   .filter-top-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .year-calc-group { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; flex-shrink: 0; }
+  .calc-trigger-btn {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary), #0f52ba);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(24, 119, 242, 0.28);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .calc-trigger-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .calc-trigger-btn:hover { border-color: var(--primary); filter: brightness(0.96); }
+  .mini-calc-widget {
+    position: fixed; left: 10px; top: 150px; z-index: 1200;
+    width: 226px; max-width: 72vw;
+    background: var(--card); color: var(--text);
+    border: 1.5px solid var(--border); border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+    padding: 8px; direction: ltr;
+  }
+  .mini-calc-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+    font-size: 12px; font-weight: 900; direction: rtl;
+  }
+  .mini-calc-close {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--soft-surface); color: var(--text);
+    border: 1px solid var(--border); font-size: 13px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .mini-calc-display {
+    width: 100%; background: var(--subtle-surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 9px; font-size: 17px; font-weight: 900;
+    text-align: right; margin-bottom: 6px;
+    overflow-x: auto; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .mini-calc-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+  }
+  .mini-calc-btn {
+    padding: 8px 4px; border-radius: 8px;
+    background: var(--soft-surface); color: var(--text);
+    border: 1px solid var(--border); font-size: 14px; font-weight: 800;
+  }
+  .mini-calc-btn.op { background: rgba(24, 119, 242, 0.14); color: var(--primary); }
+  .mini-calc-btn.eq { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .mini-calc-btn.clr { background: rgba(228, 30, 63, 0.14); color: var(--danger); }
   .search-box {
     flex: 1; min-width: 190px; padding: 10px 14px; border-radius: 24px; border: 1px solid var(--border);
     background: var(--soft-surface); font-size: 14px; color: var(--text);
@@ -745,23 +793,39 @@
   .price-tag { background: #e6f4ea; color: #137333; font-size: 14px; font-weight: 900; }
   .usd-price-tag { background: #dbeafe; color: #1d4ed8; font-size: 14px; font-weight: 900; }
 
+  @media (max-width: 899px) {
+    .post-head { padding: 8px 10px; }
+    .post-author img { width: 34px; height: 34px; }
+    .post-body { padding: 0 10px 6px; }
+    .post-title { font-size: 15px; margin-bottom: 2px; }
+    .post-desc {
+      font-size: 13px; margin-bottom: 6px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .post-tags { gap: 5px; margin-bottom: 6px; }
+    .thumb-strip { padding: 5px 10px; }
+    .thumb-item { width: 44px; height: 44px; }
+    .reaction-summary { padding: 5px 10px; font-size: 11.5px; }
+    .post-actions { padding: 3px 4px; }
+    .act-btn { padding: 6px 3px; font-size: 11.5px; }
+  }
   .media-main {
     position: relative; background: #0f1115; width: 100%;
-    min-height: 220px; max-height: 78vh;
+    min-height: 150px; max-height: 230px;
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   @media (min-width: 768px) {
-    .media-main { min-height: 320px; max-height: 74vh; }
+    .media-main { min-height: 300px; max-height: 68vh; }
   }
   .media-main img.media-fg { cursor: zoom-in; }
   .media-main img.media-fg, .media-main video.media-fg {
     position: relative; z-index: 2;
-    width: 100%; height: auto; max-height: 78vh;
+    width: 100%; height: auto; max-height: 230px;
     object-fit: contain; object-position: center center; display: block;
   }
   @media (min-width: 768px) {
     .media-main img.media-fg, .media-main video.media-fg {
-      max-height: 74vh;
+      max-height: 68vh;
     }
   }
   .zoom-hint {
@@ -1552,7 +1616,7 @@
 
       <div class="form-group">
         <label class="form-label">لینکی سێرڤەری ڕاستەقینەی OTP (Backend Endpoint - ئارەزوومەندانە)</label>
-        <input id="otpBackendUrlInput" class="form-input" placeholder="https://your-backend.example.com/api/otp">
+        <input id="otpBackendUrlInput" class="form-input" placeholder="لینکی سێرڤەری OTP لێرە بنووسە">
       </div>
 
       <div class="stat-highlight-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -1577,7 +1641,7 @@
       </div>
       <div class="form-group">
         <label class="form-label">لینکی داتابەیس یان سێرڤەر (Database / Server URL)</label>
-        <input id="dbFirebaseUrlInput" class="form-input" placeholder="لینکی داتابەیس یان سێرڤەرەکەت لێرە بنووسە (https://...)">
+        <input id="dbFirebaseUrlInput" class="form-input" placeholder="لینکی داتابەیس یان سێرڤەرەکەت لێرە بنووسە">
         <div id="dbProviderHintText" style="font-size:11.5px; color:var(--muted); margin-top:4px;"></div>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1705,6 +1769,10 @@
           <span>📞 ئیمۆ</span>
           <span id="toggleStateLbl_imo">چالاکە</span>
         </button>
+        <button type="button" id="toggleBtn_calculator" class="toggle-channel-btn" onclick="toggleContactChannelVisibility('calculator')">
+          <span>🧮 حاسیبەی سەر ڕووکار</span>
+          <span id="toggleStateLbl_calculator">چالاکە</span>
+        </button>
       </div>
 
       <hr style="margin:14px 0; border:none; border-top:1px solid var(--border);">
@@ -1742,31 +1810,31 @@
         </div>
         <div class="form-group">
           <label class="form-label">لینکی پەیجی فەیسبووک</label>
-          <input id="setFbPage" class="form-input" placeholder="https://facebook.com/YourPage">
+          <input id="setFbPage" class="form-input" placeholder="لینکی پەیجی فەیسبووک لێرە بنووسە">
         </div>
       </div>
       <div class="form-group">
         <label class="form-label">⚡ لینکی ڕاستەوخۆی مەسنجەری پەیج (بۆ ناردنی لیستی داواکاری کڕیار ڕاستەوخۆ بۆ مەسنجەرت)</label>
-        <input id="setMessengerPageLink" class="form-input" placeholder="https://m.me/YourPageUsername">
+        <input id="setMessengerPageLink" class="form-input" placeholder="لینکی مەسنجەری پەیج لێرە بنووسە">
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div class="form-group">
           <label class="form-label">📸 لینکی ئینستاگرام (Instagram URL)</label>
-          <input id="setInstagramLink" class="form-input" placeholder="https://instagram.com/yourpage">
+          <input id="setInstagramLink" class="form-input" placeholder="لینکی ئینستاگرام لێرە بنووسە">
         </div>
         <div class="form-group">
           <label class="form-label">🎵 لینکی تیکتۆک (TikTok URL)</label>
-          <input id="setTiktokLink" class="form-input" placeholder="https://www.tiktok.com/@yourusername">
+          <input id="setTiktokLink" class="form-input" placeholder="لینکی تیکتۆک لێرە بنووسە">
         </div>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div class="form-group">
           <label class="form-label">✈️ تێلێگرام (لینک، یوزەرنەیم یان ژمارە مۆبایل)</label>
-          <input id="setTelegramLink" class="form-input" placeholder="https://t.me/username یان +964750... یان @username">
+          <input id="setTelegramLink" class="form-input" placeholder="لینک یان یوزەرنەیمی تێلێگرام بنووسە">
         </div>
         <div class="form-group">
           <label class="form-label">📞 ئیمۆ (IMO لینک، ژمارە مۆبایل یان ID)</label>
-          <input id="setImoLink" class="form-input" placeholder="https://imo.im/... یان +964750... یان IMO ID">
+          <input id="setImoLink" class="form-input" placeholder="لینک یان IDـی ئیمۆ بنووسە">
         </div>
       </div>
       <button type="button" class="btn-full" onclick="saveShopLinks()">💾 پاشەکەوتکردنی زانیاری دوکان و تۆڕە کۆمەڵایەتییەکان</button>
@@ -1794,8 +1862,8 @@
 
   <section class="profile-card">
     <div class="cover-wrap" id="coverWrapBox">
-      <img id="coverBlurBg" class="media-blur-bg" src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1400&q=80" alt="" aria-hidden="true">
-      <img id="coverImg" class="cover-fg" src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1400&q=80" alt="Cover">
+      <img id="coverBlurBg" class="media-blur-bg" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 400%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%230b1f3f%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%23163e7a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221200%22 height=%22400%22 fill=%22url(%23g)%22/%3E%3C/svg%3E" alt="" aria-hidden="true">
+      <img id="coverImg" class="cover-fg" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 400%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%230b1f3f%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%23163e7a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221200%22 height=%22400%22 fill=%22url(%23g)%22/%3E%3C/svg%3E" alt="Cover" style="cursor:zoom-in;" onclick="openZoom(this.src)">
       <video id="coverVideo" class="cover-fg hidden" autoplay loop muted playsinline></video>
       <button id="btnCoverSound" type="button" class="media-sound-btn hidden" onclick="toggleCoverSound()">🔇 دەنگ</button>
       <button id="btnChangeCover" type="button" class="cover-cam hidden" onclick="openCoverPicker()" title="Cover">📷</button>
@@ -1803,10 +1871,10 @@
     </div>
     <div class="profile-header">
       <button id="adminCornerBtn" type="button" class="admin-secret-spot-btn" onclick="handleAdminCornerClick()" aria-label="Admin"></button>
-      <div class="story-avatar-shell" onclick="openStoryViewer(0)">
+      <div class="story-avatar-shell" onclick="handleAvatarOrStoryTap()">
         <div id="avatarRing" class="avatar-ring-wrap">
           <div class="avatar-inner">
-            <img id="avatarImg" src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=300&q=80" alt="Profile">
+            <img id="avatarImg" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Ccircle cx=%2260%22 cy=%2260%22 r=%2260%22 fill=%22%231877f2%22/%3E%3Ctext x=%2260%22 y=%2274%22 font-size=%2254%22 text-anchor=%22middle%22 fill=%22%23ffffff%22%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E" alt="Profile">
           </div>
         </div>
         <div id="outerStoryOrbitCam" class="story-orbit-layer hidden">
@@ -1823,16 +1891,16 @@
 
       <div id="addressBarBox" class="address-bar" onclick="openShopMapLocation()" title="پەنجە بدە بۆ بینینی لوکەیشنی دوکان لەسەر نەخشە">
         <span>📍 <span id="displayAddress">قەڵادزێ - شەقامی ڕاپەڕین</span></span>
-        <a id="gpsLinkAnchor" class="gps-link" href="https://maps.google.com/?q=36.1836,45.1268" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" data-t="gps">نەخشە (GPS)</a>
+        <a id="gpsLinkAnchor" class="gps-link" href="#" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" data-t="gps">نەخشە (GPS)</a>
       </div>
 
       <div class="contact-grid" id="contactGridBox">
         <a id="linkCall" href="#" class="c-btn c-call">📞 <span data-t="call">پەیوەندی</span></a>
         <a id="linkWa" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-wa">💬 <span data-t="whatsapp">واتسئاپ</span></a>
         <button id="btnShareSiteRow" type="button" class="c-btn c-share-site" onclick="openSiteShareModal()">📤 <span data-t="share_site_btn">شێرکردنی سایت</span></button>
-        <a id="linkMsg" href="https://m.me/" target="_blank" rel="noopener noreferrer" class="c-btn c-msg">⚡ <span data-t="messenger">مەسنجەر</span></a>
+        <a id="linkMsg" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-msg">⚡ <span data-t="messenger">مەسنجەر</span></a>
         <a id="linkVib" href="#" class="c-btn c-vib">💜 <span data-t="viber">ڤایبەر</span></a>
-        <a id="linkFb" href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="c-btn c-fb">📘 <span data-t="facebook">پەیج</span></a>
+        <a id="linkFb" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-fb">📘 <span data-t="facebook">پەیج</span></a>
         <a id="linkIg" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-ig hidden">📸 <span data-t="instagram">ئینستاگرام</span></a>
         <a id="linkTg" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-tg hidden">✈️ <span data-t="telegram">تێلێگرام</span></a>
         <a id="linkTt" href="#" target="_blank" rel="noopener noreferrer" class="c-btn c-tt hidden">🎵 <span data-t="tiktok">تیکتۆک</span></a>
@@ -1851,7 +1919,10 @@
   <section class="filter-card">
     <div class="filter-top-row">
       <input id="searchInput" class="search-box" placeholder="🔍 گەڕان بە ناوی کاڵا یان مۆدێل..." oninput="handleManualTextSearchInput()">
-      <select id="yearFilterSelect" class="year-filter-select" aria-label="Year Filter" onchange="setSelectedYear(this.value)"></select>
+      <div class="year-calc-group">
+        <select id="yearFilterSelect" class="year-filter-select" aria-label="Year Filter" onchange="setSelectedYear(this.value)"></select>
+        <button type="button" id="btnOpenMiniCalc" class="calc-trigger-btn" onclick="toggleMiniCalculator()" title="حاسیبە" aria-label="حاسیبە"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="12" y2="19"/><line x1="16" y1="19" x2="16.01" y2="19"/></svg></button>
+      </div>
     </div>
 
     <div class="unified-search-bar" id="unifiedSearchBar">
@@ -2018,7 +2089,7 @@
     </div>
     <div class="form-group">
       <label class="form-label">ژمارە مۆبایل / واتسئاپ یان ئیمێڵی وەرگرتنی کۆد</label>
-      <input id="forgotOtpTargetInput" class="form-input" autocomplete="off" placeholder="نموونە: 0750xxxxxxx یان email@example.com">
+      <input id="forgotOtpTargetInput" class="form-input" autocomplete="off" placeholder="ژمارە مۆبایل یان ئیمێڵ بنووسە">
     </div>
     <button type="button" class="sm-btn blue" onclick="sendForgotPasswordOtp()">📤 ناردنی کۆدی پشتڕاستکردنەوە لە سێرڤەر</button>
     <div id="forgotOtpTargetInfo" style="font-size:12px; color:var(--muted); margin-top:6px; white-space:pre-line;"></div>
@@ -2136,7 +2207,7 @@
       </div>
       <div class="form-group">
         <label class="form-label" data-t="cust_phone">ژمارە مۆبایل</label>
-        <input id="custPhone" type="tel" class="form-input" placeholder="0750 / 0770 / 0780 / +964...">
+        <input id="custPhone" type="tel" class="form-input" placeholder="ژمارە مۆبایل بنووسە">
       </div>
       <div class="form-group">
         <label class="form-label" data-t="select_region">١. پارێزگا هەڵبژێرە</label>
@@ -2300,6 +2371,36 @@
   <div class="zoom-footer-hint" data-t="zoom_hint">بە دوو پەنجە زوم بکە • بە یەک پەنجە بجوڵێنە • دوو جار پەنجە بدە بۆ زوم</div>
 </div>
 
+<div id="miniCalcWidget" class="mini-calc-widget hidden" aria-label="Calculator">
+  <div class="mini-calc-head">
+    <span>🧮 حاسیبە</span>
+    <button type="button" class="mini-calc-close" onclick="closeMiniCalculator()" aria-label="داخستن">✕</button>
+  </div>
+  <div id="miniCalcDisplay" class="mini-calc-display">0</div>
+  <div class="mini-calc-grid">
+    <button type="button" class="mini-calc-btn clr" onclick="calcClear()">C</button>
+    <button type="button" class="mini-calc-btn op" onclick="calcBackspace()">⌫</button>
+    <button type="button" class="mini-calc-btn op" onclick="calcInput('%')">%</button>
+    <button type="button" class="mini-calc-btn op" onclick="calcInput('/')">÷</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('7')">7</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('8')">8</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('9')">9</button>
+    <button type="button" class="mini-calc-btn op" onclick="calcInput('*')">×</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('4')">4</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('5')">5</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('6')">6</button>
+    <button type="button" class="mini-calc-btn op" onclick="calcInput('-')">−</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('1')">1</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('2')">2</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('3')">3</button>
+    <button type="button" class="mini-calc-btn op" onclick="calcInput('+')">+</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('00')">00</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('0')">0</button>
+    <button type="button" class="mini-calc-btn" onclick="calcInput('.')">.</button>
+    <button type="button" class="mini-calc-btn eq" onclick="calcEquals()">=</button>
+  </div>
+</div>
+
 <button type="button" id="scrollToTopBtn" class="scroll-top-fab hidden" onclick="scrollToTop()" aria-label="گەڕانەوە بۆ سەرەوە" title="گەڕانەوە بۆ سەرەوە">⬆️</button>
 
 <div id="similarProductModal" class="modal">
@@ -2367,9 +2468,9 @@ const MAX_STORY_ITEMS = 30;
 const STORY_IMAGE_DURATION_MS = 5500;
 const YEAR_RANGE_START = 2026;
 const YEAR_RANGE_END = 2100;
-const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
+const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Ccircle cx=%2260%22 cy=%2260%22 r=%2260%22 fill=%22%23cbd5e1%22/%3E%3Ccircle cx=%2260%22 cy=%2246%22 r=%2220%22 fill=%22%2364748b%22/%3E%3Cpath d=%22M24 104c4-22 22-32 36-32s32 10 36 32%22 fill=%22%2364748b%22/%3E%3C/svg%3E';
 const SITE_CREATION_TS = new Date('2026-11-01T10:00:00+03:00').getTime();
-const VISUAL_MATCH_THRESHOLD = 0.54;
+const VISUAL_MATCH_THRESHOLD = 0.80;
 
 const LOGIN_LOCK_KEY = 'qaladiza_login_lock_until_v1';
 let loginLockUntil = (() => {
@@ -2686,12 +2787,12 @@ const defaultState = {
   twoMonthSavedLists: [],
   shopName: 'پارچەی یەدەگی سەلاجە',
   address: 'قەڵادزێ - شەقامی ڕاپەڕین',
-  mapLocation: 'https://maps.google.com/?q=36.1836,45.1268',
+  mapLocation: '',
   phone: '',
   whatsapp: '',
   viber: '',
-  fbPage: 'https://facebook.com',
-  messengerPageLink: 'https://m.me/',
+  fbPage: '',
+  messengerPageLink: '',
   instagramLink: '',
   tiktokLink: '',
   telegramLink: '',
@@ -2704,6 +2805,7 @@ const defaultState = {
     facebook: true,
     location: true,
     shareSite: true,
+    calculator: true,
     instagram: false,
     telegram: false,
     tiktok: false,
@@ -2714,10 +2816,10 @@ const defaultState = {
     messenger: true
   },
   coverType: 'image',
-  coverImg: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1400&q=80',
+  coverImg: 'data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 400%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%230b1f3f%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%23163e7a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221200%22 height=%22400%22 fill=%22url(%23g)%22/%3E%3C/svg%3E',
   coverVideo: '',
   coverVideoSound: false,
-  avatarImg: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=300&q=80',
+  avatarImg: 'data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Ccircle cx=%2260%22 cy=%2260%22 r=%2260%22 fill=%22%231877f2%22/%3E%3Ctext x=%2260%22 y=%2274%22 font-size=%2254%22 text-anchor=%22middle%22 fill=%22%23ffffff%22%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E',
   products: [],
   textPosts: [],
   postInteractions: {},
@@ -3702,9 +3804,9 @@ function updateDbProviderHint() {
   if (!typeSel || !hintEl) return;
   const val = typeSel.value;
   if (val === 'firebase') {
-    hintEl.textContent = 'نموونەی Firebase Realtime DB: https://your-project-default-rtdb.firebaseio.com';
+    hintEl.textContent = 'لینکی Firebase Realtime DB خۆت لە ژوری بەڕێوەبەر دابنێ.';
   } else if (val === 'supabase') {
-    hintEl.textContent = 'نموونەی Supabase: https://xyz.supabase.co/rest/v1/site_store (خشتەیەک بە ستوونەکانی id text primary key و payload jsonb)';
+    hintEl.textContent = 'لینکی Supabase REST API خۆت لە ژوری بەڕێوەبەر دابنێ.';
   } else if (val === 'rest') {
     hintEl.textContent = 'نموونەی REST API / Cloudflare Worker / Google Apps Script: لینکی HTTP endpoint بنووسە کە GET و POST بە JSON وەردەگرێت.';
   } else {
@@ -4334,6 +4436,7 @@ function ensureStateArrays() {
     state.channelVisibility = { whatsapp: true, messenger: true, viber: true, phone: true, facebook: true, location: true, shareSite: true, instagram: false, telegram: false, tiktok: false, imo: false };
   }
   if (typeof state.channelVisibility.shareSite === 'undefined') state.channelVisibility.shareSite = true;
+  if (typeof state.channelVisibility.calculator === 'undefined') state.channelVisibility.calculator = true;
   if (typeof state.channelVisibility.instagram === 'undefined') state.channelVisibility.instagram = false;
   if (typeof state.channelVisibility.telegram === 'undefined') state.channelVisibility.telegram = false;
   if (typeof state.channelVisibility.tiktok === 'undefined') state.channelVisibility.tiktok = false;
@@ -4397,7 +4500,8 @@ function loadState() {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
-          const merged = { ...defaultState, ...parsed };
+          const cleanParsed = stripDangerousProtoKeys(parsed);
+          const merged = { ...defaultState, ...cleanParsed };
           delete merged.darkMode;
           return merged;
         }
@@ -4693,8 +4797,8 @@ function updateSiteMaintenanceOverlay() {
 
 function getSafeMapUrl(rawLoc) {
   const val = String(rawLoc || '').trim();
-  if (!val) return 'https://maps.google.com/?q=36.1836,45.1268';
-  if (/^https?:\/\//i.test(val)) return safeUrl(val, 'https://maps.google.com/?q=36.1836,45.1268');
+  if (!val) return '#';
+  if (/^https?:\/\//i.test(val)) return safeUrl(val, '#');
   return 'https://maps.google.com/?q=' + encodeURIComponent(val);
 }
 
@@ -4714,13 +4818,22 @@ function applyShopProfile() {
   const cleanPhone = (state.phone || '').replace(/[^\d+]/g, '');
   const cleanWa = (state.whatsapp || '').replace(/[^\d]/g, '');
   const cleanVib = (state.viber || '').replace(/[^\d]/g, '');
-  const msgLink = safeUrl((state.messengerPageLink || '').trim() || 'https://m.me/', 'https://m.me/');
+  const msgLink = safeUrl((state.messengerPageLink || '').trim(), '#');
 
-  document.getElementById('linkCall').href = cleanPhone ? ('tel:' + cleanPhone) : '#';
-  document.getElementById('linkWa').href = cleanWa ? ('https://wa.me/' + cleanWa) : '#';
-  document.getElementById('linkMsg').href = msgLink;
-  document.getElementById('linkVib').href = cleanVib ? ('viber://chat?number=%2B' + cleanVib) : '#';
-  document.getElementById('linkFb').href = safeUrl(state.fbPage || 'https://facebook.com', 'https://facebook.com');
+  const setAnchorSafe = (elId, urlVal, blank = true) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const valid = urlVal && urlVal !== '#';
+    el.href = valid ? urlVal : '#';
+    if (blank && valid) el.setAttribute('target', '_blank');
+    else el.removeAttribute('target');
+  };
+  setAnchorSafe('linkCall', cleanPhone ? ('tel:' + cleanPhone) : '#', false);
+  setAnchorSafe('linkWa', cleanWa ? ('https://wa.me/' + cleanWa) : '#', true);
+  setAnchorSafe('linkMsg', msgLink, true);
+  setAnchorSafe('linkVib', cleanVib ? ('viber://chat?number=%2B' + cleanVib) : '#', false);
+  setAnchorSafe('linkFb', safeUrl(state.fbPage || '', '#'), true);
+  setAnchorSafe('gpsLinkAnchor', mapUrl, true);
 
   const igUrl = formatInstagramUrl(state.instagramLink);
   const tgUrl = formatTelegramUrl(state.telegramLink);
@@ -4744,12 +4857,15 @@ function applyShopProfile() {
   document.getElementById('linkFb').classList.toggle('hidden', vis.facebook === false);
   document.getElementById('addressBarBox').classList.toggle('hidden', vis.location === false);
   document.getElementById('btnShareSiteRow').classList.toggle('hidden', vis.shareSite === false);
+  const calcBtnEl = document.getElementById('btnOpenMiniCalc');
+  if (calcBtnEl) calcBtnEl.classList.toggle('hidden', vis.calculator === false);
+  if (vis.calculator === false) closeMiniCalculator();
   if (igEl) igEl.classList.toggle('hidden', vis.instagram !== true);
   if (tgEl) tgEl.classList.toggle('hidden', vis.telegram !== true);
   if (ttEl) ttEl.classList.toggle('hidden', vis.tiktok !== true);
   if (imoEl) imoEl.classList.toggle('hidden', vis.imo !== true);
 
-  ['whatsapp', 'messenger', 'viber', 'phone', 'facebook', 'location', 'shareSite', 'instagram', 'telegram', 'tiktok', 'imo'].forEach(ch => {
+  ['whatsapp', 'messenger', 'viber', 'phone', 'facebook', 'location', 'shareSite', 'calculator', 'instagram', 'telegram', 'tiktok', 'imo'].forEach(ch => {
     const btn = document.getElementById('toggleBtn_' + ch);
     const lbl = document.getElementById('toggleStateLbl_' + ch);
     const defaultOn = !['instagram', 'telegram', 'tiktok', 'imo'].includes(ch);
@@ -5691,7 +5807,7 @@ function renderFeed() {
           (item.pinned ? '<span class="pin-tag">' + t.pinned + '</span>' : '') +
         '</div>' +
       '</div>' +
-      '<div class="post-body">' +
+      '<div class="post-body" style="cursor:pointer;" onclick="openQuickProductModal(\'' + safeId(item.id) + '\')">' +
         '<div class="post-title">' + escapeHtml(prodTitle) + '</div>' +
         '<div class="post-desc">' + escapeHtml(prodDesc) + '</div>' +
         '<div class="post-tags">' +
@@ -8203,7 +8319,12 @@ const SPARE_PART_TYPE_RULES = [
   { type: 'switch', words: ['سویچ', 'قوفڵ', 'قفل', 'سويتش', 'switch', 'latch'] },
   { type: 'remote', words: ['ڕیمۆت', 'ريموت', 'remote'] },
   { type: 'display', words: ['شاشە', 'دیسپڵەی', 'شاشة', 'display'] },
-  { type: 'gauge', words: ['ساعەت', 'گیج', 'گێچ', 'مەڵتیمیتەر', 'مقياس', 'gauge', 'multimeter', 'vacuum'] }
+  { type: 'gauge', words: ['ساعەت', 'گیج', 'گێچ', 'مەڵتیمیتەر', 'مقياس', 'gauge', 'multimeter', 'vacuum'] },
+  { type: 'evaporator', words: ['مبخر', 'فریزر', 'evaporator'] },
+  { type: 'condenser', words: ['کندێنسەر', 'مكثف', 'condenser'] },
+  { type: 'bearing', words: ['بۆڵبرین', 'رولمان', 'bearing'] },
+  { type: 'hose', words: ['سۆندە', 'خرطوم', 'hose'] },
+  { type: 'gas', words: ['غاز', 'فریۆن', 'freon', 'r600', 'r134', 'r410', 'r22', 'r32'] }
 ];
 
 const SIMILAR_STOP_WORDS = new Set([
@@ -8212,16 +8333,19 @@ const SIMILAR_STOP_WORDS = new Set([
 ]);
 
 function detectSparePartType(prod) {
-  const txt = ((prod.title || '') + ' ' + (prod.model || '') + ' ' + (prod.desc || '')).toLowerCase();
+  const titleModelTxt = ((prod.title || '') + ' ' + (prod.model || '')).toLowerCase();
+  const fullTxt = (titleModelTxt + ' ' + (prod.desc || '')).toLowerCase();
   let bestType = '';
-  let bestHits = 0;
+  let bestScore = 0;
   for (const rule of SPARE_PART_TYPE_RULES) {
-    let hits = 0;
+    let score = 0;
     for (const w of rule.words) {
-      if (txt.includes(w.toLowerCase())) hits++;
+      const lw = w.toLowerCase();
+      if (titleModelTxt.includes(lw)) score += 3;
+      else if (fullTxt.includes(lw)) score += 1;
     }
-    if (hits > bestHits) {
-      bestHits = hits;
+    if (score > bestScore) {
+      bestScore = score;
       bestType = rule.type;
     }
   }
@@ -8247,49 +8371,49 @@ function getSimilarProductsForItem(targetProd, maxCount = 12) {
     if (targetProd.cat && p.cat && p.cat !== targetProd.cat) continue;
 
     const candType = detectSparePartType(p);
-    if (targetType && candType !== targetType) continue;
+    if (targetType !== candType) continue;
 
     const candTitleTokens = new Set(tokenize(p.title || '', true));
     const candAllTokens = new Set(tokenize((p.title || '') + ' ' + (p.model || '') + ' ' + (p.desc || ''), true));
     const candModel = String(p.model || '').trim().toLowerCase();
 
-    let pct = targetType ? 48 : 25;
+    let commonTitle = 0;
+    targetTitleTokens.forEach(tok => { if (candTitleTokens.has(tok)) commonTitle++; });
 
-    if (targetTitleTokens.size > 0 && candTitleTokens.size > 0) {
-      let commonTitle = 0;
-      targetTitleTokens.forEach(tok => { if (candTitleTokens.has(tok)) commonTitle++; });
-      const unionTitle = new Set([...targetTitleTokens, ...candTitleTokens]).size || 1;
-      pct += Math.round((commonTitle / unionTitle) * 32);
-    }
-
+    let modelBonus = 0;
     if (targetModel && candModel) {
       if (targetModel === candModel) {
-        pct += 18;
+        modelBonus = 18;
       } else if (targetModel.includes(candModel) || candModel.includes(targetModel)) {
-        pct += 12;
+        modelBonus = 12;
       } else {
         const mToksA = tokenize(targetModel, false);
         const mToksB = new Set(tokenize(candModel, false));
         const mHits = mToksA.filter(t => mToksB.has(t)).length;
-        if (mHits > 0) pct += Math.min(10, mHits * 5);
+        if (mHits > 0) modelBonus = Math.min(10, mHits * 5);
       }
     }
+
+    if (!targetType && commonTitle === 0 && modelBonus === 0) continue;
+
+    let pct = targetType ? 52 : 30;
+
+    if (targetTitleTokens.size > 0 && candTitleTokens.size > 0) {
+      const unionTitle = new Set([...targetTitleTokens, ...candTitleTokens]).size || 1;
+      pct += Math.round((commonTitle / unionTitle) * 28);
+    }
+
+    pct += modelBonus;
 
     if (targetAllTokens.size > 0 && candAllTokens.size > 0) {
       let commonAll = 0;
       targetAllTokens.forEach(tok => { if (candAllTokens.has(tok)) commonAll++; });
       const ratioAll = commonAll / Math.max(targetAllTokens.size, 1);
-      pct += Math.round(Math.min(1, ratioAll) * 10);
-    }
-
-    if (!targetType) {
-      let hasOverlap = false;
-      targetAllTokens.forEach(tok => { if (candAllTokens.has(tok)) hasOverlap = true; });
-      if (!hasOverlap) continue;
+      pct += Math.round(Math.min(1, ratioAll) * 8);
     }
 
     pct = Math.max(1, Math.min(99, pct));
-    if (pct >= (targetType ? 48 : 38)) {
+    if (pct >= (targetType ? 52 : 55)) {
       scored.push({ prod: p, pct });
     }
   }
@@ -8358,7 +8482,7 @@ function setQuickProdMainMedia(p, idx) {
     mediaBox.innerHTML = '<video class="media-fg" src="' + safeUrl(m.url, '') + '" controls ' + mutedAttr + ' playsinline></video>';
   } else {
     const safeQuickSrc = safeUrl(m.url, DEFAULT_AVATAR);
-    mediaBox.innerHTML = '<img class="media-blur-bg" src="' + safeQuickSrc + '" alt="" aria-hidden="true"><img class="media-fg" src="' + safeQuickSrc + '" alt="" style="cursor:zoom-in;" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(\'' + safeQuickSrc.replace(/'/g, '') + '\')">🔍 زوم</span>';
+    mediaBox.innerHTML = '<img class="media-blur-bg" src="' + safeQuickSrc + '" alt="" aria-hidden="true"><img class="media-fg" src="' + safeQuickSrc + '" alt="" style="cursor:zoom-in;" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(this.parentElement.querySelector(\'img.media-fg\').src)">🔍 زوم</span>';
   }
 }
 
@@ -8398,6 +8522,114 @@ function updateScrollToTopVisibility() {
 }
 window.addEventListener('scroll', updateScrollToTopVisibility, { passive: true });
 window.addEventListener('resize', updateScrollToTopVisibility, { passive: true });
+
+
+function handleAvatarOrStoryTap() {
+  const valid = getValidStories();
+  if (valid.length > 0) {
+    openStoryViewer(0);
+  } else {
+    const img = document.getElementById('avatarImg');
+    if (img && img.src) openZoom(img.src);
+  }
+}
+
+let miniCalcExpr = '';
+function toggleMiniCalculator() {
+  const w = document.getElementById('miniCalcWidget');
+  if (!w) return;
+  w.classList.toggle('hidden');
+}
+function closeMiniCalculator() {
+  const w = document.getElementById('miniCalcWidget');
+  if (w) w.classList.add('hidden');
+}
+function updateMiniCalcDisplay(val) {
+  const d = document.getElementById('miniCalcDisplay');
+  if (d) d.textContent = val || '0';
+}
+function calcClear() {
+  miniCalcExpr = '';
+  updateMiniCalcDisplay('0');
+}
+function calcBackspace() {
+  miniCalcExpr = miniCalcExpr.slice(0, -1);
+  updateMiniCalcDisplay(miniCalcExpr || '0');
+}
+function calcInput(ch) {
+  const ops = ['+', '-', '*', '/', '%'];
+  if (ops.includes(ch)) {
+    if (!miniCalcExpr && ch !== '-') return;
+    if (ops.includes(miniCalcExpr.slice(-1))) {
+      miniCalcExpr = miniCalcExpr.slice(0, -1) + ch;
+      updateMiniCalcDisplay(miniCalcExpr);
+      return;
+    }
+  }
+  if (ch === '.') {
+    const parts = miniCalcExpr.split(/[+\-*/%]/);
+    if ((parts[parts.length - 1] || '').includes('.')) return;
+    if (!parts[parts.length - 1]) miniCalcExpr += '0';
+  }
+  if (miniCalcExpr.length >= 24) return;
+  miniCalcExpr += ch;
+  updateMiniCalcDisplay(miniCalcExpr);
+}
+function safeEvalMathExpr(expr) {
+  const tokens = String(expr || '').match(/(?:\d+\.?\d*|\.\d+|[+\-*/%()])/g);
+  if (!tokens || tokens.join('') !== expr) return NaN;
+  const output = [];
+  const ops = [];
+  const prec = { '+': 1, '-': 1, '*': 2, '/': 2, '%': 2 };
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (/^(?:\d+\.?\d*|\.\d+)$/.test(tok)) {
+      output.push(parseFloat(tok));
+    } else if (tok === '-' && (i === 0 || tok === '(' || ['+', '-', '*', '/', '%', '('].includes(tokens[i - 1]))) {
+      if (i + 1 < tokens.length && /^(?:\d+\.?\d*|\.\d+)$/.test(tokens[i + 1])) {
+        output.push(-parseFloat(tokens[i + 1]));
+        i++;
+      } else {
+        return NaN;
+      }
+    } else if (tok in prec) {
+      while (ops.length && ops[ops.length - 1] in prec && prec[ops[ops.length - 1]] >= prec[tok]) {
+        output.push(ops.pop());
+      }
+      ops.push(tok);
+    } else {
+      return NaN;
+    }
+  }
+  while (ops.length) output.push(ops.pop());
+  const stack = [];
+  for (const item of output) {
+    if (typeof item === 'number') {
+      stack.push(item);
+    } else {
+      if (stack.length < 2) return NaN;
+      const b = stack.pop(), a = stack.pop();
+      if (item === '+') stack.push(a + b);
+      else if (item === '-') stack.push(a - b);
+      else if (item === '*') stack.push(a * b);
+      else if (item === '/') stack.push(b === 0 ? NaN : a / b);
+      else if (item === '%') stack.push(b === 0 ? NaN : (a * b) / 100);
+    }
+  }
+  return stack.length === 1 ? stack[0] : NaN;
+}
+function calcEquals() {
+  if (!miniCalcExpr) return;
+  const res = safeEvalMathExpr(miniCalcExpr);
+  if (!Number.isFinite(res)) {
+    updateMiniCalcDisplay('هەڵە');
+    miniCalcExpr = '';
+    return;
+  }
+  const rounded = Math.round(res * 1000000) / 1000000;
+  miniCalcExpr = String(rounded);
+  updateMiniCalcDisplay(miniCalcExpr);
+}
 
 // Boot
 (function initApp() {
