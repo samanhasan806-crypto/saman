@@ -1583,15 +1583,15 @@
 
     <div id="tabRestoreArchive" class="box-card admin-tab-pane hidden">
       <div class="box-title">
-        <span>♻️ گەڕاندنەوەی داتا و بڵاوکراوەکانی پێشوو لە داتابەیسەوە</span>
+        <span>♻️ گەڕاندنەوەی داتاکانی پێشوو (بە دەست — ئۆتۆماتیکی نییە)</span>
       </div>
       <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">
-        لێرە دەتوانیت داتا و بڵاوکراوەکانی پێشوو لە داتابەیسەوە بهێنیتە ناو ئەم بۆکسە، و دواتر دانە دانە یان هەموویان بەیەکەوە بگەڕێنیتەوە سەر ڕووکاری سایت بۆ بینەران، یان لێرەوە بە یەکجاری بیانسڕیتەوە.
+        ئەم بەشە ئۆتۆماتیکی نییە؛ هەر کاتێک ویستت خۆت لێرەوە داوای داتاکانی پێشووتر بکە بۆ ناو ئەم بەشە، و لێرەشەوە دانە دانە یان هەموویان بەیەکەوە زیاد بکەرەوە بۆ ناو سایت، یان دانە دانە یان هەموویان بەیەکەوە بسڕەوە.
       </p>
       <div class="loc-helper-row" style="margin-bottom:12px;">
-        <button type="button" class="sm-btn blue" onclick="pullPreviousDataIntoRestoreBox()">⬇️ هێنانی داتاکانی پێشوو لە داتابەیسەوە بۆ ئەم بۆکسە</button>
-        <button type="button" class="sm-btn green" onclick="restoreAllFromArchive()">♻️ گەڕاندنەوەی هەموویان بۆ سەر سایت</button>
-        <button type="button" class="sm-btn red" onclick="permanentlyDeleteAllArchive()">🗑️ سڕینەوەی هەموو داتا گێڕاوەکان بەیەکجاری</button>
+        <button type="button" class="sm-btn blue" onclick="pullPreviousDataIntoRestoreBox()">⬇️ داواکردن و هێنانی داتاکانی پێشوو بۆ ئەم بەشە</button>
+        <button type="button" class="sm-btn green" onclick="restoreAllFromArchive()">♻️ زیادکردنەوەی هەموویان بۆ ناو سایت</button>
+        <button type="button" class="sm-btn red" onclick="permanentlyDeleteAllArchive()">🗑️ سڕینەوەی هەموویان بەیەکەوە</button>
       </div>
       <div id="restoreBoxStatus" style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:8px;"></div>
       <div id="restoreArchiveList"></div>
@@ -2852,6 +2852,7 @@ const defaultState = {
   orders: [],
   repeatCustomers: [],
   archivedRestorePool: [],
+  previousDataVault: [],
   cart: [],
   saved: [],
   lastSentOrder: null
@@ -3101,6 +3102,8 @@ function cancelEditDailyNews() {
 
 function deleteDailyNewsItem(id) {
   if (!validateCurrentDeviceAdminAccess()) return;
+  const targetNews = (state.dailyNewsItems || []).find(n => n.id === id);
+  if (targetNews) archiveItemToRestorePool('news', targetNews);
   state.dailyNewsItems = (state.dailyNewsItems || []).filter(n => n.id !== id);
   if (document.getElementById('editingDailyNewsId')?.value === id) cancelEditDailyNews();
   saveState();
@@ -3112,6 +3115,7 @@ function deleteDailyNewsItem(id) {
 async function clearAllDailyNews() {
   if (!validateCurrentDeviceAdminAccess()) return;
   if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو هەواڵە ڕۆژانەکان بەیەکەوە؟'))) return;
+  (state.dailyNewsItems || []).forEach(nw => archiveItemToRestorePool('news', nw));
   state.dailyNewsItems = [];
   cancelEditDailyNews();
   saveState();
@@ -3919,7 +3923,7 @@ function buildPublicShareableDbPayload() {
     productInteractions: state.productInteractions || [],
     orders: state.orders || [],
     repeatCustomers: state.repeatCustomers || [],
-    archivedRestorePool: state.archivedRestorePool || []
+    previousDataVault: state.previousDataVault || []
   };
 }
 
@@ -3932,9 +3936,11 @@ function mergeRemoteDbPayloadIntoState(remote) {
   const currentLocalCart = state.cart || [];
   const currentLocalSaved = state.saved || [];
   const currentLocalLastOrder = state.lastSentOrder || null;
+  const currentLocalRestoreBox = Array.isArray(state.archivedRestorePool) ? state.archivedRestorePool : [];
 
   const isTrustedOwner = validateCurrentDeviceAdminAccess();
   const safeRemote = isTrustedOwner ? { ...remote } : sanitizeIncomingUntrustedState(remote);
+  delete safeRemote.archivedRestorePool;
 
   state = {
     ...defaultState,
@@ -3943,7 +3949,8 @@ function mergeRemoteDbPayloadIntoState(remote) {
     isAdminLoggedIn: currentLocalAdminLogged,
     cart: currentLocalCart,
     saved: currentLocalSaved,
-    lastSentOrder: currentLocalLastOrder
+    lastSentOrder: currentLocalLastOrder,
+    archivedRestorePool: currentLocalRestoreBox
   };
   if (state.siteBurned) state.sitePaused = true;
   ensureStateArrays();
@@ -4161,6 +4168,7 @@ async function clearRemoteAndLocalDbData() {
   state.orders = [];
   state.repeatCustomers = [];
   state.archivedRestorePool = [];
+  state.previousDataVault = [];
   state.dailyNewsItems = [];
   state.cart = [];
   state.saved = [];
@@ -4516,6 +4524,7 @@ function ensureStateArrays() {
   if (!Array.isArray(state.securityAlerts)) state.securityAlerts = [];
   if (!Array.isArray(state.dailyNewsItems)) state.dailyNewsItems = [];
   if (!Array.isArray(state.archivedRestorePool)) state.archivedRestorePool = [];
+  if (!Array.isArray(state.previousDataVault)) state.previousDataVault = [];
   if (!state.maintenanceMessages || typeof state.maintenanceMessages !== 'object') {
     state.maintenanceMessages = { ...defaultState.maintenanceMessages };
   }
@@ -7238,17 +7247,17 @@ function renderAdminProductsManageList() {
 
 function archiveItemToRestorePool(kind, itemObj) {
   if (!itemObj || !itemObj.id) return;
-  if (!Array.isArray(state.archivedRestorePool)) state.archivedRestorePool = [];
-  const exists = state.archivedRestorePool.some(a => a.kind === kind && a.data && a.data.id === itemObj.id);
+  if (!Array.isArray(state.previousDataVault)) state.previousDataVault = [];
+  const exists = state.previousDataVault.some(a => a.kind === kind && a.data && a.data.id === itemObj.id);
   if (exists) return;
-  state.archivedRestorePool.unshift({
+  state.previousDataVault.unshift({
     archiveId: 'arc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
     kind,
     archivedAt: getSimulatedNowMs(),
     data: JSON.parse(JSON.stringify(itemObj))
   });
-  if (state.archivedRestorePool.length > 200) {
-    state.archivedRestorePool = state.archivedRestorePool.slice(0, 200);
+  if (state.previousDataVault.length > 200) {
+    state.previousDataVault = state.previousDataVault.slice(0, 200);
   }
 }
 
@@ -7302,7 +7311,7 @@ function renderRestoreArchiveList() {
   const box = document.getElementById('restoreArchiveList');
   if (!box) return;
   if (!pool.length) {
-    box.innerHTML = '<p style="text-align:center; color:var(--muted); padding:14px;">بۆکسی گەڕاندنەوە بەتاڵە؛ دەتوانیت لە داتابەیسەوە داتاکانی پێشوو بهێنیتە ناو ئەم بۆکسە.</p>';
+    box.innerHTML = '<p style="text-align:center; color:var(--muted); padding:14px;">ئەم بەشە بەتاڵە و ئۆتۆماتیکی نییە؛ هەر کاتێک ویستت پەنجە بدە لە دوگمەی سەرەوە بۆ داواکردنی داتاکانی پێشوو.</p>';
     return;
   }
 
@@ -7331,8 +7340,8 @@ function renderRestoreArchiveList() {
         '<div style="font-size:11px; color:var(--muted); margin-top:3px;">🕒 ' + formatFullDateTimeDisplay(entry.archivedAt || d.createdAt) + '</div>' +
       '</div>' +
       '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-        '<button type="button" class="sm-btn green" onclick="restoreSingleFromArchive(\'' + aid + '\')">♻️ گەڕاندنەوە بۆ سایت</button>' +
-        '<button type="button" class="sm-btn red" onclick="permanentlyDeleteFromArchive(\'' + aid + '\')">🗑️ سڕینەوەی یەکجاری</button>' +
+        '<button type="button" class="sm-btn green" onclick="restoreSingleFromArchive(\'' + aid + '\')">♻️ زیادکردنەوە بۆ سایت</button>' +
+        '<button type="button" class="sm-btn red" onclick="permanentlyDeleteFromArchive(\'' + aid + '\')">🗑️ سڕینەوە</button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -7342,53 +7351,74 @@ async function pullPreviousDataIntoRestoreBox() {
   if (!validateCurrentDeviceAdminAccess()) return;
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('restoreBoxStatus');
-  if (!cfg.url) {
-    if (statusEl) statusEl.textContent = '⚠️ تکایە سەرەتا لە بەشی «داتابەیس» لینکی داتابەیسەکەت دابنێ.';
-    showToast('⚠️ لینکی داتابەیس دانەنراوە');
-    return;
-  }
-  if (statusEl) statusEl.textContent = '⏳ خەریکی هێنانی داتاکانی پێشووە لە داتابەیسەوە...';
-  try {
-    const req = buildUniversalDbRequest(cfg, 'GET', null);
-    const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const rawJson = await resp.json();
-    let remote = rawJson;
-    if (Array.isArray(rawJson) && rawJson[0] && rawJson[0].payload) remote = rawJson[0].payload;
-    else if (rawJson && rawJson.data && typeof rawJson.data === 'object') remote = rawJson.data;
+  if (!Array.isArray(state.archivedRestorePool)) state.archivedRestorePool = [];
 
-    if (!remote || typeof remote !== 'object') {
-      if (statusEl) statusEl.textContent = 'ℹ️ هیچ داتایەک لە داتابەیسدا نەدۆزرایەوە.';
+  let addedCount = 0;
+  const addIntoManualRestoreBox = (kind, item, archivedAtTs) => {
+    if (!item || !item.id) return;
+    const already = state.archivedRestorePool.some(a => a.kind === kind && a.data && a.data.id === item.id);
+    if (!already) {
+      state.archivedRestorePool.unshift({
+        archiveId: 'arc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        kind,
+        archivedAt: archivedAtTs || item.createdAt || getSimulatedNowMs(),
+        data: JSON.parse(JSON.stringify(item))
+      });
+      addedCount++;
+    }
+  };
+
+  (state.previousDataVault || []).forEach(v => {
+    if (v && v.kind && v.data) addIntoManualRestoreBox(v.kind, v.data, v.archivedAt);
+  });
+
+  if (cfg.url) {
+    if (statusEl) statusEl.textContent = '⏳ خەریکی داواکردن و هێنانی داتاکانی پێشووە لە داتابەیسەوە...';
+    try {
+      const req = buildUniversalDbRequest(cfg, 'GET', null);
+      const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const rawJson = await resp.json();
+      let remote = rawJson;
+      if (Array.isArray(rawJson) && rawJson[0] && rawJson[0].payload) remote = rawJson[0].payload;
+      else if (rawJson && rawJson.data && typeof rawJson.data === 'object') remote = rawJson.data;
+
+      if (remote && typeof remote === 'object') {
+        if (Array.isArray(remote.previousDataVault)) {
+          remote.previousDataVault.forEach(a => {
+            if (a && a.kind && a.data) addIntoManualRestoreBox(a.kind, a.data, a.archivedAt);
+          });
+        }
+        if (Array.isArray(remote.archivedRestorePool)) {
+          remote.archivedRestorePool.forEach(a => {
+            if (a && a.kind && a.data) addIntoManualRestoreBox(a.kind, a.data, a.archivedAt);
+          });
+        }
+        if (Array.isArray(remote.products)) remote.products.forEach(p => addIntoManualRestoreBox('product', p));
+        if (Array.isArray(remote.textPosts)) remote.textPosts.forEach(np => addIntoManualRestoreBox('note', np));
+        if (Array.isArray(remote.stories)) remote.stories.forEach(st => addIntoManualRestoreBox('story', st));
+        if (Array.isArray(remote.dailyNewsItems)) remote.dailyNewsItems.forEach(nw => addIntoManualRestoreBox('news', nw));
+      }
+    } catch (err) {
+      saveState(true);
+      renderRestoreArchiveList();
+      if (statusEl) statusEl.textContent = '⚠️ هێنان لە داتابەیس سەرکەوتوو نەبوو (' + (err.message || 'هەڵەی پەیوەندی') + ')؛ داتای ناوخۆیی: ' + localizeDigits(addedCount);
+      showToast('❌ هەڵە لە هێنان لە داتابەیس');
       return;
     }
+  }
 
-    let addedCount = 0;
-    const addUnique = (kind, item) => {
-      if (!item || !item.id) return;
-      const already = (state.archivedRestorePool || []).some(a => a.kind === kind && a.data && a.data.id === item.id);
-      if (!already) {
-        archiveItemToRestorePool(kind, item);
-        addedCount++;
-      }
-    };
-
-    if (Array.isArray(remote.archivedRestorePool)) {
-      remote.archivedRestorePool.forEach(a => {
-        if (a && a.kind && a.data) addUnique(a.kind, a.data);
-      });
-    }
-    if (Array.isArray(remote.products)) remote.products.forEach(p => addUnique('product', p));
-    if (Array.isArray(remote.textPosts)) remote.textPosts.forEach(np => addUnique('note', np));
-    if (Array.isArray(remote.stories)) remote.stories.forEach(st => addUnique('story', st));
-    if (Array.isArray(remote.dailyNewsItems)) remote.dailyNewsItems.forEach(nw => addUnique('news', nw));
-
-    saveState(true);
-    renderRestoreArchiveList();
-    if (statusEl) statusEl.textContent = '✅ ' + localizeDigits(addedCount) + ' داتا و بڵاوکراوە لە داتابەیسەوە هێنرانە ناو ئەم بۆکسە.';
-    showToast('⬇️ داتاکان هێنرانە ناو بۆکسی گەڕاندنەوە');
-  } catch (err) {
-    if (statusEl) statusEl.textContent = '❌ هێنان سەرکەوتوو نەبوو: ' + (err.message || 'هەڵەی پەیوەندی');
-    showToast('❌ هەڵە لە هێنان لە داتابەیس');
+  saveState(true);
+  renderRestoreArchiveList();
+  if (addedCount > 0) {
+    if (statusEl) statusEl.textContent = '✅ ' + localizeDigits(addedCount) + ' داتای پێشوو هێنرانە ناو ئەم بەشە.';
+    showToast('⬇️ داتاکانی پێشوو هێنرانە ناو ئەم بەشە');
+  } else if (state.archivedRestorePool.length > 0) {
+    if (statusEl) statusEl.textContent = 'ℹ️ هەموو داتاکانی پێشوو لە ناو ئەم بەشەدان (' + localizeDigits(state.archivedRestorePool.length) + ').';
+    showToast('ℹ️ داتاکان ئامادەن');
+  } else {
+    if (statusEl) statusEl.textContent = 'ℹ️ هیچ داتایەکی پێشوو نەدۆزرایەوە.';
+    showToast('ℹ️ هیچ داتایەکی پێشوو نەدۆزرایەوە');
   }
 }
 
@@ -7406,6 +7436,11 @@ function restoreEntryToLiveState(entry) {
   }
 }
 
+function removeFromPreviousDataVault(kind, itemId) {
+  if (!Array.isArray(state.previousDataVault) || !itemId) return;
+  state.previousDataVault = state.previousDataVault.filter(v => !(v && v.kind === kind && v.data && v.data.id === itemId));
+}
+
 async function restoreSingleFromArchive(archiveId) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const idx = (state.archivedRestorePool || []).findIndex(a => a.archiveId === archiveId);
@@ -7413,59 +7448,68 @@ async function restoreSingleFromArchive(archiveId) {
   const entry = state.archivedRestorePool[idx];
   restoreEntryToLiveState(entry);
   state.archivedRestorePool.splice(idx, 1);
-  saveState();
+  if (entry.data && entry.data.id) removeFromPreviousDataVault(entry.kind, entry.data.id);
+  saveState(false, true);
   applyShopProfile();
   renderDailyNewsTicker();
   renderAdminDailyNewsList();
   renderFeed();
   renderAdminProductsManageList();
-  renderRestoreArchiveList();
   renderAdminStoriesList();
   renderRestoreArchiveList();
-  await pushStateToUniversalDb(true);
-  showToast('♻️ گەڕێنرایەوە سەر ڕووکاری سایت و بۆ بینەران دەرکەوت');
+  showToast('♻️ زیاد کرایەوە بۆ ناو سایت و بۆ بینەران دەرکەوت');
 }
 
 async function restoreAllFromArchive() {
   if (!validateCurrentDeviceAdminAccess()) return;
   const pool = state.archivedRestorePool || [];
   if (!pool.length) {
-    showToast('ℹ️ هیچ داتایەک لە ناو بۆکسەکەدا نییە');
+    showToast('ℹ️ هیچ داتایەک لە ناو ئەم بەشەدا نییە');
     return;
   }
-  pool.forEach(entry => restoreEntryToLiveState(entry));
+  pool.forEach(entry => {
+    restoreEntryToLiveState(entry);
+    if (entry && entry.data && entry.data.id) removeFromPreviousDataVault(entry.kind, entry.data.id);
+  });
   state.archivedRestorePool = [];
-  saveState();
+  saveState(false, true);
   applyShopProfile();
   renderDailyNewsTicker();
   renderAdminDailyNewsList();
   renderFeed();
   renderAdminProductsManageList();
-  renderRestoreArchiveList();
   renderAdminStoriesList();
   renderRestoreArchiveList();
-  await pushStateToUniversalDb(true);
-  showToast('♻️ هەموو داتاکان گەڕێنرانەوە سەر ڕووکاری سایت بۆ بینەران');
+  showToast('♻️ هەموو داتاکان زیاد کرانەوە بۆ ناو سایت بۆ بینەران');
 }
 
 async function permanentlyDeleteFromArchive(archiveId) {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!(await openConfirmModal('ئەم داتایە بە یەکجاری لە بۆکسەکە و داتابەیس بسڕدرێتەوە؟'))) return;
+  if (!(await openConfirmModal('ئەم داتایە بە یەکجاری بسڕدرێتەوە؟'))) return;
+  const target = (state.archivedRestorePool || []).find(a => a.archiveId === archiveId);
   state.archivedRestorePool = (state.archivedRestorePool || []).filter(a => a.archiveId !== archiveId);
-  saveState();
+  if (target && target.data && target.data.id) removeFromPreviousDataVault(target.kind, target.data.id);
+  saveState(false, true);
   renderRestoreArchiveList();
-  await pushStateToUniversalDb(true);
-  showToast('🗑️ لە بۆکسەکە و داتابەیس بە یەکجاری سڕایەوە');
+  showToast('🗑️ داتاکە بە یەکجاری سڕایەوە');
 }
 
 async function permanentlyDeleteAllArchive() {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو داتا گێڕاوەکان بەیەکجاری لە بۆکسەکە و داتابەیس؟'))) return;
+  const pool = state.archivedRestorePool || [];
+  if (!pool.length && !(state.previousDataVault || []).length) {
+    showToast('ℹ️ هیچ داتایەک نییە بۆ سڕینەوە');
+    return;
+  }
+  if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو داتاکانی ئەم بەشە بەیەکەوە؟'))) return;
+  pool.forEach(entry => {
+    if (entry && entry.data && entry.data.id) removeFromPreviousDataVault(entry.kind, entry.data.id);
+  });
   state.archivedRestorePool = [];
-  saveState();
+  state.previousDataVault = [];
+  saveState(false, true);
   renderRestoreArchiveList();
-  await pushStateToUniversalDb(true);
-  showToast('🗑️ هەموو داتا گێڕاوەکان بە یەکجاری سڕانەوە');
+  showToast('🗑️ هەموو داتاکان بەیەکەوە سڕانەوە');
 }
 
 async function previewNoteMedia(e) {
