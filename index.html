@@ -1286,6 +1286,7 @@
       <button type="button" id="adminTabBtn_tabTextPost" class="admin-tab" onclick="switchAdminTab('tabTextPost', this)">📝 پۆستی نووسین، وێنە و ڤیدیۆ</button>
       <button type="button" id="adminTabBtn_tabCommentsAdmin" class="admin-tab" onclick="switchAdminTab('tabCommentsAdmin', this)">💬 کۆمێنت و لایکەکان (<span id="adminCommentsCountTab">0</span>)</button>
       <button type="button" id="adminTabBtn_tabStories" class="admin-tab" onclick="switchAdminTab('tabStories', this)">⭕ ستۆری و بینەران</button>
+      <button type="button" id="adminTabBtn_tabProfileCover" class="admin-tab" onclick="switchAdminTab('tabProfileCover', this)">🖼️ وێنەی پڕۆفایل و کەڤەر</button>
       <button type="button" id="adminTabBtn_tabSecurityAlerts" class="admin-tab" onclick="switchAdminTab('tabSecurityAlerts', this)">🚨 ئاگادارکردنەوەی ئاسایش (<span id="securityAlertsCountTab">0</span>)</button>
       <button type="button" id="adminTabBtn_tabInteractions" class="admin-tab" onclick="switchAdminTab('tabInteractions', this)">📊 کاردانەوە و شێرکردنەکان (<span id="interactionCountTab">0</span>)</button>
       <button type="button" id="adminTabBtn_tabVisits" class="admin-tab" onclick="switchAdminTab('tabVisits', this)">📈 سەردانیکەران و زانیاری سایت (<span id="visitsCountTab">0</span>)</button>
@@ -1472,6 +1473,32 @@
         <button type="button" class="sm-btn red" onclick="deleteAllCommentsGlobal()">🗑️ سڕینەوەی هەموو کۆمێنتەکان</button>
       </div>
       <div id="adminCommentsList"></div>
+    </div>
+
+    <div id="tabProfileCover" class="box-card admin-tab-pane hidden">
+      <div class="box-title"><span>🖼️ دانان، گۆڕین و سڕینەوەی وێنەی پڕۆفایل و کەڤەر</span></div>
+      <div class="stat-highlight-box" style="margin-bottom:12px;">
+        <div style="font-weight:900; margin-bottom:8px;">👤 وێنەی پڕۆفایل</div>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <img id="adminProfilePreviewImg" src="" alt="Profile Preview" style="width:76px; height:76px; border-radius:50%; object-fit:cover; border:2px solid var(--primary); background:var(--card);">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1;">
+            <button type="button" class="sm-btn blue" onclick="document.getElementById('avatarInput').click()">📷 گۆڕینی وێنەی پڕۆفایل</button>
+            <button type="button" class="sm-btn red" onclick="deleteProfileAvatar()">🗑️ سڕینەوەی وێنەی پڕۆفایل</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-highlight-box">
+        <div style="font-weight:900; margin-bottom:8px;">🌄 وێنە یان ڤیدیۆی کەڤەر</div>
+        <div style="position:relative; width:100%; max-height:200px; min-height:110px; border-radius:10px; overflow:hidden; background:#0b1f3f; border:1px solid var(--border); margin-bottom:10px; display:flex; align-items:center; justify-content:center;">
+          <img id="adminCoverPreviewImg" src="" alt="Cover Preview" style="width:100%; max-height:200px; object-fit:cover; display:block;">
+          <video id="adminCoverPreviewVid" class="hidden" muted loop autoplay playsinline style="width:100%; max-height:200px; object-fit:cover; display:block;"></video>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="sm-btn blue" onclick="openCoverPicker()">🖼️ گۆڕینی وێنە یان ڤیدیۆی کەڤەر</button>
+          <button type="button" class="sm-btn red" onclick="deleteProfileCover()">🗑️ سڕینەوەی کەڤەر</button>
+        </div>
+      </div>
     </div>
 
     <div id="tabStories" class="box-card admin-tab-pane hidden">
@@ -2462,6 +2489,43 @@
   </div>
 </div>
 
+<div id="mediaQualityModal" class="modal" style="z-index:2650;">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-head">
+      <strong>⚙️ هەڵبژاردنی کوالێتی وێنە و ڤیدیۆ</strong>
+      <button type="button" class="close-x" onclick="cancelMediaQualitySelection()">✕</button>
+    </div>
+    <p id="mqFileSummary" style="font-size:13px; font-weight:800; color:var(--primary); margin-bottom:10px;"></p>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+      بۆ ئەوەی قەبارەی فایلەکە بچووک ببێتەوە و سایتەکە بە خێرایی لای بینەران بکرێتەوە، کوالێتی دڵخوازت هەڵبژێرە:
+    </p>
+    <div id="mqImageSection" class="form-group hidden">
+      <label class="form-label">🖼️ کوالێتی وێنە</label>
+      <select id="mqImgQuality" class="form-input">
+        <option value="low">🟢 کەم — زۆر بچووک (خێراترین کردنەوە • 640px)</option>
+        <option value="medium" selected>🔵 مامناوەند — هاوسەنگ و پێشنیارکراو (960px)</option>
+        <option value="high">🟣 بەرز — ڕوونتر (1280px)</option>
+        <option value="original">⚪ ڕەسەن — بێ گۆڕانکاری (قەبارەی خۆی)</option>
+      </select>
+    </div>
+    <div id="mqVideoSection" class="form-group hidden">
+      <label class="form-label">🎬 کوالێتی ڤیدیۆ</label>
+      <select id="mqVidQuality" class="form-input">
+        <option value="low">🟢 کەم — قەبارەی بچووک (480p • خێرا دەکرێتەوە)</option>
+        <option value="medium" selected>🔵 مامناوەند — گونجاو (720p)</option>
+        <option value="original">⚪ ڕەسەن — بێ دەستکاری (قەبارەی خۆی)</option>
+      </select>
+    </div>
+    <div id="mqProgressWrap" class="stat-highlight-box hidden" style="text-align:center; margin-bottom:10px;">
+      <div id="mqProgressText" style="font-weight:800; font-size:12.5px;">⏳ خەریکی بچووککردنەوەی قەبارەی فایلەکانە...</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+      <button type="button" id="mqConfirmBtn" class="btn-full" onclick="confirmMediaQualitySelection()">✅ بچووککردنەوە و دانان</button>
+      <button type="button" id="mqCancelBtn" class="btn-full" style="background:var(--soft-surface); color:var(--text); border:1px solid var(--border);" onclick="cancelMediaQualitySelection()">✕ پەشیمانبوونەوە</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -2493,6 +2557,7 @@ const STORY_IMAGE_DURATION_MS = 5500;
 const YEAR_RANGE_START = 2026;
 const YEAR_RANGE_END = 2100;
 const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Ccircle cx=%2260%22 cy=%2260%22 r=%2260%22 fill=%22%23cbd5e1%22/%3E%3Ccircle cx=%2260%22 cy=%2246%22 r=%2220%22 fill=%22%2364748b%22/%3E%3Cpath d=%22M24 104c4-22 22-32 36-32s32 10 36 32%22 fill=%22%2364748b%22/%3E%3C/svg%3E';
+const DEFAULT_COVER_SVG = 'data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 400%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%230b1f3f%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%23163e7a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221200%22 height=%22400%22 fill=%22url(%23g)%22/%3E%3C/svg%3E';
 const SITE_CREATION_TS = new Date('2026-11-01T10:00:00+03:00').getTime();
 const VISUAL_MATCH_THRESHOLD = 0.80;
 
@@ -5136,6 +5201,22 @@ function applyShopProfile() {
   document.getElementById('avatarImg').src = avatarSrc;
   const adminPrevImg = document.getElementById('adminStoryPreviewImg');
   if (adminPrevImg) adminPrevImg.src = avatarSrc;
+  const adminProfPrev = document.getElementById('adminProfilePreviewImg');
+  if (adminProfPrev) adminProfPrev.src = avatarSrc;
+  const adminCovImg = document.getElementById('adminCoverPreviewImg');
+  const adminCovVid = document.getElementById('adminCoverPreviewVid');
+  if (adminCovImg && adminCovVid) {
+    if (state.coverType === 'video' && state.coverVideo) {
+      adminCovImg.classList.add('hidden');
+      adminCovVid.classList.remove('hidden');
+      if (adminCovVid.getAttribute('src') !== state.coverVideo) adminCovVid.src = safeUrl(state.coverVideo, '');
+    } else {
+      adminCovVid.pause();
+      adminCovVid.classList.add('hidden');
+      adminCovImg.classList.remove('hidden');
+      adminCovImg.src = safeUrl(state.coverImg, DEFAULT_COVER_SVG);
+    }
+  }
 
   document.getElementById('setShopName').value = state.shopName;
   document.getElementById('setAddress').value = state.address;
@@ -5798,8 +5879,8 @@ function renderFeed() {
     feed.innerHTML =
       '<div class="box-card" style="text-align:center; padding:26px;">' +
         '<div style="font-size:34px; margin-bottom:8px;">🔍❌</div>' +
-        '<strong style="font-size:15px; display:block; margin-bottom:6px;">هیچ کاڵایەکی هاوشێوەی ئەم وێنەیە لە سایتەکەدا نییە</strong>' +
-        '<p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">تکایە وێنەیەکی ڕوونتر تاقی بکەرەوە یان بە ناوی کاڵا بگەڕێ.</p>' +
+        '<strong style="font-size:15px; display:block; margin-bottom:6px;">هیچ کاڵایەک نەدۆزرایەوە</strong>' +
+        '<p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">هیچ کاڵایەک بە ڕێژەی ٨٠٪ یان زیاتر هاوشێوەی ئەم وێنەیە نییە. تکایە وێنەیەکی ڕوونتر تاقی بکەرەوە یان بە ناوی کاڵا بگەڕێ.</p>' +
         '<button type="button" class="sm-btn blue" onclick="clearVisionSearchFilter()">↩️ گەڕانەوە بۆ هەموو کاڵاکان</button>' +
       '</div>';
     return;
@@ -6088,7 +6169,6 @@ function renderFeed() {
         '</div>' +
       '</div>' +
       mediaHtml +
-      '<div class="similar-strip-slot" data-prod-id="' + safeId(item.id) + '">' + renderSimilarStripHtml(item) + '</div>' +
       '<div class="reaction-summary">' +
         '<span>👍 ' + localizeDigits(inter.likes || 0) + ' • ❤️ ' + localizeDigits(inter.hearts || 0) + '</span>' +
         '<span>' + (isAvail ? ('✅ ' + t.in_stock_msg) : ('❌ ' + t.unavailable_badge)) + '</span>' +
@@ -6100,6 +6180,7 @@ function renderFeed() {
         '<button type="button" class="act-btn cart-add ' + (!isAvail ? 'disabled-action' : '') + '" onclick="addToCart(\'' + item.id + '\')">🛒 <span>' + (isAvail ? t.add_cart : t.out_of_stock_btn) + '</span></button>' +
         '<button type="button" class="act-btn" onclick="openShareModal(\'product\', \'' + item.id + '\')">📤 <span>' + t.share + '</span></button>' +
       '</div>' +
+      '<div class="similar-strip-slot" data-prod-id="' + safeId(item.id) + '">' + renderSimilarStripHtml(item) + '</div>' +
       adminProdBar +
     '</article>';
   }).join('');
@@ -6232,7 +6313,7 @@ function computeSignatureSimilarity(sigA, sigB) {
     normB += sigB.gray[i] * sigB.gray[i];
   }
   const cosSim = dot / ((Math.sqrt(normA) * Math.sqrt(normB)) || 1);
-  const normStruct = Math.max(0, (cosSim + 1) / 2);
+  const normStruct = Math.max(0, Math.min(1, cosSim));
 
   const colorDist = Math.sqrt(
     Math.pow(sigA.avgR - sigB.avgR, 2) +
@@ -6315,10 +6396,10 @@ async function handleGalleryImageSearch(e) {
     } else {
       activeVisualMatches = null;
       activeVisualNoMatch = true;
-      activeVisualLabel = '🖼️ هیچ کاڵایەکی هاوشێوەی ئەم وێنەیە لە سایت نییە';
+      activeVisualLabel = '🖼️ هیچ کاڵایەک نەدۆزرایەوە';
       updateVisionFilterIndicator();
       renderFeed();
-      analysisEl.textContent = '❌ هیچ کاڵایەکی هاوشێوەی ئەم وێنەیە لە سایتەکەدا نەدۆزرایەوە.';
+      analysisEl.textContent = '❌ هیچ کاڵایەک نەدۆزرایەوە (هاوشێوەیی کەمترە لە ٨٠٪).';
       if (applyBtn) applyBtn.classList.add('hidden');
     }
   } catch (err) {
@@ -6572,11 +6653,11 @@ async function captureLiveCameraPhotoAndSearch() {
   } else {
     activeVisualMatches = null;
     activeVisualNoMatch = true;
-    activeVisualLabel = '📷 هیچ کاڵایەکی هاوشێوەی ئەم وێنەیە لە سایت نییە';
+    activeVisualLabel = '📷 هیچ کاڵایەک نەدۆزرایەوە';
     updateVisionFilterIndicator();
     closeCameraSearchModal();
     renderFeed();
-    showToast('❌ هیچ کاڵایەکی هاوشێوەی ئەم وێنەیە لە سایتەکەدا نییە');
+    showToast('❌ هیچ کاڵایەک نەدۆزرایەوە');
   }
 }
 
@@ -7315,33 +7396,250 @@ function compressImageDataUrlIfNeeded(dataUrl, maxDim = 1280, quality = 0.82) {
   });
 }
 
-function readFilesAsMediaList(fileList, maxCount) {
-  const files = Array.from(fileList || []).slice(0, maxCount);
-  return Promise.all(files.map(file => new Promise(resolve => {
-    const isVideo = file.type.startsWith('video/');
+const IMAGE_QUALITY_PRESETS = {
+  low: { maxDim: 640, quality: 0.55 },
+  medium: { maxDim: 960, quality: 0.72 },
+  high: { maxDim: 1280, quality: 0.85 },
+  original: null
+};
+
+const VIDEO_QUALITY_PRESETS = {
+  low: { maxDim: 480, bps: 550000 },
+  medium: { maxDim: 720, bps: 1100000 },
+  original: null
+};
+
+let pendingQualityTask = null;
+
+function formatBytesHuman(bytes) {
+  const b = Number(bytes || 0);
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' KB';
+  return (b / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise(resolve => {
     const reader = new FileReader();
-    reader.onload = async ev => {
-      const rawUrl = ev.target.result;
-      if (isVideo) {
-        resolve({ type: 'video', url: rawUrl });
-      } else {
-        const finalUrl = await compressImageDataUrlIfNeeded(rawUrl);
-        resolve({ type: 'image', url: finalUrl });
+    reader.onload = ev => resolve(ev.target.result || '');
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+}
+
+function compressImageWithPreset(dataUrl, presetKey = 'medium') {
+  const preset = IMAGE_QUALITY_PRESETS[presetKey];
+  if (!preset) return Promise.resolve(dataUrl);
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (!w || !h) { resolve(dataUrl); return; }
+        const scale = Math.min(1, preset.maxDim / Math.max(w, h));
+        const cw = Math.max(1, Math.round(w * scale));
+        const ch = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, cw, ch);
+        const compressed = canvas.toDataURL('image/jpeg', preset.quality);
+        resolve(compressed && compressed.length < dataUrl.length ? compressed : dataUrl);
+      } catch (e) {
+        resolve(dataUrl);
       }
     };
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(file);
-  }))).then(arr => arr.filter(Boolean));
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function compressVideoFileWithPreset(file, presetKey = 'medium') {
+  const preset = VIDEO_QUALITY_PRESETS[presetKey];
+  if (!preset || typeof MediaRecorder === 'undefined') {
+    return readFileAsDataUrl(file);
+  }
+  return new Promise(resolve => {
+    let settled = false;
+    const objUrl = URL.createObjectURL(file);
+    const finish = (resultUrl) => {
+      if (settled) return;
+      settled = true;
+      try { URL.revokeObjectURL(objUrl); } catch (e) {}
+      resolve(resultUrl);
+    };
+    const fallbackOriginal = async () => {
+      const raw = await readFileAsDataUrl(file);
+      finish(raw);
+    };
+
+    const vid = document.createElement('video');
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.preload = 'auto';
+    vid.src = objUrl;
+
+    const metaTimer = setTimeout(fallbackOriginal, 6000);
+    vid.onloadedmetadata = () => {
+      clearTimeout(metaTimer);
+      try {
+        const vw = vid.videoWidth || 640;
+        const vh = vid.videoHeight || 360;
+        if (!vw || !vh) { fallbackOriginal(); return; }
+        const scale = Math.min(1, preset.maxDim / Math.max(vw, vh));
+        const cw = Math.max(2, (Math.round(vw * scale) & ~1));
+        const ch = Math.max(2, (Math.round(vh * scale) & ~1));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        if (typeof canvas.captureStream !== 'function') { fallbackOriginal(); return; }
+        const ctx = canvas.getContext('2d');
+        const canvasStream = canvas.captureStream(24);
+        const tracks = [...canvasStream.getVideoTracks()];
+        try {
+          const vStream = typeof vid.captureStream === 'function' ? vid.captureStream() : (typeof vid.mozCaptureStream === 'function' ? vid.mozCaptureStream() : null);
+          if (vStream) {
+            vStream.getAudioTracks().forEach(t => tracks.push(t));
+          }
+        } catch (e) {}
+        const combinedStream = new MediaStream(tracks);
+        const mimeCandidates = ['video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+        const chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const rec = chosenMime
+          ? new MediaRecorder(combinedStream, { mimeType: chosenMime, videoBitsPerSecond: preset.bps })
+          : new MediaRecorder(combinedStream, { videoBitsPerSecond: preset.bps });
+
+        const chunks = [];
+        rec.ondataavailable = ev => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          const blob = new Blob(chunks, { type: chosenMime || 'video/webm' });
+          if (!blob.size || blob.size >= file.size) {
+            fallbackOriginal();
+            return;
+          }
+          const r = new FileReader();
+          r.onload = ev => finish(ev.target.result || '');
+          r.onerror = fallbackOriginal;
+          r.readAsDataURL(blob);
+        };
+        rec.onerror = fallbackOriginal;
+
+        const safetyStop = setTimeout(() => {
+          try { if (rec.state !== 'inactive') rec.stop(); } catch (e) { fallbackOriginal(); }
+        }, 90000);
+
+        const drawLoop = () => {
+          if (settled || vid.ended || vid.paused) return;
+          ctx.drawImage(vid, 0, 0, cw, ch);
+          requestAnimationFrame(drawLoop);
+        };
+        vid.onended = () => {
+          clearTimeout(safetyStop);
+          try { if (rec.state !== 'inactive') rec.stop(); } catch (e) { fallbackOriginal(); }
+        };
+
+        rec.start(250);
+        vid.play().then(() => {
+          drawLoop();
+        }).catch(() => {
+          clearTimeout(safetyStop);
+          try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {}
+          fallbackOriginal();
+        });
+      } catch (e) {
+        fallbackOriginal();
+      }
+    };
+    vid.onerror = () => {
+      clearTimeout(metaTimer);
+      fallbackOriginal();
+    };
+  });
+}
+
+async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vidPreset = 'medium') {
+  const files = Array.from(fileList || []).slice(0, maxCount);
+  const out = [];
+  for (const file of files) {
+    const isVideo = file.type && file.type.startsWith('video/');
+    if (isVideo) {
+      const url = await compressVideoFileWithPreset(file, vidPreset);
+      if (url) out.push({ type: 'video', url });
+    } else {
+      const rawUrl = await readFileAsDataUrl(file);
+      if (rawUrl) {
+        const finalUrl = await compressImageWithPreset(rawUrl, imgPreset);
+        out.push({ type: 'image', url: finalUrl });
+      }
+    }
+  }
+  return out;
+}
+
+function openMediaQualitySelector(files, maxCount, onReady) {
+  const list = Array.from(files || []).slice(0, maxCount);
+  if (!list.length) return;
+  const imgCount = list.filter(f => !f.type || !f.type.startsWith('video/')).length;
+  const vidCount = list.filter(f => f.type && f.type.startsWith('video/')).length;
+  const totalBytes = list.reduce((s, f) => s + (f.size || 0), 0);
+
+  pendingQualityTask = { list, maxCount, totalBytes, onReady };
+
+  const parts = [];
+  if (imgCount > 0) parts.push(localizeDigits(imgCount) + ' وێنە');
+  if (vidCount > 0) parts.push(localizeDigits(vidCount) + ' ڤیدیۆ');
+  document.getElementById('mqFileSummary').textContent =
+    '📎 ' + parts.join(' و ') + ' • قەبارەی ئێستا: ' + formatBytesHuman(totalBytes);
+  document.getElementById('mqImageSection').classList.toggle('hidden', imgCount === 0);
+  document.getElementById('mqVideoSection').classList.toggle('hidden', vidCount === 0);
+  document.getElementById('mqProgressWrap').classList.add('hidden');
+  document.getElementById('mqConfirmBtn').disabled = false;
+  document.getElementById('mqCancelBtn').disabled = false;
+  document.getElementById('mediaQualityModal').classList.add('open');
+}
+
+async function confirmMediaQualitySelection() {
+  if (!pendingQualityTask) return;
+  const task = pendingQualityTask;
+  const imgPreset = document.getElementById('mqImgQuality')?.value || 'medium';
+  const vidPreset = document.getElementById('mqVidQuality')?.value || 'medium';
+
+  document.getElementById('mqProgressWrap').classList.remove('hidden');
+  document.getElementById('mqConfirmBtn').disabled = true;
+  document.getElementById('mqCancelBtn').disabled = true;
+
+  const mediaList = await readFilesAsMediaList(task.list, task.maxCount, imgPreset, vidPreset);
+  const approxOutBytes = mediaList.reduce((s, m) => s + Math.round((m.url ? m.url.length : 0) * 0.75), 0);
+  pendingQualityTask = null;
+  closeModal('mediaQualityModal');
+
+  if (mediaList.length && (imgPreset !== 'original' || vidPreset !== 'original') && task.totalBytes > 0) {
+    showToast('✅ قەبارە بچووک کرایەوە: ' + formatBytesHuman(task.totalBytes) + ' ➔ ' + formatBytesHuman(approxOutBytes));
+  }
+  if (typeof task.onReady === 'function') {
+    await task.onReady(mediaList);
+  }
+}
+
+function cancelMediaQualitySelection() {
+  pendingQualityTask = null;
+  closeModal('mediaQualityModal');
 }
 
 async function previewNewProductMedia(e) {
-  pendingProductMedia = await readFilesAsMediaList(e.target.files, MAX_PRODUCT_MEDIA);
-  const box = document.getElementById('newProdPreview');
-  box.innerHTML = pendingProductMedia.map(m =>
-    '<div class="edit-media-chip">' +
-      (m.type === 'video' ? '<video src="' + safeUrl(m.url, '') + '" muted></video>' : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">') +
-    '</div>'
-  ).join('');
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  openMediaQualitySelector(files, MAX_PRODUCT_MEDIA, (mediaList) => {
+    pendingProductMedia = mediaList;
+    const box = document.getElementById('newProdPreview');
+    box.innerHTML = pendingProductMedia.map(m =>
+      '<div class="edit-media-chip">' +
+        (m.type === 'video' ? '<video src="' + safeUrl(m.url, '') + '" muted></video>' : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">') +
+      '</div>'
+    ).join('');
+  });
 }
 
 async function publishProduct() {
@@ -7677,13 +7975,17 @@ async function permanentlyDeleteAllArchive() {
 }
 
 async function previewNoteMedia(e) {
-  pendingNoteMedia = await readFilesAsMediaList(e.target.files, MAX_PRODUCT_MEDIA);
-  const box = document.getElementById('npMediaPreview');
-  box.innerHTML = pendingNoteMedia.map(m =>
-    '<div class="edit-media-chip">' +
-      (m.type === 'video' ? '<video src="' + safeUrl(m.url, '') + '" muted></video>' : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">') +
-    '</div>'
-  ).join('');
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  openMediaQualitySelector(files, MAX_PRODUCT_MEDIA, (mediaList) => {
+    pendingNoteMedia = mediaList;
+    const box = document.getElementById('npMediaPreview');
+    box.innerHTML = pendingNoteMedia.map(m =>
+      '<div class="edit-media-chip">' +
+        (m.type === 'video' ? '<video src="' + safeUrl(m.url, '') + '" muted></video>' : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">') +
+      '</div>'
+    ).join('');
+  });
 }
 
 async function publishTextPost() {
@@ -7831,9 +8133,13 @@ function removeEditMediaChip(idx) {
 }
 
 async function handleEditMediaAdd(e) {
-  const added = await readFilesAsMediaList(e.target.files, MAX_PRODUCT_MEDIA - pendingEditMedia.length);
-  pendingEditMedia = pendingEditMedia.concat(added).slice(0, MAX_PRODUCT_MEDIA);
-  renderEditMediaChips();
+  const files = Array.from(e.target.files || []);
+  const slots = MAX_PRODUCT_MEDIA - pendingEditMedia.length;
+  if (!files.length || slots <= 0) return;
+  openMediaQualitySelector(files, slots, (added) => {
+    pendingEditMedia = pendingEditMedia.concat(added).slice(0, MAX_PRODUCT_MEDIA);
+    renderEditMediaChips();
+  });
 }
 
 function saveEditedItem() {
@@ -7875,30 +8181,33 @@ async function publishStory() {
     showToast('⚠️ گەیشتوویتەتە ٣٠ ستۆری؛ تکایە دانەیەک بسڕەوە');
     return;
   }
-  const mediaList = await readFilesAsMediaList(fileInp.files, slotsLeft);
-  if (!mediaList.length) {
+  const files = Array.from(fileInp.files || []);
+  if (!files.length) {
     showToast('⚠️ تکایە وێنە یان ڤیدیۆیەک هەڵبژێرە');
     return;
   }
-  const now = getSimulatedNowMs();
-  mediaList.forEach((m, i) => {
-    state.stories.push({
-      id: 'st_' + (now + i) + '_' + Math.random().toString(36).slice(2, 6),
-      type: m.type,
-      url: m.url,
-      caption,
-      likes: 0,
-      hearts: 0,
-      views: [],
-      createdAt: Date.now()
+  openMediaQualitySelector(files, slotsLeft, (mediaList) => {
+    if (!mediaList.length) return;
+    const now = getSimulatedNowMs();
+    mediaList.forEach((m, i) => {
+      state.stories.push({
+        id: 'st_' + (now + i) + '_' + Math.random().toString(36).slice(2, 6),
+        type: m.type,
+        url: m.url,
+        caption,
+        likes: 0,
+        hearts: 0,
+        views: [],
+        createdAt: Date.now()
+      });
     });
+    fileInp.value = '';
+    document.getElementById('storyCaption').value = '';
+    saveState();
+    applyShopProfile();
+    renderAdminStoriesList();
+    showToast('⭕ ستۆری بڵاوکرایەوە و بۆ بینەران هاوبەش بوو');
   });
-  fileInp.value = '';
-  document.getElementById('storyCaption').value = '';
-  saveState();
-  applyShopProfile();
-  renderAdminStoriesList();
-  showToast('⭕ ستۆری بڵاوکرایەوە و بۆ بینەران هاوبەش بوو');
 }
 
 function renderAdminStoriesList() {
@@ -8113,18 +8422,20 @@ async function handleCoverFileChange(e) {
   const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) return;
-  const list = await readFilesAsMediaList([file], 1);
-  if (!list.length) return;
-  if (list[0].type === 'video') {
-    pendingCoverVideoUrl = list[0].url;
-    document.getElementById('coverSoundModal').classList.add('open');
-  } else {
-    state.coverType = 'image';
-    state.coverImg = list[0].url;
-    saveState();
-    applyShopProfile();
-    showToast('🖼️ وێنەی کەڤەر نوێکرایەوە');
-  }
+  openMediaQualitySelector([file], 1, (list) => {
+    if (!list.length) return;
+    if (list[0].type === 'video') {
+      pendingCoverVideoUrl = list[0].url;
+      document.getElementById('coverSoundModal').classList.add('open');
+    } else {
+      state.coverType = 'image';
+      state.coverImg = list[0].url;
+      state.coverVideo = '';
+      saveState();
+      applyShopProfile();
+      showToast('🖼️ وێنەی کەڤەر نوێکرایەوە');
+    }
+  });
 }
 
 function confirmCoverVideoUpload(withSound) {
@@ -8148,15 +8459,38 @@ async function updateProfileMedia(e, target) {
   const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) return;
-  const list = await readFilesAsMediaList([file], 1);
-  if (!list.length) return;
-  if (target === 'avatar') {
-    state.avatarImg = list[0].url;
-    saveState();
-    applyShopProfile();
-    renderFeed();
-    showToast('📷 وێنەی پڕۆفایل نوێکرایەوە');
-  }
+  openMediaQualitySelector([file], 1, (list) => {
+    if (!list.length) return;
+    if (target === 'avatar') {
+      state.avatarImg = list[0].url;
+      saveState();
+      applyShopProfile();
+      renderFeed();
+      showToast('📷 وێنەی پڕۆفایل نوێکرایەوە');
+    }
+  });
+}
+
+async function deleteProfileAvatar() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  if (!(await openConfirmModal('وێنەی پڕۆفایل بسڕدرێتەوە؟'))) return;
+  state.avatarImg = DEFAULT_AVATAR;
+  saveState(false, true);
+  applyShopProfile();
+  renderFeed();
+  showToast('🗑️ وێنەی پڕۆفایل سڕایەوە');
+}
+
+async function deleteProfileCover() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  if (!(await openConfirmModal('وێنە یان ڤیدیۆی کەڤەر بسڕدرێتەوە؟'))) return;
+  state.coverType = 'image';
+  state.coverImg = DEFAULT_COVER_SVG;
+  state.coverVideo = '';
+  state.coverVideoSound = false;
+  saveState(false, true);
+  applyShopProfile();
+  showToast('🗑️ وێنە و ڤیدیۆی کەڤەر سڕانەوە');
 }
 
 function saveShopLinks() {
@@ -8631,16 +8965,18 @@ const SIMILAR_STOP_WORDS = new Set([
 ]);
 
 function detectSparePartType(prod) {
-  const titleModelTxt = ((prod.title || '') + ' ' + (prod.model || '')).toLowerCase();
-  const fullTxt = (titleModelTxt + ' ' + (prod.desc || '')).toLowerCase();
+  const titleTxt = (prod.title || '').toLowerCase();
+  const modelTxt = (prod.model || '').toLowerCase();
+  const descTxt = (prod.desc || '').toLowerCase();
   let bestType = '';
   let bestScore = 0;
   for (const rule of SPARE_PART_TYPE_RULES) {
     let score = 0;
     for (const w of rule.words) {
       const lw = w.toLowerCase();
-      if (titleModelTxt.includes(lw)) score += 3;
-      else if (fullTxt.includes(lw)) score += 1;
+      if (titleTxt.includes(lw)) score += 5;
+      else if (modelTxt.includes(lw)) score += 3;
+      else if (descTxt.includes(lw)) score += 1;
     }
     if (score > bestScore) {
       bestScore = score;
@@ -8781,19 +9117,19 @@ function getSimilarProductsForItem(targetProd, maxCount = 15) {
       }
     }
 
+    // If part type is unknown, require shared title/model tokens so unrelated items never group together
+    if (!targetType && commonTitle === 0 && modelBonus === 0) continue;
+
     const candSig = getCachedProductImageSig(p);
     const hasBothSigs = !!(targetSig && candSig);
     let imgSim = 0;
     if (hasBothSigs) {
       imgSim = computeSignatureSimilarity(targetSig, candSig);
-      // If images are visually unrelated, exclude this item
-      if (imgSim < 0.56) continue;
-    } else {
-      if (!targetType && commonTitle === 0 && modelBonus === 0) continue;
+      if (imgSim < (targetType ? 0.52 : 0.68)) continue;
     }
 
     // Text similarity score (0..100)
-    let textPct = targetType ? 52 : 30;
+    let textPct = targetType ? 56 : 30;
     if (targetTitleTokens.size > 0 && candTitleTokens.size > 0) {
       const unionTitle = new Set([...targetTitleTokens, ...candTitleTokens]).size || 1;
       textPct += Math.round((commonTitle / unionTitle) * 28);
@@ -8810,12 +9146,12 @@ function getSimilarProductsForItem(targetProd, maxCount = 15) {
     let finalPct = textPct;
     if (hasBothSigs) {
       const imgPct = Math.round(imgSim * 100);
-      // Prioritize image similarity (75%) combined with part/model match (25%)
-      finalPct = Math.round(imgPct * 0.75 + textPct * 0.25);
+      // Prioritize image similarity (70%) combined with part/model match (30%)
+      finalPct = Math.round(imgPct * 0.70 + textPct * 0.30);
       finalPct = Math.max(1, Math.min(99, finalPct));
-      if (finalPct < 58) continue;
+      if (finalPct < (targetType ? 56 : 65)) continue;
     } else {
-      if (finalPct < (targetType ? 52 : 55)) continue;
+      if (finalPct < (targetType ? 56 : 62)) continue;
     }
 
     scored.push({ prod: p, pct: finalPct, imgSim });
