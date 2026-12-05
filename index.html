@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https: wss:; font-src 'self' https: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https: wss:; font-src 'self' https: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https:; frame-ancestors 'none';">
 <title>پارچەی یەدەگی سەلاجە | قەڵادزێ</title>
 <style>
   :root {
@@ -381,7 +381,8 @@
     }
   }
   .cover-wrap img.cover-fg,
-  .cover-wrap video.cover-fg {
+  .cover-wrap video.cover-fg,
+  .cover-wrap iframe.cover-fg {
     position: relative;
     z-index: 2;
     width: 100%;
@@ -1175,6 +1176,40 @@
     justify-content: center;
     margin-bottom: 8px;
   }
+  .media-main iframe.yt-embed-fg,
+  .quick-prod-media iframe.yt-embed-fg {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 220px;
+    max-height: 68vh;
+    border: 0;
+    display: block;
+    background: #000;
+  }
+  .story-stage iframe.story-yt-fg {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    max-width: 480px;
+    height: 76vh;
+    max-height: 82vh;
+    border: 0;
+    border-radius: 10px;
+    background: #000;
+  }
+  .yt-link-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .yt-link-row .form-input {
+    flex: 1;
+    min-width: 190px;
+  }
   .quick-prod-media img.media-fg,
   .quick-prod-media video.media-fg {
     position: relative;
@@ -1390,6 +1425,10 @@
         <div class="form-group">
           <label class="form-label">وێنە یان ڤیدیۆی کاڵا لە مۆبایلەکەتەوە (تا ٦ فایل)</label>
           <input id="pImagesFile" type="file" accept="image/*,video/*" multiple class="form-input" onchange="previewNewProductMedia(event)">
+          <div class="yt-link-row">
+            <input id="pYoutubeUrl" type="url" class="form-input" placeholder="🎬 یان لینکی ڤیدیۆی یوتوب دابنێ (https://youtu.be/...)">
+            <button type="button" class="sm-btn red" onclick="addYoutubeToNewProduct()">▶️ زیادکردنی یوتوب</button>
+          </div>
           <div id="newProdPreview" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"></div>
         </div>
         <div class="sound-choice-box">
@@ -1451,6 +1490,10 @@
           <input id="npMediaFile" type="file" accept="image/*,video/*" multiple class="form-input" onchange="previewNoteMedia(event)">
         </div>
       </div>
+      <div class="yt-link-row" style="margin-bottom:8px;">
+        <input id="npYoutubeUrl" type="url" class="form-input" placeholder="🎬 یان لینکی ڤیدیۆی یوتوب بۆ پۆست دابنێ (https://youtu.be/...)">
+        <button type="button" class="sm-btn red" onclick="addYoutubeToTextPost()">▶️ زیادکردنی یوتوب</button>
+      </div>
       <div id="npMediaPreview" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"></div>
       <div class="sound-choice-box">
         <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
@@ -1493,10 +1536,18 @@
         <div style="position:relative; width:100%; max-height:200px; min-height:110px; border-radius:10px; overflow:hidden; background:#0b1f3f; border:1px solid var(--border); margin-bottom:10px; display:flex; align-items:center; justify-content:center;">
           <img id="adminCoverPreviewImg" src="" alt="Cover Preview" style="width:100%; max-height:200px; object-fit:cover; display:block;">
           <video id="adminCoverPreviewVid" class="hidden" muted loop autoplay playsinline style="width:100%; max-height:200px; object-fit:cover; display:block;"></video>
+          <iframe id="adminCoverPreviewYt" class="hidden" style="width:100%; height:200px; border:0; display:block;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
           <button type="button" class="sm-btn blue" onclick="openCoverPicker()">🖼️ گۆڕینی وێنە یان ڤیدیۆی کەڤەر</button>
           <button type="button" class="sm-btn red" onclick="deleteProfileCover()">🗑️ سڕینەوەی کەڤەر</button>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">🎬 یان لینکی ڤیدیۆی یوتوب لە شوێنی وێنەی کەڤەر دابنێ</label>
+          <div class="yt-link-row">
+            <input id="coverYoutubeUrlInput" type="url" class="form-input" placeholder="https://www.youtube.com/watch?v=... یان https://youtu.be/...">
+            <button type="button" class="sm-btn red" onclick="setCoverFromYoutubeUrl()">▶️ دانانی یوتوب وەک کەڤەر</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1522,6 +1573,13 @@
       <div class="form-group">
         <label class="form-label">هەڵبژاردنی وێنە یان ڤیدیۆ بۆ ستۆری (تا ٣٠ دانە پێکەوە)</label>
         <input id="storyFile" type="file" accept="image/*,video/*" multiple class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">🎬 یان لینکی ڤیدیۆی یوتوب بۆ ستۆری دابنێ (Video / Shorts)</label>
+        <div class="yt-link-row">
+          <input id="storyYoutubeUrl" type="url" class="form-input" placeholder="https://www.youtube.com/shorts/... یان https://youtu.be/...">
+          <button type="button" class="sm-btn red" onclick="publishYoutubeStory()">▶️ دانانی ستۆری یوتوب</button>
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">نوسینی سەر ستۆری (ئارەزوومەندانە)</label>
@@ -1902,6 +1960,7 @@
       <img id="coverBlurBg" class="media-blur-bg" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 400%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%230b1f3f%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%23163e7a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221200%22 height=%22400%22 fill=%22url(%23g)%22/%3E%3C/svg%3E" alt="" aria-hidden="true">
       <img id="coverImg" class="cover-fg" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 400%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%230b1f3f%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%23163e7a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221200%22 height=%22400%22 fill=%22url(%23g)%22/%3E%3C/svg%3E" alt="Cover" style="cursor:zoom-in;" onclick="openZoom(this.src)">
       <video id="coverVideo" class="cover-fg hidden" autoplay loop muted playsinline></video>
+      <iframe id="coverYoutubeFrame" class="cover-fg hidden" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
       <button id="btnCoverSound" type="button" class="media-sound-btn hidden" onclick="toggleCoverSound()">🔇 دەنگ</button>
       <button id="btnChangeCover" type="button" class="cover-cam hidden" onclick="openCoverPicker()" title="Cover">📷</button>
       <input id="coverInput" type="file" accept="image/*,video/*" class="hidden" onchange="handleCoverFileChange(event)">
@@ -2380,6 +2439,10 @@
       <label class="form-label">وێنە و ڤیدیۆی ئێستا</label>
       <div id="editMediaChips" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"></div>
       <input id="editMediaFile" type="file" accept="image/*,video/*" multiple class="form-input" onchange="handleEditMediaAdd(event)">
+      <div class="yt-link-row">
+        <input id="editYoutubeUrl" type="url" class="form-input" placeholder="🎬 زیادکردنی لینکی ڤیدیۆی یوتوب...">
+        <button type="button" class="sm-btn red" onclick="addYoutubeToEditMedia()">▶️ زیادکردنی یوتوب</button>
+      </div>
     </div>
     <div id="editNoteCommentBox" class="sound-choice-box hidden">
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
@@ -2907,6 +2970,7 @@ const defaultState = {
     messenger: true
   },
   coverType: 'image',
+  coverYoutubeId: '',
   coverImg: 'data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 400%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%25%22 stop-color=%22%230b1f3f%22/%3E%3Cstop offset=%22100%25%22 stop-color=%22%23163e7a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221200%22 height=%22400%22 fill=%22url(%23g)%22/%3E%3C/svg%3E',
   coverVideo: '',
   coverVideoSound: false,
@@ -4040,6 +4104,7 @@ function buildPublicShareableDbPayload() {
     channelVisibility: state.channelVisibility,
     orderChannels: state.orderChannels,
     coverType: state.coverType,
+    coverYoutubeId: state.coverYoutubeId || '',
     coverImg: state.coverImg,
     coverVideo: state.coverVideo,
     coverVideoSound: state.coverVideoSound,
@@ -5084,6 +5149,196 @@ function openShopMapLocation() {
   openSafeExternalUrl(getSafeMapUrl(state.mapLocation));
 }
 
+
+function extractYouTubeVideoId(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+  try {
+    const normalized = /^https?:\/\//i.test(s) ? s : ('https://' + s);
+    const u = new URL(normalized);
+    const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+    if (host === 'youtu.be') {
+      const id = u.pathname.split('/').filter(Boolean)[0] || '';
+      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : '';
+    }
+    if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+      const v = u.searchParams.get('v');
+      if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+      const parts = u.pathname.split('/').filter(Boolean);
+      if (parts.length >= 2 && ['shorts', 'embed', 'live', 'v', 'e'].includes(parts[0])) {
+        if (/^[a-zA-Z0-9_-]{11}$/.test(parts[1])) return parts[1];
+      }
+    }
+  } catch (e) {}
+  const m = s.match(/(?:youtube\.com\/(?:watch\?.*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+  return m && m[1] ? m[1] : '';
+}
+
+function getYouTubeEmbedUrl(videoId, opts = {}) {
+  const id = String(videoId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!id) return '';
+  const params = new URLSearchParams({
+    rel: '0',
+    playsinline: '1',
+    modestbranding: '1',
+    enablejsapi: '1'
+  });
+  if (opts.autoplay) params.set('autoplay', '1');
+  if (opts.mute) params.set('mute', '1');
+  if (opts.loop) {
+    params.set('loop', '1');
+    params.set('playlist', id);
+  }
+  if (opts.controls === 0) params.set('controls', '0');
+  return 'https://www.youtube.com/embed/' + id + '?' + params.toString();
+}
+
+function getYouTubeThumbUrl(videoId) {
+  const id = String(videoId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  return id ? ('https://img.youtube.com/vi/' + id + '/hqdefault.jpg') : DEFAULT_AVATAR;
+}
+
+function renderYoutubeIframeHtml(videoId, opts = {}) {
+  const embedUrl = getYouTubeEmbedUrl(videoId, opts);
+  const cls = opts.className || 'media-fg yt-embed-fg';
+  const idAttr = opts.id ? (' id="' + opts.id + '"') : '';
+  return '<iframe' + idAttr + ' class="' + cls + '" src="' + safeUrl(embedUrl, '') + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
+}
+
+function renderMediaPreviewChips(boxId, mediaArr, removeFnName) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  box.innerHTML = (mediaArr || []).map((m, idx) => {
+    let inner = '';
+    if (m.type === 'video') {
+      inner = '<video src="' + safeUrl(m.url, '') + '" muted></video><span class="thumb-vid-badge">▶</span>';
+    } else if (m.type === 'youtube') {
+      inner = '<img src="' + safeUrl(getYouTubeThumbUrl(m.youtubeId), DEFAULT_AVATAR) + '" alt="YouTube"><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.65);">▶</span>';
+    } else {
+      inner = '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">';
+    }
+    return '<div class="edit-media-chip">' + inner +
+      (removeFnName ? '<button type="button" class="edit-media-del" onclick="' + removeFnName + '(' + idx + ')">✕</button>' : '') +
+      '</div>';
+  }).join('');
+}
+
+function removeNewProductMediaChip(idx) {
+  pendingProductMedia.splice(idx, 1);
+  renderMediaPreviewChips('newProdPreview', pendingProductMedia, 'removeNewProductMediaChip');
+}
+
+function removeNoteMediaChip(idx) {
+  pendingNoteMedia.splice(idx, 1);
+  renderMediaPreviewChips('npMediaPreview', pendingNoteMedia, 'removeNoteMediaChip');
+}
+
+function addYoutubeToNewProduct() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const inp = document.getElementById('pYoutubeUrl');
+  const ytId = extractYouTubeVideoId(inp?.value || '');
+  if (!ytId) {
+    showToast('⚠️ تکایە لینکی دروستی ڤیدیۆی یوتوب دابنێ');
+    return;
+  }
+  if (pendingProductMedia.length >= MAX_PRODUCT_MEDIA) {
+    showToast('⚠️ زۆرترین ڕێژە ٦ فایلە');
+    return;
+  }
+  pendingProductMedia.push({ type: 'youtube', youtubeId: ytId, url: 'https://www.youtube.com/watch?v=' + ytId });
+  if (inp) inp.value = '';
+  renderMediaPreviewChips('newProdPreview', pendingProductMedia, 'removeNewProductMediaChip');
+  showToast('▶️ ڤیدیۆی یوتوب زیاد کرا بۆ کاڵاکە');
+}
+
+function addYoutubeToTextPost() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const inp = document.getElementById('npYoutubeUrl');
+  const ytId = extractYouTubeVideoId(inp?.value || '');
+  if (!ytId) {
+    showToast('⚠️ تکایە لینکی دروستی ڤیدیۆی یوتوب دابنێ');
+    return;
+  }
+  if (pendingNoteMedia.length >= MAX_PRODUCT_MEDIA) {
+    showToast('⚠️ زۆرترین ڕێژە ٦ فایلە');
+    return;
+  }
+  pendingNoteMedia.push({ type: 'youtube', youtubeId: ytId, url: 'https://www.youtube.com/watch?v=' + ytId });
+  if (inp) inp.value = '';
+  renderMediaPreviewChips('npMediaPreview', pendingNoteMedia, 'removeNoteMediaChip');
+  showToast('▶️ ڤیدیۆی یوتوب زیاد کرا بۆ پۆستەکە');
+}
+
+function addYoutubeToEditMedia() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const inp = document.getElementById('editYoutubeUrl');
+  const ytId = extractYouTubeVideoId(inp?.value || '');
+  if (!ytId) {
+    showToast('⚠️ تکایە لینکی دروستی ڤیدیۆی یوتوب دابنێ');
+    return;
+  }
+  if (pendingEditMedia.length >= MAX_PRODUCT_MEDIA) {
+    showToast('⚠️ زۆرترین ڕێژە ٦ فایلە');
+    return;
+  }
+  pendingEditMedia.push({ type: 'youtube', youtubeId: ytId, url: 'https://www.youtube.com/watch?v=' + ytId });
+  if (inp) inp.value = '';
+  renderEditMediaChips();
+  showToast('▶️ ڤیدیۆی یوتوب زیاد کرا');
+}
+
+function setCoverFromYoutubeUrl() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const inp = document.getElementById('coverYoutubeUrlInput');
+  const ytId = extractYouTubeVideoId(inp?.value || '');
+  if (!ytId) {
+    showToast('⚠️ تکایە لینکی دروستی ڤیدیۆی یوتوب بنووسە');
+    return;
+  }
+  state.coverType = 'youtube';
+  state.coverYoutubeId = ytId;
+  state.coverVideo = '';
+  state.coverVideoSound = false;
+  saveState(false, true);
+  applyShopProfile();
+  showToast('🎬 ڤیدیۆی یوتوب لە شوێنی وێنەی کەڤەر دانرا');
+}
+
+function publishYoutubeStory() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const inp = document.getElementById('storyYoutubeUrl');
+  const caption = (document.getElementById('storyCaption')?.value || '').trim();
+  const validStories = getValidStories();
+  if (validStories.length >= MAX_STORY_ITEMS) {
+    showToast('⚠️ گەیشتوویتەتە ٣٠ ستۆری؛ تکایە دانەیەک بسڕەوە');
+    return;
+  }
+  const ytId = extractYouTubeVideoId(inp?.value || '');
+  if (!ytId) {
+    showToast('⚠️ تکایە لینکی دروستی ڤیدیۆی یوتوب دابنێ');
+    return;
+  }
+  const now = getSimulatedNowMs();
+  state.stories.push({
+    id: 'st_' + now + '_' + Math.random().toString(36).slice(2, 6),
+    type: 'youtube',
+    youtubeId: ytId,
+    url: 'https://www.youtube.com/watch?v=' + ytId,
+    caption,
+    likes: 0,
+    hearts: 0,
+    views: [],
+    createdAt: Date.now()
+  });
+  if (inp) inp.value = '';
+  if (document.getElementById('storyCaption')) document.getElementById('storyCaption').value = '';
+  saveState(false, true);
+  applyShopProfile();
+  renderAdminStoriesList();
+  showToast('⭕ ستۆری یوتوب بڵاوکرایەوە و بۆ بینەران هاوبەش بوو');
+}
+
 function applyShopProfile() {
   const translatedShopName = translateTextByLang(state.shopName, currentLang);
   const translatedAddr = translateTextByLang(state.address, currentLang);
@@ -5158,11 +5413,30 @@ function applyShopProfile() {
   const cBlur = document.getElementById('coverBlurBg');
   const cImg = document.getElementById('coverImg');
   const cVid = document.getElementById('coverVideo');
+  const cYt = document.getElementById('coverYoutubeFrame');
   const cSoundBtn = document.getElementById('btnCoverSound');
 
-  if (state.coverType === 'video' && state.coverVideo) {
+  if (state.coverType === 'youtube' && state.coverYoutubeId) {
     if (cBlur) cBlur.classList.add('hidden');
     cImg.classList.add('hidden');
+    cVid.pause();
+    cVid.classList.add('hidden');
+    if (cYt) {
+      cYt.classList.remove('hidden');
+      const ytSrc = getYouTubeEmbedUrl(state.coverYoutubeId, { autoplay: true, mute: true, loop: true, controls: 1 });
+      if (cYt.getAttribute('data-yt-id') !== state.coverYoutubeId) {
+        cYt.setAttribute('data-yt-id', state.coverYoutubeId);
+        cYt.src = safeUrl(ytSrc, '');
+      }
+    }
+    if (cSoundBtn) {
+      cSoundBtn.classList.remove('hidden');
+      cSoundBtn.textContent = state.coverVideoSound ? '🔊 دەنگ' : '🔇 دەنگ';
+    }
+  } else if (state.coverType === 'video' && state.coverVideo) {
+    if (cBlur) cBlur.classList.add('hidden');
+    cImg.classList.add('hidden');
+    if (cYt) { cYt.classList.add('hidden'); cYt.src = ''; cYt.removeAttribute('data-yt-id'); }
     cVid.classList.remove('hidden');
     if (cVid.getAttribute('src') !== state.coverVideo) cVid.src = safeUrl(state.coverVideo, '');
     cVid.loop = true;
@@ -5180,6 +5454,7 @@ function applyShopProfile() {
   } else {
     cVid.pause();
     cVid.classList.add('hidden');
+    if (cYt) { cYt.classList.add('hidden'); cYt.src = ''; cYt.removeAttribute('data-yt-id'); }
     cImg.classList.remove('hidden');
     const safeCoverSrc = safeUrl(state.coverImg, DEFAULT_AVATAR);
     cImg.onload = function() {
@@ -5205,12 +5480,31 @@ function applyShopProfile() {
   if (adminProfPrev) adminProfPrev.src = avatarSrc;
   const adminCovImg = document.getElementById('adminCoverPreviewImg');
   const adminCovVid = document.getElementById('adminCoverPreviewVid');
+  const adminCovYt = document.getElementById('adminCoverPreviewYt');
+  const covYtInp = document.getElementById('coverYoutubeUrlInput');
+  if (covYtInp && document.activeElement !== covYtInp) {
+    covYtInp.value = (state.coverType === 'youtube' && state.coverYoutubeId) ? ('https://www.youtube.com/watch?v=' + state.coverYoutubeId) : '';
+  }
   if (adminCovImg && adminCovVid) {
-    if (state.coverType === 'video' && state.coverVideo) {
+    if (state.coverType === 'youtube' && state.coverYoutubeId) {
+      adminCovImg.classList.add('hidden');
+      adminCovVid.pause();
+      adminCovVid.classList.add('hidden');
+      if (adminCovYt) {
+        adminCovYt.classList.remove('hidden');
+        const adminYtSrc = getYouTubeEmbedUrl(state.coverYoutubeId, { autoplay: false, mute: true, controls: 1 });
+        if (adminCovYt.getAttribute('data-yt-id') !== state.coverYoutubeId) {
+          adminCovYt.setAttribute('data-yt-id', state.coverYoutubeId);
+          adminCovYt.src = safeUrl(adminYtSrc, '');
+        }
+      }
+    } else if (state.coverType === 'video' && state.coverVideo) {
+      if (adminCovYt) { adminCovYt.classList.add('hidden'); adminCovYt.src = ''; adminCovYt.removeAttribute('data-yt-id'); }
       adminCovImg.classList.add('hidden');
       adminCovVid.classList.remove('hidden');
       if (adminCovVid.getAttribute('src') !== state.coverVideo) adminCovVid.src = safeUrl(state.coverVideo, '');
     } else {
+      if (adminCovYt) { adminCovYt.classList.add('hidden'); adminCovYt.src = ''; adminCovYt.removeAttribute('data-yt-id'); }
       adminCovVid.pause();
       adminCovVid.classList.add('hidden');
       adminCovImg.classList.remove('hidden');
@@ -5441,8 +5735,23 @@ function toggleOrderChannelSetting(channel) {
 }
 
 function toggleCoverSound() {
-  const cVid = document.getElementById('coverVideo');
   const btn = document.getElementById('btnCoverSound');
+  if (state.coverType === 'youtube' && state.coverYoutubeId) {
+    const cYt = document.getElementById('coverYoutubeFrame');
+    state.coverVideoSound = !state.coverVideoSound;
+    if (cYt && cYt.contentWindow) {
+      try {
+        cYt.contentWindow.postMessage(JSON.stringify({
+          event: 'command',
+          func: state.coverVideoSound ? 'unMute' : 'mute',
+          args: []
+        }), '*');
+      } catch (e) {}
+    }
+    if (btn) btn.textContent = state.coverVideoSound ? '🔊 دەنگ' : '🔇 دەنگ';
+    return;
+  }
+  const cVid = document.getElementById('coverVideo');
   if (!cVid) return;
   cVid.muted = !cVid.muted;
   state.coverVideoSound = !cVid.muted;
@@ -5962,14 +6271,18 @@ function renderFeed() {
       const mutedAttr = item.videoSound ? '' : 'muted';
       const firstMediaEl = m0.type === 'video'
         ? '<video id="mainVid_' + item.id + '" class="media-fg" src="' + safeUrl(m0.url, '') + '" controls ' + mutedAttr + ' playsinline></video>'
-        : '<img class="media-blur-bg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" aria-hidden="true"><img id="mainImg_' + item.id + '" class="media-fg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + item.id + '\').src)">🔍 زوم</span>';
+        : (m0.type === 'youtube'
+          ? renderYoutubeIframeHtml(m0.youtubeId || extractYouTubeVideoId(m0.url), { mute: !item.videoSound, controls: 1, className: 'media-fg yt-embed-fg' })
+          : '<img class="media-blur-bg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" aria-hidden="true"><img id="mainImg_' + item.id + '" class="media-fg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + item.id + '\').src)">🔍 زوم</span>');
 
       const thumbsHtml = item.media.length > 1
         ? '<div class="thumb-strip">' + item.media.map((m, idx) =>
             '<div class="thumb-item ' + (idx === 0 ? 'active' : '') + '" onclick="switchMedia(\'' + item.id + '\', ' + idx + ', this, \'' + entry.kind + '\')">' +
               (m.type === 'video'
                 ? '<video src="' + safeUrl(m.url, '') + '" muted playsinline preload="metadata"></video><span class="thumb-vid-badge">▶</span>'
-                : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">') +
+                : (m.type === 'youtube'
+                  ? '<img src="' + safeUrl(getYouTubeThumbUrl(m.youtubeId || extractYouTubeVideoId(m.url)), DEFAULT_AVATAR) + '" alt=""><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.65);">▶</span>'
+                  : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">')) +
             '</div>'
           ).join('') + '</div>'
         : '';
@@ -6201,6 +6514,8 @@ function switchMedia(itemId, idx, thumbEl, kind) {
   const mutedAttr = item.videoSound ? '' : 'muted';
   if (m.type === 'video') {
     box.innerHTML = '<video class="media-fg" src="' + safeUrl(m.url, '') + '" controls ' + mutedAttr + ' autoplay playsinline></video>';
+  } else if (m.type === 'youtube') {
+    box.innerHTML = renderYoutubeIframeHtml(m.youtubeId || extractYouTubeVideoId(m.url), { autoplay: true, mute: !item.videoSound, controls: 1, className: 'media-fg yt-embed-fg' });
   } else {
     const safeImgSrc = safeUrl(m.url, DEFAULT_AVATAR);
     box.innerHTML = '<img class="media-blur-bg" src="' + safeImgSrc + '" alt="" aria-hidden="true"><img id="mainImg_' + itemId + '" class="media-fg" src="' + safeImgSrc + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + itemId + '\').src)">🔍 زوم</span>';
@@ -7631,14 +7946,11 @@ function cancelMediaQualitySelection() {
 async function previewNewProductMedia(e) {
   const files = Array.from(e.target.files || []);
   if (!files.length) return;
-  openMediaQualitySelector(files, MAX_PRODUCT_MEDIA, (mediaList) => {
-    pendingProductMedia = mediaList;
-    const box = document.getElementById('newProdPreview');
-    box.innerHTML = pendingProductMedia.map(m =>
-      '<div class="edit-media-chip">' +
-        (m.type === 'video' ? '<video src="' + safeUrl(m.url, '') + '" muted></video>' : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">') +
-      '</div>'
-    ).join('');
+  const slotsLeft = MAX_PRODUCT_MEDIA - pendingProductMedia.length;
+  if (slotsLeft <= 0) { showToast('⚠️ زۆرترین ڕێژە ٦ فایلە'); return; }
+  openMediaQualitySelector(files, slotsLeft, (mediaList) => {
+    pendingProductMedia = pendingProductMedia.concat(mediaList).slice(0, MAX_PRODUCT_MEDIA);
+    renderMediaPreviewChips('newProdPreview', pendingProductMedia, 'removeNewProductMediaChip');
   });
 }
 
@@ -7788,9 +8100,14 @@ function renderRestoreArchiveList() {
     const title = d.title || d.body || d.caption || d.text || 'بڵاوکراوەی پێشوو';
     let thumbUrl = '';
     if (entry.kind === 'story' && d.type === 'image' && d.url) thumbUrl = d.url;
+    else if (entry.kind === 'story' && d.type === 'youtube' && d.youtubeId) thumbUrl = getYouTubeThumbUrl(d.youtubeId);
     else if (Array.isArray(d.media) && d.media.length) {
       const img = d.media.find(m => m && m.type === 'image' && m.url);
       if (img) thumbUrl = img.url;
+      else {
+        const yt = d.media.find(m => m && m.type === 'youtube' && (m.youtubeId || m.url));
+        if (yt) thumbUrl = getYouTubeThumbUrl(yt.youtubeId || extractYouTubeVideoId(yt.url));
+      }
     }
     const aid = safeId(entry.archiveId);
     return '<div class="order-item-editor-row" style="flex-wrap:wrap;">' +
@@ -7977,14 +8294,11 @@ async function permanentlyDeleteAllArchive() {
 async function previewNoteMedia(e) {
   const files = Array.from(e.target.files || []);
   if (!files.length) return;
-  openMediaQualitySelector(files, MAX_PRODUCT_MEDIA, (mediaList) => {
-    pendingNoteMedia = mediaList;
-    const box = document.getElementById('npMediaPreview');
-    box.innerHTML = pendingNoteMedia.map(m =>
-      '<div class="edit-media-chip">' +
-        (m.type === 'video' ? '<video src="' + safeUrl(m.url, '') + '" muted></video>' : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">') +
-      '</div>'
-    ).join('');
+  const slotsLeft = MAX_PRODUCT_MEDIA - pendingNoteMedia.length;
+  if (slotsLeft <= 0) { showToast('⚠️ زۆرترین ڕێژە ٦ فایلە'); return; }
+  openMediaQualitySelector(files, slotsLeft, (mediaList) => {
+    pendingNoteMedia = pendingNoteMedia.concat(mediaList).slice(0, MAX_PRODUCT_MEDIA);
+    renderMediaPreviewChips('npMediaPreview', pendingNoteMedia, 'removeNoteMediaChip');
   });
 }
 
@@ -8118,13 +8432,7 @@ function openEditModal(kind, id) {
 }
 
 function renderEditMediaChips() {
-  const box = document.getElementById('editMediaChips');
-  box.innerHTML = pendingEditMedia.map((m, idx) =>
-    '<div class="edit-media-chip">' +
-      (m.type === 'video' ? '<video src="' + safeUrl(m.url, '') + '" muted></video>' : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">') +
-      '<button type="button" class="edit-media-del" onclick="removeEditMediaChip(' + idx + ')">✕</button>' +
-    '</div>'
-  ).join('');
+  renderMediaPreviewChips('editMediaChips', pendingEditMedia, 'removeEditMediaChip');
 }
 
 function removeEditMediaChip(idx) {
@@ -8223,7 +8531,7 @@ function renderAdminStoriesList() {
   box.innerHTML = valid.map((st, idx) =>
     '<div class="order-card">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
-        '<div><strong>⭕ ستۆری #' + localizeDigits(idx + 1) + '</strong> ' + escapeHtml(st.caption || '') + '</div>' +
+        '<div><strong>⭕ ستۆری #' + localizeDigits(idx + 1) + (st.type === 'youtube' ? ' (🎬 یوتوب)' : '') + '</strong> ' + escapeHtml(st.caption || '') + '</div>' +
         '<div style="display:flex; gap:6px; align-items:center;">' +
           '<span style="font-size:12px;">👁️ ' + localizeDigits((st.views || []).length) + ' • 👍 ' + localizeDigits(st.likes || 0) + ' • ❤️ ' + localizeDigits(st.hearts || 0) + '</span>' +
           '<button type="button" class="sm-btn red" onclick="deleteStory(\'' + st.id + '\')">🗑️</button>' +
@@ -8314,7 +8622,27 @@ function renderCurrentStorySlide() {
   storyPausedElapsed = 0;
   document.getElementById('storyPausedIndicator').classList.add('hidden');
 
-  if (st.type === 'video') {
+  if (st.type === 'youtube') {
+    const ytId = st.youtubeId || extractYouTubeVideoId(st.url);
+    mediaBox.innerHTML = renderYoutubeIframeHtml(ytId, { autoplay: true, mute: false, controls: 1, className: 'story-yt-fg' });
+    const ytDurationMs = 15000;
+    storyStartTime = performance.now();
+    const tickYt = (now) => {
+      if (!document.getElementById('storyModal').classList.contains('open')) return;
+      if (!storyPaused) {
+        const elapsed = now - storyStartTime;
+        const pct = Math.min(100, (elapsed / ytDurationMs) * 100);
+        const f = document.getElementById('storyFill_' + activeStoryIndex);
+        if (f) f.style.width = pct + '%';
+        if (elapsed >= ytDurationMs) {
+          nextStory();
+          return;
+        }
+      }
+      storyAnimRaf = requestAnimationFrame(tickYt);
+    };
+    storyAnimRaf = requestAnimationFrame(tickYt);
+  } else if (st.type === 'video') {
     mediaBox.innerHTML = '<video id="activeStoryVideo" src="' + safeUrl(st.url, '') + '" autoplay playsinline></video>';
     const vid = document.getElementById('activeStoryVideo');
     vid.onended = () => nextStory();
@@ -8485,6 +8813,7 @@ async function deleteProfileCover() {
   if (!validateCurrentDeviceAdminAccess()) return;
   if (!(await openConfirmModal('وێنە یان ڤیدیۆی کەڤەر بسڕدرێتەوە؟'))) return;
   state.coverType = 'image';
+  state.coverYoutubeId = '';
   state.coverImg = DEFAULT_COVER_SVG;
   state.coverVideo = '';
   state.coverVideoSound = false;
@@ -9184,7 +9513,9 @@ function openQuickProductModal(prodId) {
       '<div class="thumb-item ' + (idx === 0 ? 'active' : '') + '" onclick="switchQuickProdMedia(' + idx + ', this)">' +
         (m.type === 'video'
           ? '<video src="' + safeUrl(m.url, '') + '" muted playsinline preload="metadata"></video><span class="thumb-vid-badge">▶</span>'
-          : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">') +
+          : (m.type === 'youtube'
+            ? '<img src="' + safeUrl(getYouTubeThumbUrl(m.youtubeId || extractYouTubeVideoId(m.url)), DEFAULT_AVATAR) + '" alt=""><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.65);">▶</span>'
+            : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">')) +
       '</div>'
     ).join('');
   } else {
@@ -9224,6 +9555,8 @@ function setQuickProdMainMedia(p, idx) {
   const mutedAttr = p.videoSound ? '' : 'muted';
   if (m.type === 'video') {
     mediaBox.innerHTML = '<video class="media-fg" src="' + safeUrl(m.url, '') + '" controls ' + mutedAttr + ' playsinline></video>';
+  } else if (m.type === 'youtube') {
+    mediaBox.innerHTML = renderYoutubeIframeHtml(m.youtubeId || extractYouTubeVideoId(m.url), { mute: !p.videoSound, controls: 1, className: 'media-fg yt-embed-fg' });
   } else {
     const safeQuickSrc = safeUrl(m.url, DEFAULT_AVATAR);
     mediaBox.innerHTML = '<img class="media-blur-bg" src="' + safeQuickSrc + '" alt="" aria-hidden="true"><img class="media-fg" src="' + safeQuickSrc + '" alt="" style="cursor:zoom-in;" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(this.parentElement.querySelector(\'img.media-fg\').src)">🔍 زوم</span>';
