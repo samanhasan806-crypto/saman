@@ -1368,7 +1368,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" id="pPriceHint">نرخ (دینار د.ع)</label>
-            <input id="pPrice" type="number" step="any" class="form-input" placeholder="نموونە: 45000">
+            <input id="pPrice" type="text" inputmode="decimal" class="form-input" placeholder="نموونە: 160000">
           </div>
           <div class="form-group">
             <label class="form-label">ساڵی دانانی کاڵا (٢٠٢٦ - ٢١٠٠)</label>
@@ -2337,7 +2337,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" id="editPriceHint">نرخ (دینار د.ع)</label>
-          <input id="editPrice" type="number" step="any" class="form-input">
+          <input id="editPrice" type="text" inputmode="decimal" class="form-input">
         </div>
       </div>
     </div>
@@ -2944,8 +2944,49 @@ function setSyncStatusIndicator(label, isWarn = false) {
   }
 }
 
+function normalizeDigitsToAscii(str) {
+  return String(str || '')
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+}
+
+function parsePriceInputValue(rawVal, currency = 'IQD') {
+  if (typeof rawVal === 'number') return Number.isFinite(rawVal) ? rawVal : 0;
+  let s = normalizeDigitsToAscii(rawVal).trim();
+  if (!s) return 0;
+  s = s.replace(/\u066C/g, ',').replace(/\u066B/g, '.').replace(/[\s،_]/g, '');
+  const isUsd = String(currency || 'IQD').toUpperCase() === 'USD';
+  if (!isUsd) {
+    // For IQD, dots/commas in prices like 160.000 or 160,000 are thousands separators
+    if (/^\d+([.,]\d{3})+$/.test(s) || (s.match(/[.,]/g) || []).length > 1) {
+      s = s.replace(/[.,]/g, '');
+    } else if (/^\d+[.,]\d{3}$/.test(s)) {
+      s = s.replace(/[.,]/g, '');
+    } else {
+      s = s.replace(/,/g, '.');
+    }
+    const n = Number(s);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
+  }
+  // For USD, preserve decimals (e.g. 12.5 or 12,5) while stripping thousands separators
+  if (s.includes(',') && s.includes('.')) {
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+  } else if (s.includes(',')) {
+    if (/^\d+(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+    else s = s.replace(',', '.');
+  } else if ((s.match(/\./g) || []).length > 1) {
+    s = s.replace(/\./g, '');
+  }
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
 function formatCurrencyLocalized(amount, currency = 'IQD', lang = currentLang) {
-  const num = Number(amount || 0);
+  const num = typeof amount === 'string' ? parsePriceInputValue(amount, currency) : Number(amount || 0);
   const formattedNum = Number.isInteger(num)
     ? num.toLocaleString('en-US')
     : Number(num.toFixed(2)).toLocaleString('en-US');
@@ -2973,7 +3014,7 @@ function updateAdminPriceInputHint(inputId, selectId, hintId) {
   const inp = document.getElementById(inputId);
   const isUsd = sel && sel.value === 'USD';
   if (hintEl) hintEl.textContent = isUsd ? 'نرخ (دۆلار $)' : 'نرخ (دینار د.ع)';
-  if (inp) inp.placeholder = isUsd ? 'نموونە: 45 یان 12.5' : 'نموونە: 45000';
+  if (inp) inp.placeholder = isUsd ? 'نموونە: 45 یان 12.5' : 'نموونە: 160000';
 }
 
 function formatPlainStamp(ts) {
@@ -7309,7 +7350,7 @@ async function publishProduct() {
   const cat = document.getElementById('pCat').value;
   const model = (document.getElementById('pModel').value || '').trim();
   const currency = document.getElementById('pCurrency').value || 'IQD';
-  const price = Number(document.getElementById('pPrice').value || 0);
+  const price = parsePriceInputValue(document.getElementById('pPrice').value, currency);
   const nowMs = getSimulatedNowMs();
   const year = normalizeYearValue(document.getElementById('pYear').value, nowMs);
   const pinned = document.getElementById('pPinned').value === '1';
@@ -7815,7 +7856,7 @@ function saveEditedItem() {
     item.desc = (document.getElementById('editDesc').value || '').trim();
     item.model = (document.getElementById('editModel').value || '').trim();
     item.currency = document.getElementById('editCurrency').value || 'IQD';
-    item.price = Number(document.getElementById('editPrice').value || 0);
+    item.price = parsePriceInputValue(document.getElementById('editPrice').value, item.currency);
   }
 
   saveState(false, true);
