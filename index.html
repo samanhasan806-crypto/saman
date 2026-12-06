@@ -3262,7 +3262,7 @@ function saveDailyNewsItem() {
     showToast('📺 هەواڵی ڕۆژانە بە کات و بەروارەوە زیاد کرا');
   }
 
-  saveState();
+  saveState(false, true);
   renderDailyNewsTicker();
   renderAdminDailyNewsList();
   if (currentLang === 'ar' || currentLang === 'en') fetchOnlineTranslationsForAllDynamicContent(currentLang);
@@ -3356,7 +3356,7 @@ function saveMaintenanceMessages() {
     ar: ar || defaultState.maintenanceMessages.ar,
     en: en || defaultState.maintenanceMessages.en
   };
-  saveState();
+  saveState(false, true);
   syncMaintenanceMessagesInputs();
   showToast('💾 دەقەکانی ڕاگرتنی کاتی پاشەکەوت کران');
 }
@@ -3364,7 +3364,7 @@ function saveMaintenanceMessages() {
 function setSitePausedState(paused) {
   if (!validateCurrentDeviceAdminAccess()) return;
   state.sitePaused = !!paused;
-  saveState();
+  saveState(false, true);
   syncMaintenanceMessagesInputs();
   showToast(state.sitePaused ? '⏸️ سایت بە شێوەی کاتی ڕاگیرا' : '▶️ سایت چالاک کرایەوە');
 }
@@ -4130,7 +4130,11 @@ function buildPublicShareableDbPayload() {
 function mergeRemoteDbPayloadIntoState(remote) {
   if (!remote || typeof remote !== 'object') return false;
   const remoteTs = Number(remote.updatedAt || 0);
-  if (remoteTs <= Number(state.updatedAt || 0)) return false;
+  const isTrustedOwner = validateCurrentDeviceAdminAccess();
+  const localRefTs = isTrustedOwner
+    ? Math.max(Number(state._remoteSyncedAt || 0), Number(state.updatedAt || 0))
+    : Number(state._remoteSyncedAt || 0);
+  if (remoteTs <= localRefTs) return false;
 
   const currentLocalAdminLogged = !!state.isAdminLoggedIn;
   const currentLocalCart = state.cart || [];
@@ -4138,14 +4142,25 @@ function mergeRemoteDbPayloadIntoState(remote) {
   const currentLocalLastOrder = state.lastSentOrder || null;
   const currentLocalRestoreBox = Array.isArray(state.archivedRestorePool) ? state.archivedRestorePool : [];
 
-  const isTrustedOwner = validateCurrentDeviceAdminAccess();
   const safeRemote = isTrustedOwner ? stripDangerousProtoKeys(remote) : sanitizeIncomingUntrustedState(remote);
   delete safeRemote.archivedRestorePool;
+
+  // Firebase RTDB strips empty arrays/objects; ensure missing keys overwrite stale local cache
+  [
+    'products', 'textPosts', 'dailyNewsItems', 'stories',
+    'productInteractions', 'twoMonthSavedLists', 'previousDataVault'
+  ].forEach(k => {
+    if (!Array.isArray(safeRemote[k])) safeRemote[k] = [];
+  });
+  if (!safeRemote.postInteractions || typeof safeRemote.postInteractions !== 'object') {
+    safeRemote.postInteractions = {};
+  }
 
   state = {
     ...defaultState,
     ...state,
     ...safeRemote,
+    _remoteSyncedAt: remoteTs,
     isAdminLoggedIn: currentLocalAdminLogged,
     cart: currentLocalCart,
     saved: currentLocalSaved,
@@ -4196,6 +4211,7 @@ function mergeRemoteDbPayloadIntoState(remote) {
   renderVisitLogs();
   updateOrderChannelButtonsUi();
   syncMaintenanceMessagesInputs();
+  updateSiteMaintenanceOverlay();
   return true;
 }
 
@@ -4314,6 +4330,8 @@ async function pushStateToUniversalDb(silent = false) {
     const req = buildUniversalDbRequest(cfg, 'PUT', payload);
     const resp = await fetch(req.endpoint, { method: req.method, headers: req.headers, body: req.body });
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    state._remoteSyncedAt = Math.max(Number(state._remoteSyncedAt || 0), Number(payload.updatedAt || 0));
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
     setSyncStatusIndicator('🌐 پەیوەستە بە داتابەیس (هەموو داتاکان گەیشتن)', false);
     if (!silent) {
       if (statusEl) statusEl.textContent = '✅ هەموو بڵاوکراوەکان و داتاکان بە سەرکەوتوویی نێردران بۆ داتابەیس (' + new Date().toLocaleTimeString() + ')';
@@ -4336,19 +4354,47 @@ async function pushStateToUniversalDb(silent = false) {
   }
 }
 
+function getFirebaseMetaUpdatedAtUrl(cfg) {
+  if (!cfg || !cfg.url || detectDbProvider(cfg) !== 'firebase') return '';
+  let base = cfg.url.endsWith('.json') ? cfg.url.slice(0, -5) : (cfg.url + '/' + cfg.node);
+  let url = base.replace(/\/+$/, '') + '/updatedAt.json';
+  if (cfg.apiKey) url += '?auth=' + encodeURIComponent(cfg.apiKey);
+  return url;
+}
+
 async function pullStateFromUniversalDb(silent = false) {
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('dbActionStatus');
   if (!cfg.url) return false;
-  if (silent && (isDbPushInFlight || AUTO_DB_PUSH_CONF.pushTimer !== null || (Date.now() - lastLocalMutationAt < 10000))) {
+  const isOwner = validateCurrentDeviceAdminAccess();
+  if (silent && isOwner && (isDbPushInFlight || AUTO_DB_PUSH_CONF.pushTimer !== null || (Date.now() - lastLocalMutationAt < 8000))) {
     return false;
   }
 
   try {
+    if (silent && detectDbProvider(cfg) === 'firebase') {
+      const metaUrl = getFirebaseMetaUpdatedAtUrl(cfg);
+      if (metaUrl) {
+        try {
+          const metaResp = await fetch(metaUrl, { method: 'GET', cache: 'no-store' });
+          if (metaResp.ok) {
+            const remoteTsVal = await metaResp.json();
+            const localRefTs = isOwner
+              ? Math.max(Number(state._remoteSyncedAt || 0), Number(state.updatedAt || 0))
+              : Number(state._remoteSyncedAt || 0);
+            if (typeof remoteTsVal === 'number' && remoteTsVal <= localRefTs && localRefTs > 0) {
+              setSyncStatusIndicator('🌐 پەیوەستە بە داتابەیس', false);
+              return false;
+            }
+          }
+        } catch (metaErr) {}
+      }
+    }
+
     const req = buildUniversalDbRequest(cfg, 'GET', null);
     const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    if (silent && (isDbPushInFlight || AUTO_DB_PUSH_CONF.pushTimer !== null || (Date.now() - lastLocalMutationAt < 10000))) {
+    if (silent && isOwner && (isDbPushInFlight || AUTO_DB_PUSH_CONF.pushTimer !== null || (Date.now() - lastLocalMutationAt < 8000))) {
       return false;
     }
     const rawJson = await resp.json();
@@ -4476,11 +4522,46 @@ async function clearRemoteAndLocalDbData() {
   showToast('🗑️ هەموو داتاکانی سایت و داتابەیس سڕانەوە');
 }
 
+let firebaseSseSource = null;
+
+function stopFirebaseSseStream() {
+  if (firebaseSseSource) {
+    try { firebaseSseSource.close(); } catch (e) {}
+    firebaseSseSource = null;
+  }
+}
+
+function startFirebaseSseStream(cfg) {
+  stopFirebaseSseStream();
+  if (typeof EventSource === 'undefined' || detectDbProvider(cfg) !== 'firebase') return;
+  const metaUrl = getFirebaseMetaUpdatedAtUrl(cfg);
+  if (!metaUrl) return;
+  try {
+    firebaseSseSource = new EventSource(metaUrl);
+    const onSseChange = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.data || '{}');
+        const ts = Number(parsed && typeof parsed === 'object' ? parsed.data : parsed);
+        const isOwner = validateCurrentDeviceAdminAccess();
+        const localRefTs = isOwner
+          ? Math.max(Number(state._remoteSyncedAt || 0), Number(state.updatedAt || 0))
+          : Number(state._remoteSyncedAt || 0);
+        if (ts && ts > localRefTs) {
+          pullStateFromUniversalDb(true);
+        }
+      } catch (e) {}
+    };
+    firebaseSseSource.addEventListener('put', onSseChange);
+    firebaseSseSource.addEventListener('patch', onSseChange);
+  } catch (e) {}
+}
+
 function startUniversalDbAutoSyncLoop() {
   if (AUTO_DB_PUSH_CONF.pollTimer) {
     clearInterval(AUTO_DB_PUSH_CONF.pollTimer);
     AUTO_DB_PUSH_CONF.pollTimer = null;
   }
+  stopFirebaseSseStream();
   const cfg = getAllUniversalDbConfig();
   if (!cfg.url) {
     setSyncStatusIndicator('💾 پاشەکەوتکردنی ناوخۆیی (داتابەیس نەبەستراوە)', true);
@@ -4489,10 +4570,20 @@ function startUniversalDbAutoSyncLoop() {
   setSyncStatusIndicator('🌐 پەیوەستە بە داتابەیس', false);
   if (!cfg.autoSync) return;
 
+  startFirebaseSseStream(cfg);
   AUTO_DB_PUSH_CONF.pollTimer = setInterval(() => {
     if (document.visibilityState === 'visible') pullStateFromUniversalDb(true);
   }, AUTO_DB_PUSH_CONF.pollIntervalMs);
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    pullStateFromUniversalDb(true);
+  }
+});
+window.addEventListener('focus', () => {
+  pullStateFromUniversalDb(true);
+});
 
 function scheduleAutoPushToUniversalDb(immediate = false) {
   if (!validateCurrentDeviceAdminAccess()) return;
@@ -4891,8 +4982,11 @@ function loadState() {
 }
 
 function saveState(skipCloudPush = false, immediateCloudPush = false) {
-  state.updatedAt = Date.now();
-  if (!skipCloudPush) lastLocalMutationAt = Date.now();
+  const isOwnerPush = !skipCloudPush && validateCurrentDeviceAdminAccess();
+  if (isOwnerPush) {
+    state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
+    lastLocalMutationAt = Date.now();
+  }
   let savedOk = false;
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
@@ -5058,7 +5152,7 @@ function recordSiteVisit() {
   });
   if (state.visitLogs.length > 250) state.visitLogs = state.visitLogs.slice(0, 250);
   state.totalVisits = Number(state.totalVisits || 0) + 1;
-  saveState();
+  saveState(true);
 }
 
 function computeVisitPeriodCounts() {
@@ -5142,7 +5236,7 @@ function applyThemeColors() {
 function applyColorThemePreset(primary, bg, card) {
   if (!validateCurrentDeviceAdminAccess()) return;
   state.themeColors = { primary, bg, card };
-  saveState();
+  saveState(false, true);
   applyThemeColors();
   showToast('🎨 ڕەنگی ڕووکاری سایت گۆڕدرا');
 }
@@ -8693,7 +8787,7 @@ async function publishTextPost() {
   document.getElementById('npMediaFile').value = '';
   document.getElementById('npMediaPreview').innerHTML = '';
 
-  saveState();
+  saveState(false, true);
   renderFeed();
   renderAdminCommentsList();
   showToast('📤 پۆستەکە بە کات و بەرواری ئۆتۆماتیکییەوە بڵاوکرایەوە');
@@ -8704,7 +8798,7 @@ function toggleProductAvailability(prodId) {
   const p = state.products.find(x => x.id === prodId);
   if (!p) return;
   p.available = p.available === false ? true : false;
-  saveState();
+  saveState(false, true);
   renderFeed();
 }
 
@@ -8714,7 +8808,7 @@ function togglePinItem(kind, id) {
   const item = list.find(x => x.id === id);
   if (!item) return;
   item.pinned = !item.pinned;
-  saveState();
+  saveState(false, true);
   renderFeed();
 }
 
@@ -8723,7 +8817,7 @@ function toggleNoteCommentsSetting(noteId) {
   const np = state.textPosts.find(x => x.id === noteId);
   if (!np) return;
   np.commentsEnabled = np.commentsEnabled === false ? true : false;
-  saveState();
+  saveState(false, true);
   renderFeed();
   showToast(np.commentsEnabled ? '💬 کۆمێنت چالاک کرا' : '🚫 کۆمێنت لابرا');
 }
@@ -8873,7 +8967,7 @@ async function publishStory() {
     });
     fileInp.value = '';
     document.getElementById('storyCaption').value = '';
-    saveState();
+    saveState(false, true);
     applyShopProfile();
     renderAdminStoriesList();
     showToast('⭕ ستۆری بڵاوکرایەوە و بۆ بینەران هاوبەش بوو');
@@ -9121,7 +9215,7 @@ async function handleCoverFileChange(e) {
       state.coverType = 'image';
       state.coverImg = list[0].url;
       state.coverVideo = '';
-      saveState();
+      saveState(false, true);
       applyShopProfile();
       showToast('🖼️ وێنەی کەڤەر نوێکرایەوە');
     }
@@ -9134,7 +9228,7 @@ function confirmCoverVideoUpload(withSound) {
   state.coverVideo = pendingCoverVideoUrl;
   state.coverVideoSound = !!withSound;
   pendingCoverVideoUrl = '';
-  saveState();
+  saveState(false, true);
   closeModal('coverSoundModal');
   applyShopProfile();
   showToast('🎬 ڤیدیۆی کەڤەر جێگیر کرا');
@@ -9153,7 +9247,7 @@ async function updateProfileMedia(e, target) {
     if (!list.length) return;
     if (target === 'avatar') {
       state.avatarImg = list[0].url;
-      saveState();
+      saveState(false, true);
       applyShopProfile();
       renderFeed();
       showToast('📷 وێنەی پڕۆفایل نوێکرایەوە');
@@ -9200,7 +9294,7 @@ function saveShopLinks() {
   state.tiktokLink = (document.getElementById('setTiktokLink')?.value || '').trim();
   state.telegramLink = (document.getElementById('setTelegramLink')?.value || '').trim();
   state.imoLink = (document.getElementById('setImoLink')?.value || '').trim();
-  saveState();
+  saveState(false, true);
   applyShopProfile();
   renderFeed();
   showToast('💾 زانیاری دوکان و تۆڕە کۆمەڵایەتییەکان پاشەکەوت کران');
