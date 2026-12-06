@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https: wss:; font-src 'self' https: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https:; frame-ancestors 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline'; connect-src 'self' https: wss:; font-src 'self' https: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://youtube.com;">
 <title>پارچەی یەدەگی سەلاجە | قەڵادزێ</title>
 <style>
   :root {
@@ -2884,6 +2884,38 @@ async function computeDigestHex(rawText) {
   return sha256FallbackSync(utf8Str);
 }
 
+async function hashPasswordSalted(rawPass, existingSalt = '') {
+  const clean = normalizeCredentialInput(rawPass);
+  let salt = existingSalt;
+  if (!salt) {
+    const arr = new Uint8Array(12);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+    }
+    salt = Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let digest = await computeDigestHex(salt + ':' + clean);
+  for (let i = 0; i < 2500; i++) {
+    digest = sha256FallbackSync(digest + ':' + salt);
+  }
+  return 'v2$' + salt + '$' + digest;
+}
+
+async function verifyPasswordAgainstStoredHash(rawPass, storedHash) {
+  const clean = normalizeCredentialInput(rawPass);
+  if (!storedHash || !clean) return false;
+  if (String(storedHash).startsWith('v2$')) {
+    const parts = String(storedHash).split('$');
+    if (parts.length !== 3) return false;
+    const recomputed = await hashPasswordSalted(clean, parts[1]);
+    return recomputed === storedHash;
+  }
+  const legacyHash = await computeDigestHex(clean);
+  return legacyHash === storedHash;
+}
+
 const defaultState = {
   updatedAt: 0,
   adminEmailHash: '',
@@ -4107,7 +4139,7 @@ function mergeRemoteDbPayloadIntoState(remote) {
   const currentLocalRestoreBox = Array.isArray(state.archivedRestorePool) ? state.archivedRestorePool : [];
 
   const isTrustedOwner = validateCurrentDeviceAdminAccess();
-  const safeRemote = isTrustedOwner ? { ...remote } : sanitizeIncomingUntrustedState(remote);
+  const safeRemote = isTrustedOwner ? stripDangerousProtoKeys(remote) : sanitizeIncomingUntrustedState(remote);
   delete safeRemote.archivedRestorePool;
 
   state = {
@@ -4216,6 +4248,14 @@ function saveDatabaseSettings() {
   const typeVal = document.getElementById('dbProviderTypeSelect')?.value || 'auto';
   const keyVal = (document.getElementById('dbApiKeyInput')?.value || '').trim();
   const otpUrlVal = (document.getElementById('otpBackendUrlInput')?.value || '').trim().replace(/\/+$/, '');
+  if (urlVal && !/^https:\/\//i.test(urlVal)) {
+    showToast('⚠️ لینکی داتابەیس دەبێت بە https:// دەست پێبکات بۆ ئاسایش');
+    return;
+  }
+  if (otpUrlVal && !/^https:\/\//i.test(otpUrlVal)) {
+    showToast('⚠️ لینکی سێرڤەری OTP دەبێت بە https:// دەست پێبکات');
+    return;
+  }
   const autoVal = !!document.getElementById('autoDbPushToggle')?.checked;
 
   try {
@@ -4514,17 +4554,17 @@ async function restoreBackupJsonFromMobile(e) {
   if (!file) return;
   try {
     const rawText = await file.text();
-    const parsed = JSON.parse(rawText);
+    const parsed = stripDangerousProtoKeys(JSON.parse(rawText));
     const incomingData = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
     if (!incomingData || typeof incomingData !== 'object') throw new Error('Invalid JSON');
 
-    if (parsed && parsed.dbConfig && parsed.dbConfig.url) {
+    if (parsed && parsed.dbConfig && parsed.dbConfig.url && /^https:\/\//i.test(parsed.dbConfig.url)) {
       try {
         localStorage.setItem(FIREBASE_URL_KEY, parsed.dbConfig.url);
         if (parsed.dbConfig.node) localStorage.setItem(FIREBASE_NODE_KEY, parsed.dbConfig.node);
         if (parsed.dbConfig.providerType) localStorage.setItem(DB_PROVIDER_TYPE_KEY, parsed.dbConfig.providerType);
         if (parsed.dbConfig.apiKey) localStorage.setItem(DB_API_KEY_STORAGE, parsed.dbConfig.apiKey);
-        if (parsed.dbConfig.otpEndpoint) localStorage.setItem(OTP_BACKEND_URL_KEY, parsed.dbConfig.otpEndpoint);
+        if (parsed.dbConfig.otpEndpoint && /^https:\/\//i.test(parsed.dbConfig.otpEndpoint)) localStorage.setItem(OTP_BACKEND_URL_KEY, parsed.dbConfig.otpEndpoint);
         localStorage.setItem(FIREBASE_AUTOSYNC_KEY, 'true');
       } catch (err) {}
     }
@@ -4590,7 +4630,7 @@ function downloadSiteCodeAndDataHtmlToMobile() {
       providerType: cfg.providerType || 'auto',
       apiKey: cfg.apiKey || '',
       otpEndpoint: cfg.otpEndpoint || ''
-    });
+    }).replace(/</g, '\\u003c');
     docClone.querySelector('head')?.appendChild(cfgScript);
 
     const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
@@ -4630,7 +4670,7 @@ async function uploadUpdatedSiteCodeFromMobile(e) {
           providerType: cfg.providerType,
           apiKey: cfg.apiKey,
           otpEndpoint: cfg.otpEndpoint
-        }) + '</scr' + 'ipt>';
+        }).replace(/</g, '\\u003c') + '</scr' + 'ipt>';
       if (finalHtml.includes('id="embedded-db-config"')) {
         finalHtml = finalHtml.replace(/<script id="embedded-db-config"[\s\S]*?<\/script>/i, cfgTag);
       } else if (finalHtml.includes('</head>')) {
@@ -5776,7 +5816,7 @@ function toggleCoverSound() {
           event: 'command',
           func: state.coverVideoSound ? 'unMute' : 'mute',
           args: []
-        }), '*');
+        }), 'https://www.youtube.com');
       } catch (e) {}
     }
     if (btn) btn.textContent = state.coverVideoSound ? '🔊 دەنگ' : '🔇 دەنگ';
@@ -6198,7 +6238,7 @@ function renderAdminCommentsList() {
           '</div>' +
           repliesHtml +
           '<div style="display:flex; gap:6px; margin-top:6px;">' +
-            '<input id="adminTabReplyInp_' + np.id + '_' + c.id + '" class="comment-input" placeholder="وەڵام بدەرەوە وەک بەڕێوەبەر...">' +
+            '<input id="adminTabReplyInp_' + safeId(np.id) + '_' + safeId(c.id) + '" class="comment-input" placeholder="وەڵام بدەرەوە وەک بەڕێوەبەر...">' +
             '<button type="button" class="sm-btn blue" onclick="adminReplyFromCommentsTab(\'' + safeId(np.id) + '\', \'' + safeId(c.id) + '\')">وەڵام</button>' +
           '</div>' +
         '</div>';
@@ -6220,7 +6260,7 @@ function renderFeed() {
       '<div class="box-card" style="text-align:center; padding:26px;">' +
         '<div style="font-size:34px; margin-bottom:8px;">🔍❌</div>' +
         '<strong style="font-size:15px; display:block; margin-bottom:6px;">هیچ کاڵایەک نەدۆزرایەوە</strong>' +
-        '<p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">هیچ کاڵایەک بە ڕێژەی ٨٠٪ یان زیاتر هاوشێوەی ئەم وێنەیە نییە. تکایە وێنەیەکی ڕوونتر تاقی بکەرەوە یان بە ناوی کاڵا بگەڕێ.</p>' +
+        '<p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">هیچ کاڵایەکی پەیوەندیدار بۆ ئەم وێنەیە لە سایتەکەدا نەدۆزرایەوە. تکایە وێنەیەکی ڕوونتر تاقی بکەرەوە یان بە ناوی کاڵا بگەڕێ.</p>' +
         '<button type="button" class="sm-btn blue" onclick="clearVisionSearchFilter()">↩️ گەڕانەوە بۆ هەموو کاڵاکان</button>' +
       '</div>';
     return;
@@ -6301,10 +6341,10 @@ function renderFeed() {
       const m0 = item.media[0];
       const mutedAttr = item.videoSound ? '' : 'muted';
       const firstMediaEl = m0.type === 'video'
-        ? '<video id="mainVid_' + item.id + '" class="media-fg" src="' + safeUrl(m0.url, '') + '" controls ' + mutedAttr + ' playsinline></video>'
+        ? '<video id="mainVid_' + safeId(item.id) + '" class="media-fg" src="' + safeUrl(m0.url, '') + '" controls ' + mutedAttr + ' playsinline></video>'
         : (m0.type === 'youtube'
           ? renderYoutubeIframeHtml(m0.youtubeId || extractYouTubeVideoId(m0.url), { mute: !item.videoSound, controls: 1, className: 'media-fg yt-embed-fg' })
-          : '<img class="media-blur-bg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" aria-hidden="true"><img id="mainImg_' + item.id + '" class="media-fg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + item.id + '\').src)">🔍 زوم</span>');
+          : '<img class="media-blur-bg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" aria-hidden="true"><img id="mainImg_' + safeId(item.id) + '" class="media-fg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + safeId(item.id) + '\').src)">🔍 زوم</span>');
 
       const thumbsHtml = item.media.length > 1
         ? '<div class="thumb-strip">' + item.media.map((m, idx) =>
@@ -6318,7 +6358,7 @@ function renderFeed() {
           ).join('') + '</div>'
         : '';
 
-      mediaHtml = '<div class="media-main" id="mediaMain_' + item.id + '">' + firstMediaEl + '</div>' + thumbsHtml;
+      mediaHtml = '<div class="media-main" id="mediaMain_' + safeId(item.id) + '">' + firstMediaEl + '</div>' + thumbsHtml;
     }
 
     if (entry.kind === 'note') {
@@ -6351,18 +6391,18 @@ function renderFeed() {
                 '</div>' +
                 (isEditingThisRep
                   ? '<div style="display:flex; gap:6px; margin-top:4px;">' +
-                      '<input id="inlineEditCmtInp" class="comment-input" value="' + escapeHtml(r.text) + '" onkeydown="if(event.key===\'Enter\') saveInlineEditedComment(\'' + item.id + '\', \'' + c.id + '\', \'' + r.id + '\')">' +
-                      '<button type="button" class="sm-btn blue" onclick="saveInlineEditedComment(\'' + item.id + '\', \'' + c.id + '\', \'' + r.id + '\')">💾</button>' +
+                      '<input id="inlineEditCmtInp" class="comment-input" value="' + escapeHtml(r.text) + '" onkeydown="if(event.key===\'Enter\') saveInlineEditedComment(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\')">' +
+                      '<button type="button" class="sm-btn blue" onclick="saveInlineEditedComment(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\')">💾</button>' +
                       '<button type="button" class="sm-btn" onclick="cancelInlineEditComment()">✕</button>' +
                     '</div>'
                   : '<div class="comment-text">' + escapeHtml(r.text) + '</div>') +
               '</div>' +
               '<div class="comment-meta-bar">' +
                 '<span>' + formatFullDateTimeDisplay(r.ts) + '</span>' +
-                '<button type="button" class="cmt-action-link ' + (rLiked ? 'liked' : '') + '" onclick="toggleCommentReaction(\'' + item.id + '\', \'' + c.id + '\', \'' + r.id + '\', \'like\')">👍 ' + t.like + ' (' + localizeDigits(r.likes || 0) + ')</button>' +
-                '<button type="button" class="cmt-action-link ' + (rHearted ? 'hearted' : '') + '" onclick="toggleCommentReaction(\'' + item.id + '\', \'' + c.id + '\', \'' + r.id + '\', \'heart\')">❤️ ' + t.heart + ' (' + localizeDigits(r.hearts || 0) + ')</button>' +
-                (canModRep ? '<button type="button" class="cmt-action-link" onclick="startInlineEditComment(\'' + item.id + '\', \'' + c.id + '\', \'' + r.id + '\')">✏️ ' + t.edit_btn + '</button>' : '') +
-                (canModRep ? '<button type="button" class="cmt-action-link del" onclick="deleteCommentOrReply(\'' + item.id + '\', \'' + c.id + '\', \'' + r.id + '\')">🗑️ ' + t.delete_btn + '</button>' : '') +
+                '<button type="button" class="cmt-action-link ' + (rLiked ? 'liked' : '') + '" onclick="toggleCommentReaction(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\', \'like\')">👍 ' + t.like + ' (' + localizeDigits(r.likes || 0) + ')</button>' +
+                '<button type="button" class="cmt-action-link ' + (rHearted ? 'hearted' : '') + '" onclick="toggleCommentReaction(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\', \'heart\')">❤️ ' + t.heart + ' (' + localizeDigits(r.hearts || 0) + ')</button>' +
+                (canModRep ? '<button type="button" class="cmt-action-link" onclick="startInlineEditComment(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\')">✏️ ' + t.edit_btn + '</button>' : '') +
+                (canModRep ? '<button type="button" class="cmt-action-link del" onclick="deleteCommentOrReply(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'' + safeId(r.id) + '\')">🗑️ ' + t.delete_btn + '</button>' : '') +
               '</div>' +
             '</div>' +
           '</div>';
@@ -6371,8 +6411,8 @@ function renderFeed() {
         const boxKey = item.id + '_' + c.id;
         const replyInputHtml = (activeReplyBoxKey === boxKey && (isCommentsOn || isAdmin))
           ? '<div class="reply-box-row">' +
-              '<input id="replyInp_' + boxKey + '" class="comment-input" placeholder="' + t.reply_placeholder + '" onkeydown="if(event.key===\'Enter\') submitCommentReply(\'' + item.id + '\', \'' + c.id + '\')">' +
-              '<button type="button" class="sm-btn blue" onclick="submitCommentReply(\'' + item.id + '\', \'' + c.id + '\')">➤</button>' +
+              '<input id="replyInp_' + safeId(boxKey) + '" class="comment-input" placeholder="' + t.reply_placeholder + '" onkeydown="if(event.key===\'Enter\') submitCommentReply(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\')">' +
+              '<button type="button" class="sm-btn blue" onclick="submitCommentReply(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\')">➤</button>' +
             '</div>'
           : '';
 
@@ -6387,19 +6427,19 @@ function renderFeed() {
               '</div>' +
               (isEditingThisCmt
                 ? '<div style="display:flex; gap:6px; margin-top:4px;">' +
-                    '<input id="inlineEditCmtInp" class="comment-input" value="' + escapeHtml(c.text) + '" onkeydown="if(event.key===\'Enter\') saveInlineEditedComment(\'' + item.id + '\', \'' + c.id + '\', \'\')">' +
-                    '<button type="button" class="sm-btn blue" onclick="saveInlineEditedComment(\'' + item.id + '\', \'' + c.id + '\', \'\')">💾</button>' +
+                    '<input id="inlineEditCmtInp" class="comment-input" value="' + escapeHtml(c.text) + '" onkeydown="if(event.key===\'Enter\') saveInlineEditedComment(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'\')">' +
+                    '<button type="button" class="sm-btn blue" onclick="saveInlineEditedComment(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'\')">💾</button>' +
                     '<button type="button" class="sm-btn" onclick="cancelInlineEditComment()">✕</button>' +
                   '</div>'
                 : '<div class="comment-text">' + escapeHtml(c.text) + '</div>') +
             '</div>' +
             '<div class="comment-meta-bar">' +
               '<span>' + formatFullDateTimeDisplay(c.ts) + '</span>' +
-              '<button type="button" class="cmt-action-link ' + (cLiked ? 'liked' : '') + '" onclick="toggleCommentReaction(\'' + item.id + '\', \'' + c.id + '\', \'\', \'like\')">👍 ' + t.like + ' (' + localizeDigits(c.likes || 0) + ')</button>' +
-              '<button type="button" class="cmt-action-link ' + (cHearted ? 'hearted' : '') + '" onclick="toggleCommentReaction(\'' + item.id + '\', \'' + c.id + '\', \'\', \'heart\')">❤️ ' + t.heart + ' (' + localizeDigits(c.hearts || 0) + ')</button>' +
-              ((isCommentsOn || isAdmin) ? '<button type="button" class="cmt-action-link" onclick="toggleReplyComposer(\'' + boxKey + '\')">💬 ' + t.reply_btn + '</button>' : '') +
-              (canModCmt ? '<button type="button" class="cmt-action-link" onclick="startInlineEditComment(\'' + item.id + '\', \'' + c.id + '\', \'\')">✏️ ' + t.edit_btn + '</button>' : '') +
-              (canModCmt ? '<button type="button" class="cmt-action-link del" onclick="deleteCommentOrReply(\'' + item.id + '\', \'' + c.id + '\', \'\')">🗑️ ' + t.delete_btn + '</button>' : '') +
+              '<button type="button" class="cmt-action-link ' + (cLiked ? 'liked' : '') + '" onclick="toggleCommentReaction(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'\', \'like\')">👍 ' + t.like + ' (' + localizeDigits(c.likes || 0) + ')</button>' +
+              '<button type="button" class="cmt-action-link ' + (cHearted ? 'hearted' : '') + '" onclick="toggleCommentReaction(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'\', \'heart\')">❤️ ' + t.heart + ' (' + localizeDigits(c.hearts || 0) + ')</button>' +
+              ((isCommentsOn || isAdmin) ? '<button type="button" class="cmt-action-link" onclick="toggleReplyComposer(\'' + safeId(boxKey) + '\')">💬 ' + t.reply_btn + '</button>' : '') +
+              (canModCmt ? '<button type="button" class="cmt-action-link" onclick="startInlineEditComment(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'\')">✏️ ' + t.edit_btn + '</button>' : '') +
+              (canModCmt ? '<button type="button" class="cmt-action-link del" onclick="deleteCommentOrReply(\'' + safeId(item.id) + '\', \'' + safeId(c.id) + '\', \'\')">🗑️ ' + t.delete_btn + '</button>' : '') +
             '</div>' +
             replyInputHtml +
             (repliesHtml ? '<div class="replies-list">' + repliesHtml + '</div>' : '') +
@@ -6421,10 +6461,10 @@ function renderFeed() {
 
       const composerAvatar = isAdmin ? state.avatarImg : visitorProfile.avatar;
       const commentsSectionHtml = isCommentsOn
-        ? '<div class="comments-box" id="commentsBox_' + item.id + '">' +
+        ? '<div class="comments-box" id="commentsBox_' + safeId(item.id) + '">' +
             '<div class="comment-composer">' +
               '<img src="' + safeUrl(composerAvatar, DEFAULT_AVATAR) + '" alt="">' +
-              '<input id="cmtInput_' + item.id + '" class="comment-input" placeholder="' + t.comment_placeholder + '" onkeydown="if(event.key===\'Enter\') addPostComment(\'' + safeId(item.id) + '\')">' +
+              '<input id="cmtInput_' + safeId(item.id) + '" class="comment-input" placeholder="' + t.comment_placeholder + '" onkeydown="if(event.key===\'Enter\') addPostComment(\'' + safeId(item.id) + '\')">' +
               '<button type="button" class="sm-btn blue" onclick="addPostComment(\'' + safeId(item.id) + '\')">➤</button>' +
             '</div>' +
             commentsListHtml +
@@ -6456,9 +6496,9 @@ function renderFeed() {
           (isCommentsOn ? '<span>💬 ' + localizeDigits(inter.comments.length) + '</span>' : '<span></span>') +
         '</div>' +
         '<div class="post-actions note-actions ' + (isCommentsOn ? '' : 'comments-off') + '">' +
-          '<button type="button" class="act-btn ' + (isLiked ? 'liked' : '') + '" onclick="togglePostReaction(\'' + key + '\', \'like\')">👍 <span>' + t.like + '</span></button>' +
-          '<button type="button" class="act-btn ' + (isHearted ? 'hearted' : '') + '" onclick="togglePostReaction(\'' + key + '\', \'heart\')">❤️ <span>' + t.heart + '</span></button>' +
-          (isCommentsOn ? '<button type="button" class="act-btn" onclick="document.getElementById(\'cmtInput_' + item.id + '\')?.focus()">💬 <span>کۆمێنت</span></button>' : '') +
+          '<button type="button" class="act-btn ' + (isLiked ? 'liked' : '') + '" onclick="togglePostReaction(\'' + safeId(key) + '\', \'like\')">👍 <span>' + t.like + '</span></button>' +
+          '<button type="button" class="act-btn ' + (isHearted ? 'hearted' : '') + '" onclick="togglePostReaction(\'' + safeId(key) + '\', \'heart\')">❤️ <span>' + t.heart + '</span></button>' +
+          (isCommentsOn ? '<button type="button" class="act-btn" onclick="document.getElementById(\'cmtInput_' + safeId(item.id) + '\')?.focus()">💬 <span>کۆمێنت</span></button>' : '') +
           '<button type="button" class="act-btn" onclick="openShareModal(\'note\', \'' + safeId(item.id) + '\')">📤 <span>' + t.share + '</span></button>' +
         '</div>' +
         commentsSectionHtml +
@@ -6518,8 +6558,8 @@ function renderFeed() {
         '<span>' + (isAvail ? ('✅ ' + t.in_stock_msg) : ('❌ ' + t.unavailable_badge)) + '</span>' +
       '</div>' +
       '<div class="post-actions">' +
-        '<button type="button" class="act-btn ' + (isLiked ? 'liked' : '') + '" onclick="togglePostReaction(\'' + key + '\', \'like\')">👍 <span>' + t.like + '</span></button>' +
-        '<button type="button" class="act-btn ' + (isHearted ? 'hearted' : '') + '" onclick="togglePostReaction(\'' + key + '\', \'heart\')">❤️ <span>' + t.heart + '</span></button>' +
+        '<button type="button" class="act-btn ' + (isLiked ? 'liked' : '') + '" onclick="togglePostReaction(\'' + safeId(key) + '\', \'like\')">👍 <span>' + t.like + '</span></button>' +
+        '<button type="button" class="act-btn ' + (isHearted ? 'hearted' : '') + '" onclick="togglePostReaction(\'' + safeId(key) + '\', \'heart\')">❤️ <span>' + t.heart + '</span></button>' +
         '<button type="button" class="act-btn ' + (isSaved ? 'saved' : '') + '" onclick="toggleSave(\'' + safeId(item.id) + '\')">🔖 <span>' + (isSaved ? t.saved : t.save) + '</span></button>' +
         '<button type="button" class="act-btn cart-add ' + (!isAvail ? 'disabled-action' : '') + '" onclick="addToCart(\'' + safeId(item.id) + '\')">🛒 <span>' + (isAvail ? t.add_cart : t.out_of_stock_btn) + '</span></button>' +
         '<button type="button" class="act-btn" onclick="openShareModal(\'product\', \'' + safeId(item.id) + '\')">📤 <span>' + t.share + '</span></button>' +
@@ -6549,7 +6589,7 @@ function switchMedia(itemId, idx, thumbEl, kind) {
     box.innerHTML = renderYoutubeIframeHtml(m.youtubeId || extractYouTubeVideoId(m.url), { autoplay: true, mute: !item.videoSound, controls: 1, className: 'media-fg yt-embed-fg' });
   } else {
     const safeImgSrc = safeUrl(m.url, DEFAULT_AVATAR);
-    box.innerHTML = '<img class="media-blur-bg" src="' + safeImgSrc + '" alt="" aria-hidden="true"><img id="mainImg_' + itemId + '" class="media-fg" src="' + safeImgSrc + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + itemId + '\').src)">🔍 زوم</span>';
+    box.innerHTML = '<img class="media-blur-bg" src="' + safeImgSrc + '" alt="" aria-hidden="true"><img id="mainImg_' + safeId(itemId) + '" class="media-fg" src="' + safeImgSrc + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + safeId(itemId) + '\').src)">🔍 زوم</span>';
   }
   thumbEl.parentElement.querySelectorAll('.thumb-item').forEach(el => el.classList.remove('active'));
   thumbEl.classList.add('active');
@@ -6641,8 +6681,69 @@ function extractImageSignatureFromElement(imgOrVideoEl) {
     }
   }
 
+  // Center-crop (65%) features: isolates the spare part from background/table/hand
+  const cSize = 16;
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = cSize;
+  cCanvas.height = cSize;
+  const cCtx = cCanvas.getContext('2d');
+  const srcW = imgOrVideoEl.videoWidth || imgOrVideoEl.naturalWidth || imgOrVideoEl.width || 100;
+  const srcH = imgOrVideoEl.videoHeight || imgOrVideoEl.naturalHeight || imgOrVideoEl.height || 100;
+  const cropX = Math.floor(srcW * 0.175);
+  const cropY = Math.floor(srcH * 0.175);
+  const cropW = Math.max(1, Math.floor(srcW * 0.65));
+  const cropH = Math.max(1, Math.floor(srcH * 0.65));
+  cCtx.drawImage(imgOrVideoEl, cropX, cropY, cropW, cropH, 0, 0, cSize, cSize);
+  const cData = cCtx.getImageData(0, 0, cSize, cSize).data;
+
+  const centerGray = new Float32Array(cSize * cSize);
+  const colorHist = new Float32Array(27);
+  let cSumL = 0;
+  for (let i = 0; i < cSize * cSize; i++) {
+    const r = cData[i * 4];
+    const g = cData[i * 4 + 1];
+    const b = cData[i * 4 + 2];
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    centerGray[i] = lum;
+    cSumL += lum;
+    const rb = Math.min(2, Math.floor(r / 86));
+    const gb = Math.min(2, Math.floor(g / 86));
+    const bb = Math.min(2, Math.floor(b / 86));
+    colorHist[rb * 9 + gb * 3 + bb] += 1;
+  }
+  const cCount = cSize * cSize;
+  for (let i = 0; i < 27; i++) colorHist[i] /= cCount;
+
+  const cMean = cSumL / cCount;
+  let cStd = 0;
+  for (let i = 0; i < cCount; i++) {
+    const d = centerGray[i] - cMean;
+    cStd += d * d;
+  }
+  cStd = Math.sqrt(cStd / cCount) || 1;
+  for (let i = 0; i < cCount; i++) {
+    centerGray[i] = (centerGray[i] - cMean) / cStd;
+  }
+
+  // 4-orientation edge histogram on center crop
+  const edgeHist = new Float32Array(4);
+  for (let y = 0; y < cSize - 1; y++) {
+    for (let x = 0; x < cSize - 1; x++) {
+      const idx = y * cSize + x;
+      edgeHist[0] += Math.abs(centerGray[idx + 1] - centerGray[idx]);
+      edgeHist[1] += Math.abs(centerGray[idx + cSize] - centerGray[idx]);
+      edgeHist[2] += Math.abs(centerGray[idx + cSize + 1] - centerGray[idx]);
+      edgeHist[3] += Math.abs(centerGray[idx + cSize] - centerGray[idx + 1]);
+    }
+  }
+  const edgeNorm = (cSize - 1) * (cSize - 1);
+  for (let i = 0; i < 4; i++) edgeHist[i] /= edgeNorm;
+
   return {
     gray,
+    centerGray,
+    colorHist,
+    edgeHist,
     avgR: sumR / count,
     avgG: sumG / count,
     avgB: sumB / count,
@@ -6650,26 +6751,48 @@ function extractImageSignatureFromElement(imgOrVideoEl) {
   };
 }
 
+function cosineSimVectors(vecA, vecB) {
+  let dot = 0, normA = 0, normB = 0;
+  for (let i = 0; i < vecA.length; i++) {
+    dot += vecA[i] * vecB[i];
+    normA += vecA[i] * vecA[i];
+    normB += vecB[i] * vecB[i];
+  }
+  const sim = dot / ((Math.sqrt(normA) * Math.sqrt(normB)) || 1);
+  return Math.max(0, Math.min(1, sim));
+}
+
 function computeSignatureSimilarity(sigA, sigB) {
   if (!sigA || !sigB || !sigA.gray || !sigB.gray) return 0;
-  let dot = 0, normA = 0, normB = 0;
-  for (let i = 0; i < sigA.gray.length; i++) {
-    dot += sigA.gray[i] * sigB.gray[i];
-    normA += sigA.gray[i] * sigA.gray[i];
-    normB += sigB.gray[i] * sigB.gray[i];
+  const fullStruct = cosineSimVectors(sigA.gray, sigB.gray);
+  const centerStruct = (sigA.centerGray && sigB.centerGray)
+    ? cosineSimVectors(sigA.centerGray, sigB.centerGray)
+    : fullStruct;
+
+  let histSim = 0;
+  if (sigA.colorHist && sigB.colorHist) {
+    for (let i = 0; i < 27; i++) {
+      histSim += Math.min(sigA.colorHist[i], sigB.colorHist[i]);
+    }
+  } else {
+    const colorDist = Math.sqrt(
+      Math.pow(sigA.avgR - sigB.avgR, 2) +
+      Math.pow(sigA.avgG - sigB.avgG, 2) +
+      Math.pow(sigA.avgB - sigB.avgB, 2)
+    );
+    histSim = Math.max(0, 1 - colorDist / 441.67);
   }
-  const cosSim = dot / ((Math.sqrt(normA) * Math.sqrt(normB)) || 1);
-  const normStruct = Math.max(0, Math.min(1, cosSim));
 
-  const colorDist = Math.sqrt(
-    Math.pow(sigA.avgR - sigB.avgR, 2) +
-    Math.pow(sigA.avgG - sigB.avgG, 2) +
-    Math.pow(sigA.avgB - sigB.avgB, 2)
-  );
-  const colorSim = Math.max(0, 1 - colorDist / 441.67);
-  const edgeSim = Math.max(0, 1 - Math.min(1, Math.abs(sigA.edgeEnergy - sigB.edgeEnergy) / 1.5));
+  let edgeSim = 0;
+  if (sigA.edgeHist && sigB.edgeHist) {
+    let eDiff = 0;
+    for (let i = 0; i < 4; i++) eDiff += Math.abs(sigA.edgeHist[i] - sigB.edgeHist[i]);
+    edgeSim = Math.max(0, 1 - Math.min(1, eDiff / 2.2));
+  } else {
+    edgeSim = Math.max(0, 1 - Math.min(1, Math.abs(sigA.edgeEnergy - sigB.edgeEnergy) / 1.5));
+  }
 
-  return normStruct * 0.62 + colorSim * 0.25 + edgeSim * 0.13;
+  return centerStruct * 0.36 + fullStruct * 0.22 + histSim * 0.24 + edgeSim * 0.18;
 }
 
 function loadImageElementFromSrc(src) {
@@ -6682,15 +6805,43 @@ function loadImageElementFromSrc(src) {
   });
 }
 
+const PART_TYPE_LABELS_KU = {
+  board: 'بۆرد / کارت',
+  compressor: 'ماتۆڕ / کۆمپرێسەر',
+  sensor: 'حساس / سێنسەر',
+  timer: 'تایمەر',
+  fuse: 'فیوز',
+  thermostat: 'تێرمۆستات',
+  fan: 'فان / پانکە',
+  heater: 'هیتەر',
+  relay: 'ڕیلێ / ئۆڤەرلۆد',
+  capacitor: 'کەپەستەر',
+  valve: 'ڤاڵڤ',
+  pump: 'پەمپ',
+  belt: 'قایش',
+  gasket: 'لاستیک',
+  filter: 'فلتەر / درایەر',
+  switch: 'سویچ / قوفڵ',
+  remote: 'ڕیمۆت',
+  display: 'شاشە',
+  gauge: 'ئامێری پشکنین',
+  evaporator: 'موبەخیر',
+  condenser: 'کۆندێنسەر',
+  bearing: 'بۆڵبرین',
+  hose: 'سۆندە',
+  gas: 'غاز / فریۆن'
+};
+
 async function computeTopVisualMatches(querySig) {
-  const scored = [];
+  const allScored = [];
   for (const prod of state.products) {
     if (!Array.isArray(prod.media) || !prod.media.length) continue;
+    if (activeCat !== 'all' && activeCat !== 'note' && prod.cat !== activeCat) continue;
     let bestProdScore = 0;
     for (const m of prod.media) {
       if (m.type !== 'image' || !m.url) continue;
       try {
-        if (!m._sig) {
+        if (!m._sig || !m._sig.centerGray) {
           const pImg = await loadImageElementFromSrc(m.url);
           m._sig = extractImageSignatureFromElement(pImg);
         }
@@ -6698,12 +6849,49 @@ async function computeTopVisualMatches(querySig) {
         if (sim > bestProdScore) bestProdScore = sim;
       } catch (e) {}
     }
-    if (bestProdScore >= VISUAL_MATCH_THRESHOLD) {
-      scored.push({ id: prod.id, score: bestProdScore, title: prod.title });
+    if (bestProdScore > 0) {
+      allScored.push({
+        id: prod.id,
+        score: bestProdScore,
+        title: prod.title,
+        cat: prod.cat,
+        partType: detectSparePartType(prod)
+      });
     }
   }
-  scored.sort((a, b) => b.score - a.score);
-  return scored;
+  allScored.sort((a, b) => b.score - a.score);
+  if (!allScored.length) return { matches: [], mode: 'none', partType: '' };
+
+  const best = allScored[0];
+  // Minimum floor so completely unrelated images (walls, faces, random scenes) don't match
+  if (best.score < 0.50) {
+    return { matches: [], mode: 'none', partType: '' };
+  }
+
+  // Determine the anchor spare-part family from the top visual match(es)
+  let anchorType = best.partType;
+  if (!anchorType) {
+    const topCluster = allScored.slice(0, 3).filter(x => x.partType && x.score >= best.score - 0.06);
+    if (topCluster.length) anchorType = topCluster[0].partType;
+  }
+  const anchorCat = best.cat;
+
+  // Strictly filter: only return items belonging to the SAME spare-part family (never mix board with compressor/timer/sensor/fuse)
+  const filtered = allScored.filter(item => {
+    if (anchorType) {
+      if (item.partType !== anchorType) return false;
+      return item.score >= 0.44;
+    }
+    // If the part has no recognized type keyword, restrict to the same appliance category with stricter visual threshold
+    return item.cat === anchorCat && item.score >= 0.56;
+  });
+
+  const hasExact = filtered.some(m => m.score >= VISUAL_MATCH_THRESHOLD);
+  return {
+    matches: filtered.map(m => ({ id: m.id, score: m.score, title: m.title })),
+    mode: hasExact ? 'exact' : (filtered.length ? 'similar' : 'none'),
+    partType: anchorType
+  };
 }
 
 async function handleGalleryImageSearch(e) {
@@ -6729,23 +6917,28 @@ async function handleGalleryImageSearch(e) {
   try {
     const imgEl = await loadImageElementFromSrc(objUrl);
     const sig = extractImageSignatureFromElement(imgEl);
-    const matches = await computeTopVisualMatches(sig);
+    const res = await computeTopVisualMatches(sig);
+    const matches = res.matches || [];
     lastGalleryVisualMatches = matches;
 
     if (matches.length > 0) {
       const top = matches[0];
+      const typeName = PART_TYPE_LABELS_KU[res.partType] || 'کاڵا';
+      const statusLine = res.mode === 'exact'
+        ? ('✅ ' + localizeDigits(matches.length) + ' ' + typeName + 'ی هاوشێوە دۆزرایەوە!')
+        : ('🔍 وەک خۆی (٨٠٪+) نەبوو؛ ' + localizeDigits(matches.length) + ' نزیکترین ' + typeName + ' دۆزرانەوە!');
       analysisEl.textContent =
-        '✅ ' + localizeDigits(matches.length) + ' کاڵای هاوشێوە دۆزرایەوە!\n' +
-        'باشترین هاوشێوەیی: ' + translateTextByLang(top.title, currentLang) + ' (' + localizeDigits(Math.round(top.score * 100)) + '%)';
+        statusLine + '\n' +
+        'نزیکترین کاڵا: ' + translateTextByLang(top.title, currentLang) + ' (' + localizeDigits(Math.round(top.score * 100)) + '%)';
       if (applyBtn) applyBtn.classList.remove('hidden');
       applyGalleryVisualSearchToFeed();
     } else {
       activeVisualMatches = null;
       activeVisualNoMatch = true;
-      activeVisualLabel = '🖼️ هیچ کاڵایەک نەدۆزرایەوە';
+      activeVisualLabel = '🖼️ هیچ کاڵایەکی پەیوەندیدار نەدۆزرایەوە';
       updateVisionFilterIndicator();
       renderFeed();
-      analysisEl.textContent = '❌ هیچ کاڵایەک نەدۆزرایەوە (هاوشێوەیی کەمترە لە ٨٠٪).';
+      analysisEl.textContent = '❌ هیچ کاڵایەکی پەیوەندیدار لە سایتەکەدا نەدۆزرایەوە.';
       if (applyBtn) applyBtn.classList.add('hidden');
     }
   } catch (err) {
@@ -6948,17 +7141,37 @@ function startSteadyHandAutoCaptureLoop() {
           const codes = await barcodeDetectorInstance.detect(video);
           if (codes && codes.length > 0 && codes[0].rawValue) {
             const rawVal = codes[0].rawValue.trim();
+            const normCode = rawVal.toLowerCase().replace(/[\s_-]+/g, '');
             const box = document.getElementById('camBarcodeDetectedBox');
             box.classList.remove('hidden');
             box.innerHTML = '✅ بارکۆد دۆزرایەوە: <strong>' + escapeHtml(rawVal) + '</strong>';
-            document.getElementById('searchInput').value = rawVal;
-            activeVisualMatches = null;
-            activeVisualNoMatch = false;
-            updateVisionFilterIndicator();
-            closeCameraSearchModal();
-            renderFeed();
-            showToast('🏷️ بارکۆد دۆزرایەوە: ' + rawVal);
-            return;
+
+            const barcodeMatches = state.products.filter(p => {
+              const hay = ((p.title || '') + ' ' + (p.model || '') + ' ' + (p.desc || '')).toLowerCase();
+              const normHay = hay.replace(/[\s_-]+/g, '');
+              return hay.includes(rawVal.toLowerCase()) || normHay.includes(normCode);
+            });
+
+            if (barcodeMatches.length > 0) {
+              const anchorType = detectSparePartType(barcodeMatches[0]);
+              const similarSameType = anchorType
+                ? state.products
+                    .filter(p => !barcodeMatches.some(bm => bm.id === p.id) && detectSparePartType(p) === anchorType)
+                    .map(p => ({ id: p.id, score: 0.72, title: p.title }))
+                : [];
+              activeVisualMatches = [
+                ...barcodeMatches.map(p => ({ id: p.id, score: 1.0, title: p.title })),
+                ...similarSameType
+              ];
+              activeVisualNoMatch = false;
+              activeVisualLabel = '🏷️ بارکۆد (' + rawVal + '): ' + localizeDigits(barcodeMatches.length) + ' کاڵا دۆزرایەوە';
+              updateVisionFilterIndicator();
+              closeCameraSearchModal();
+              renderFeed();
+              document.getElementById('productsFeed')?.scrollIntoView({ behavior: 'smooth' });
+              showToast('🏷️ بارکۆد دۆزرایەوە: ' + rawVal);
+              return;
+            }
           }
         } catch (err) {}
       }
@@ -6985,25 +7198,31 @@ async function captureLiveCameraPhotoAndSearch() {
   previewImg.classList.remove('hidden');
 
   const sig = extractImageSignatureFromElement(video);
-  const matches = await computeTopVisualMatches(sig);
+  const res = await computeTopVisualMatches(sig);
+  const matches = res.matches || [];
 
   if (matches.length > 0) {
+    const typeName = PART_TYPE_LABELS_KU[res.partType] || 'کاڵا';
     activeVisualMatches = matches;
     activeVisualNoMatch = false;
-    activeVisualLabel = '📷 گەڕانی کامێرا: ' + localizeDigits(matches.length) + ' کاڵا دۆزرایەوە';
+    activeVisualLabel = res.mode === 'exact'
+      ? ('📷 گەڕانی کامێرا: ' + localizeDigits(matches.length) + ' ' + typeName + ' دۆزرایەوە')
+      : ('📷 نزیکترین ' + typeName + ' (' + localizeDigits(matches.length) + ' دانە بەپێی نزیکی)');
     updateVisionFilterIndicator();
     closeCameraSearchModal();
     renderFeed();
     document.getElementById('productsFeed')?.scrollIntoView({ behavior: 'smooth' });
-    showToast('✅ ' + localizeDigits(matches.length) + ' کاڵای هاوشێوە دۆزرایەوە');
+    showToast(res.mode === 'exact'
+      ? ('✅ ' + localizeDigits(matches.length) + ' ' + typeName + 'ی هاوشێوە دۆزرایەوە')
+      : ('🔍 وەک خۆی نەبوو؛ نزیکترین ' + typeName + ' دۆزرانەوە'));
   } else {
     activeVisualMatches = null;
     activeVisualNoMatch = true;
-    activeVisualLabel = '📷 هیچ کاڵایەک نەدۆزرایەوە';
+    activeVisualLabel = '📷 هیچ کاڵایەکی پەیوەندیدار نەدۆزرایەوە';
     updateVisionFilterIndicator();
     closeCameraSearchModal();
     renderFeed();
-    showToast('❌ هیچ کاڵایەک نەدۆزرایەوە');
+    showToast('❌ هیچ کاڵایەکی پەیوەندیدار نەدۆزرایەوە');
   }
 }
 
@@ -8080,9 +8299,13 @@ async function confirmDeleteAllProductsWithAuth() {
     showToast('⚠️ تکایە ئیمێڵ و پاسۆرد بنووسە');
     return;
   }
+  if (Date.now() < loginLockUntil) {
+    showToast('⏳ تکایە کەمێک چاوەڕوان بە پێش هەوڵدانەوە');
+    return;
+  }
   const eHash = await computeDigestHex(email);
-  const pHash = await computeDigestHex(pass);
-  if (eHash !== state.adminEmailHash || pHash !== state.adminPassHash) {
+  const pOk = await verifyPasswordAgainstStoredHash(pass, state.adminPassHash);
+  if (eHash !== state.adminEmailHash || !pOk) {
     logSecurityEvent('هەوڵی هەڵەی سڕینەوەی گشتی کاڵاکان', 'ئیمێڵ یان پاسۆرد هەڵە بوو');
     saveState();
     showToast('❌ ئیمێڵ یان پاسۆرد هەڵەیە');
@@ -8932,7 +9155,6 @@ async function attemptAdminLogin() {
   }
 
   const emailHash = await computeDigestHex(email);
-  const passHash = await computeDigestHex(pass);
 
   if (!isAdminCredentialConfigured()) {
     if (pass.length < 8) {
@@ -8940,7 +9162,7 @@ async function attemptAdminLogin() {
       return;
     }
     state.adminEmailHash = emailHash;
-    state.adminPassHash = passHash;
+    state.adminPassHash = await hashPasswordSalted(pass);
     state.adminEmailHint = email;
     state.isAdminLoggedIn = true;
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
@@ -8956,10 +9178,17 @@ async function attemptAdminLogin() {
     return;
   }
 
-  if (emailHash === state.adminEmailHash && passHash === state.adminPassHash) {
+  const passOk = await verifyPasswordAgainstStoredHash(pass, state.adminPassHash);
+  if (emailHash === state.adminEmailHash && passOk) {
+    if (!String(state.adminPassHash).startsWith('v2$')) {
+      state.adminPassHash = await hashPasswordSalted(pass);
+    }
     state.isAdminLoggedIn = true;
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
     state.failedLoginAttempts = 0;
+    loginLockUntil = 0;
+    try { localStorage.removeItem(LOGIN_LOCK_KEY); } catch (e) {}
+    document.getElementById('loginEmail').value = '';
     document.getElementById('loginPass').value = '';
     saveState();
     closeModal('loginModal');
@@ -8989,11 +9218,11 @@ async function saveAdminCredentials() {
   state.adminEmailHash = await computeDigestHex(email);
   state.adminEmailHint = email;
   if (newPass) {
-    if (newPass.length < 6) {
-      showToast('⚠️ پاسۆردی نوێ دەبێت لانیکەم ٦ پیت یان ژمارە بێت');
+    if (newPass.length < 8) {
+      showToast('⚠️ پاسۆردی نوێ دەبێت لانیکەم ٨ پیت یان ژمارە بێت');
       return;
     }
-    state.adminPassHash = await computeDigestHex(newPass);
+    state.adminPassHash = await hashPasswordSalted(newPass);
     document.getElementById('setAdminPass').value = '';
   }
   saveState();
@@ -9084,8 +9313,12 @@ async function confirmForgotPasswordReset() {
     showToast('⚠️ تکایە کۆدی پشتڕاستکردنەوە و پاسۆردی نوێ بە دروستی بنووسە');
     return;
   }
-  if (newPass.length < 6) {
-    showToast('⚠️ پاسۆردی نوێ دەبێت لانیکەم ٦ پیت یان ژمارە بێت');
+  if (Date.now() < loginLockUntil) {
+    showToast('⏳ تکایە کەمێک چاوەڕوان بە پێش هەوڵدانەوە');
+    return;
+  }
+  if (newPass.length < 8) {
+    showToast('⚠️ پاسۆردی نوێ دەبێت لانیکەم ٨ پیت یان ژمارە بێت');
     return;
   }
 
@@ -9097,7 +9330,7 @@ async function confirmForgotPasswordReset() {
     return;
   }
 
-  state.adminPassHash = await computeDigestHex(newPass);
+  state.adminPassHash = await hashPasswordSalted(newPass);
   state.isAdminLoggedIn = true;
   state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
   saveState();
@@ -9130,8 +9363,8 @@ async function confirmBurnSiteAction() {
   const code = normalizeCredentialInput(document.getElementById('burnOtpCodeInput').value);
 
   const eHash = await computeDigestHex(email);
-  const pHash = await computeDigestHex(pass);
-  if (eHash !== state.adminEmailHash || pHash !== state.adminPassHash) {
+  const pOk = await verifyPasswordAgainstStoredHash(pass, state.adminPassHash);
+  if (eHash !== state.adminEmailHash || !pOk) {
     showToast('❌ ئیمێڵ یان پاسۆرد هەڵەیە');
     return;
   }
@@ -9301,7 +9534,8 @@ const SPARE_PART_TYPE_RULES = [
   { type: 'sensor', words: ['سێنسەر', 'حەساس', 'حساس', 'sensor', 'thermistor', 'probe'] },
   { type: 'fan', words: ['فان', 'پانکە', 'مروحة', 'مەڕوەحە', 'fan', 'blower'] },
   { type: 'heater', words: ['هیتەر', 'سەخان', 'سخان', 'heater', 'defrost'] },
-  { type: 'timer', words: ['تایمەر', 'مؤقت', 'timer'] },
+  { type: 'timer', words: ['تایمەر', 'تایمر', 'مؤقت', 'timer'] },
+  { type: 'fuse', words: ['فیوز', 'فيوز', 'فییوز', 'فیوزی', 'fuse', 'thermal fuse'] },
   { type: 'relay', words: ['ڕیلێ', 'ئۆڤەرلۆد', 'ريلي', 'اوفرلود', 'relay', 'overload', 'ptc', 'starter'] },
   { type: 'capacitor', words: ['کەپەستەر', 'كابستر', 'كابستور', 'capacitor'] },
   { type: 'valve', words: ['ڤاڵڤ', 'صمام', 'valve', 'solenoid'] },
@@ -9312,7 +9546,7 @@ const SPARE_PART_TYPE_RULES = [
   { type: 'switch', words: ['سویچ', 'قوفڵ', 'قفل', 'سويتش', 'switch', 'latch'] },
   { type: 'remote', words: ['ڕیمۆت', 'ريموت', 'remote'] },
   { type: 'display', words: ['شاشە', 'دیسپڵەی', 'شاشة', 'display'] },
-  { type: 'gauge', words: ['ساعەت', 'گیج', 'گێچ', 'مەڵتیمیتەر', 'مقياس', 'gauge', 'multimeter', 'vacuum'] },
+  { type: 'gauge', words: ['ئامێری پشکنین', 'پشکنین', 'تێستەر', 'تێستەری', 'فاحص', 'کلامپ', 'ساعەت', 'گیج', 'گێچ', 'مەڵتیمیتەر', 'مقياس', 'gauge', 'multimeter', 'tester', 'clamp', 'vacuum'] },
   { type: 'evaporator', words: ['مبخر', 'فریزر', 'evaporator'] },
   { type: 'condenser', words: ['کندێنسەر', 'مكثف', 'condenser'] },
   { type: 'bearing', words: ['بۆڵبرین', 'رولمان', 'bearing'] },
