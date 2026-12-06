@@ -8,6 +8,15 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline'; connect-src 'self' https: wss:; font-src 'self' https: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://youtube.com;">
 <title>پارچەی یەدەگی سەلاجە | قەڵادزێ</title>
+<meta name="description" content="فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر — قەڵادزێ">
+<meta property="og:type" content="website">
+<meta property="og:title" content="پارچەی یەدەگی سەلاجە | قەڵادزێ">
+<meta property="og:description" content="فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر — گەیاندن بۆ هەموو کوردستان و عێراق">
+<meta property="og:site_name" content="پارچەی یەدەگی سەلاجە | قەڵادزێ">
+<meta property="og:locale" content="ku_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="پارچەی یەدەگی سەلاجە | قەڵادزێ">
+<meta name="twitter:description" content="فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر">
 <style>
   :root {
     --bg: #f0f2f5;
@@ -2681,22 +2690,28 @@ function getOrCreateDeviceId() {
 
 const TRUSTED_DEVICE_ID = getOrCreateDeviceId();
 
+let EMBEDDED_RUNTIME_DB_CONFIG = null;
+
 function bootstrapSharedDbConfigFromUrlAndEmbedded() {
   try {
     // Security: URL parameters (?db=, ?dbkey=, ?otpapi=) are disabled to prevent remote database hijacking.
-
     const embeddedDbEl = document.getElementById('embedded-db-config');
     if (embeddedDbEl && embeddedDbEl.textContent) {
       const cfg = JSON.parse(embeddedDbEl.textContent);
-      if (cfg && cfg.url && /^https?:\/\//i.test(cfg.url)) {
-        if (!localStorage.getItem(FIREBASE_URL_KEY)) localStorage.setItem(FIREBASE_URL_KEY, cfg.url);
-        if (cfg.node && !localStorage.getItem(FIREBASE_NODE_KEY)) localStorage.setItem(FIREBASE_NODE_KEY, cfg.node);
-        if (cfg.providerType && !localStorage.getItem(DB_PROVIDER_TYPE_KEY)) localStorage.setItem(DB_PROVIDER_TYPE_KEY, cfg.providerType);
-        if (cfg.apiKey && !localStorage.getItem(DB_API_KEY_STORAGE)) localStorage.setItem(DB_API_KEY_STORAGE, cfg.apiKey);
-        localStorage.setItem(FIREBASE_AUTOSYNC_KEY, 'true');
-      }
-      if (cfg && cfg.otpEndpoint && !localStorage.getItem(OTP_BACKEND_URL_KEY)) {
-        localStorage.setItem(OTP_BACKEND_URL_KEY, cfg.otpEndpoint);
+      if (cfg && typeof cfg === 'object') {
+        EMBEDDED_RUNTIME_DB_CONFIG = cfg;
+        if (cfg.url && /^https?:\/\//i.test(cfg.url)) {
+          try {
+            localStorage.setItem(FIREBASE_URL_KEY, cfg.url);
+            if (cfg.node) localStorage.setItem(FIREBASE_NODE_KEY, cfg.node);
+            if (cfg.providerType) localStorage.setItem(DB_PROVIDER_TYPE_KEY, cfg.providerType);
+            if (cfg.apiKey) localStorage.setItem(DB_API_KEY_STORAGE, cfg.apiKey);
+            localStorage.setItem(FIREBASE_AUTOSYNC_KEY, 'true');
+          } catch (storageErr) {}
+        }
+        if (cfg.otpEndpoint) {
+          try { localStorage.setItem(OTP_BACKEND_URL_KEY, cfg.otpEndpoint); } catch (storageErr) {}
+        }
       }
     }
   } catch (e) {}
@@ -3945,11 +3960,12 @@ function setSelectedYear(val) {
 }
 
 function getAllUniversalDbConfig() {
-  let url = DEFAULT_DB_LINK_CONFIG.url;
-  let node = DEFAULT_DB_LINK_CONFIG.node;
-  let providerType = DEFAULT_DB_LINK_CONFIG.providerType;
-  let apiKey = DEFAULT_DB_LINK_CONFIG.apiKey;
-  let otpEndpoint = DEFAULT_DB_LINK_CONFIG.otpEndpoint;
+  const emb = (EMBEDDED_RUNTIME_DB_CONFIG && typeof EMBEDDED_RUNTIME_DB_CONFIG === 'object') ? EMBEDDED_RUNTIME_DB_CONFIG : {};
+  let url = (emb.url && /^https?:\/\//i.test(emb.url)) ? emb.url : DEFAULT_DB_LINK_CONFIG.url;
+  let node = emb.node || DEFAULT_DB_LINK_CONFIG.node;
+  let providerType = emb.providerType || DEFAULT_DB_LINK_CONFIG.providerType;
+  let apiKey = emb.apiKey || DEFAULT_DB_LINK_CONFIG.apiKey;
+  let otpEndpoint = emb.otpEndpoint || DEFAULT_DB_LINK_CONFIG.otpEndpoint;
   let autoSync = DEFAULT_DB_LINK_CONFIG.autoSync;
 
   try {
@@ -4383,7 +4399,8 @@ async function pullStateFromUniversalDb(silent = false) {
               ? Math.max(Number(state._remoteSyncedAt || 0), Number(state.updatedAt || 0))
               : Number(state._remoteSyncedAt || 0);
             if (typeof remoteTsVal === 'number' && remoteTsVal <= localRefTs && localRefTs > 0) {
-              setSyncStatusIndicator('🌐 پەیوەستە بە داتابەیس', false);
+              window._lastDbPullError = '';
+    setSyncStatusIndicator('🌐 پەیوەستە بە داتابەیس', false);
               return false;
             }
           }
@@ -4415,8 +4432,10 @@ async function pullStateFromUniversalDb(silent = false) {
     if (validateCurrentDeviceAdminAccess()) pullOrdersFromFirebaseInbox();
     return updated;
   } catch (err) {
-    setSyncStatusIndicator('⚠️ هەڵە لە پەیوەندی داتابەیس', true);
+    window._lastDbPullError = err && err.message ? err.message : 'connection_error';
+    setSyncStatusIndicator('⚠️ هەڵە لە پەیوەندی داتابەیس (' + window._lastDbPullError + ')', true);
     if (!silent && statusEl) statusEl.textContent = '❌ وەرگرتنەوە سەرکەوتوو نەبوو: ' + (err.message || 'هەڵەی پەیوەندی');
+    renderFeed();
     return false;
   }
 }
@@ -4709,6 +4728,16 @@ function downloadSiteCodeAndDataHtmlToMobile() {
   try {
     const cfg = getAllUniversalDbConfig();
     const docClone = document.documentElement.cloneNode(true);
+    docClone.querySelector('body')?.classList.remove('dark-mode');
+    docClone.querySelector('#adminBanner')?.classList.add('hidden');
+    docClone.querySelector('#adminWorkspace')?.classList.add('hidden');
+    docClone.querySelector('#btnChangeCover')?.classList.add('hidden');
+    docClone.querySelector('#btnChangeAvatar')?.classList.add('hidden');
+    docClone.querySelector('#siteMaintenanceOverlay')?.classList.add('hidden');
+    const feedClone = docClone.querySelector('#productsFeed');
+    if (feedClone) feedClone.innerHTML = '';
+    const tickerClone = docClone.querySelector('#tvNewsTickerTrack');
+    if (tickerClone) tickerClone.innerHTML = '';
     const oldScript = docClone.querySelector('#embedded-db-config');
     if (oldScript) oldScript.remove();
 
@@ -6409,6 +6438,15 @@ function renderFeed() {
   }
 
   if (!combined.length) {
+    const cfgCheck = getAllUniversalDbConfig();
+    if (!cfgCheck.url) {
+      feed.innerHTML = '<div class="box-card" style="text-align:center; color:var(--muted); padding:26px;">⚠️ هێشتا لینکی داتابەیس بەم کۆپیەی سایتەوە نەبەستراوەتەوە.' + (isAdmin ? ' تکایە لە ژووری بەڕێوەبەر ← داتابەیس، کۆپییە بەستراوەکە (HTML) داونلۆد بکە و دایبنێ.' : '') + '</div>';
+      return;
+    }
+    if (window._lastDbPullError) {
+      feed.innerHTML = '<div class="box-card" style="text-align:center; color:var(--muted); padding:26px;">⏳ پەیوەندی بە سێرڤەری داتاکانەوە کێشەی هەیە (' + escapeHtml(window._lastDbPullError) + ')؛ تکایە کەمێکی تر هەوڵبدەرەوە.</div>';
+      return;
+    }
     feed.innerHTML = '<div class="box-card" style="text-align:center; color:var(--muted); padding:26px;">' + t.empty_feed + '</div>';
     return;
   }
