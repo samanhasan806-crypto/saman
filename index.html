@@ -6638,16 +6638,35 @@ function triggerGalleryImageSearch() {
   if (inp) inp.click();
 }
 
-function extractImageSignatureFromElement(imgOrVideoEl) {
+function extractImageSignatureFromElement(imgOrVideoEl, rotationDeg = 0) {
   const size = 24;
+  const srcW = imgOrVideoEl.videoWidth || imgOrVideoEl.naturalWidth || imgOrVideoEl.width || 100;
+  const srcH = imgOrVideoEl.videoHeight || imgOrVideoEl.naturalHeight || imgOrVideoEl.height || 100;
+
+  // Aspect-ratio-preserving center square crop so different framing doesn't squash the part
+  const side = Math.max(1, Math.min(srcW, srcH));
+  const sx = Math.floor((srcW - side) / 2);
+  const sy = Math.floor((srcH - side) / 2);
+
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
-  ctx.drawImage(imgOrVideoEl, 0, 0, size, size);
+  if (rotationDeg) {
+    ctx.save();
+    ctx.translate(size / 2, size / 2);
+    ctx.rotate((rotationDeg * Math.PI) / 180);
+    ctx.drawImage(imgOrVideoEl, sx, sy, side, side, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  } else {
+    ctx.drawImage(imgOrVideoEl, sx, sy, side, side, 0, 0, size, size);
+  }
   const data = ctx.getImageData(0, 0, size, size).data;
 
   const gray = new Float32Array(size * size);
+  const lumArr = new Float32Array(size * size);
+  const rgHist = new Float32Array(8);
+  const byHist = new Float32Array(8);
   let sumR = 0, sumG = 0, sumB = 0, sumL = 0;
 
   for (let i = 0; i < size * size; i++) {
@@ -6656,13 +6675,27 @@ function extractImageSignatureFromElement(imgOrVideoEl) {
     const b = data[i * 4 + 2];
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
     gray[i] = lum;
+    lumArr[i] = lum;
     sumR += r;
     sumG += g;
     sumB += b;
     sumL += lum;
+
+    // Opponent color channels (lighting/exposure tolerant)
+    const rg = r - g; // -255..255
+    const by = 0.5 * (r + g) - b; // -255..255
+    const rgBin = Math.max(0, Math.min(7, Math.floor(((rg + 255) / 510) * 8)));
+    const byBin = Math.max(0, Math.min(7, Math.floor(((by + 255) / 510) * 8)));
+    rgHist[rgBin] += 1;
+    byHist[byBin] += 1;
   }
 
   const count = size * size;
+  for (let i = 0; i < 8; i++) {
+    rgHist[i] /= count;
+    byHist[i] /= count;
+  }
+
   const meanL = sumL / count;
   let stdL = 0;
   for (let i = 0; i < count; i++) {
@@ -6670,8 +6703,27 @@ function extractImageSignatureFromElement(imgOrVideoEl) {
     stdL += diff * diff;
   }
   stdL = Math.sqrt(stdL / count) || 1;
+
+  const lumHist = new Float32Array(8);
   for (let i = 0; i < count; i++) {
     gray[i] = (gray[i] - meanL) / stdL;
+    const lBin = Math.max(0, Math.min(7, Math.floor(((gray[i] + 2.5) / 5.0) * 8)));
+    lumHist[lBin] += 1;
+  }
+  for (let i = 0; i < 8; i++) lumHist[i] /= count;
+
+  // Coarse 8x8 pooled grid for shift-tolerant structural matching
+  const coarse8 = new Float32Array(64);
+  for (let by = 0; by < 8; by++) {
+    for (let bx = 0; bx < 8; bx++) {
+      let acc = 0;
+      for (let dy = 0; dy < 3; dy++) {
+        for (let dx = 0; dx < 3; dx++) {
+          acc += gray[(by * 3 + dy) * size + (bx * 3 + dx)];
+        }
+      }
+      coarse8[by * 8 + bx] = acc / 9;
+    }
   }
 
   let edgeEnergy = 0;
@@ -6687,13 +6739,18 @@ function extractImageSignatureFromElement(imgOrVideoEl) {
   cCanvas.width = cSize;
   cCanvas.height = cSize;
   const cCtx = cCanvas.getContext('2d');
-  const srcW = imgOrVideoEl.videoWidth || imgOrVideoEl.naturalWidth || imgOrVideoEl.width || 100;
-  const srcH = imgOrVideoEl.videoHeight || imgOrVideoEl.naturalHeight || imgOrVideoEl.height || 100;
-  const cropX = Math.floor(srcW * 0.175);
-  const cropY = Math.floor(srcH * 0.175);
-  const cropW = Math.max(1, Math.floor(srcW * 0.65));
-  const cropH = Math.max(1, Math.floor(srcH * 0.65));
-  cCtx.drawImage(imgOrVideoEl, cropX, cropY, cropW, cropH, 0, 0, cSize, cSize);
+  const cSide = Math.max(1, Math.floor(side * 0.65));
+  const cropX = Math.floor((srcW - cSide) / 2);
+  const cropY = Math.floor((srcH - cSide) / 2);
+  if (rotationDeg) {
+    cCtx.save();
+    cCtx.translate(cSize / 2, cSize / 2);
+    cCtx.rotate((rotationDeg * Math.PI) / 180);
+    cCtx.drawImage(imgOrVideoEl, cropX, cropY, cSide, cSide, -cSize / 2, -cSize / 2, cSize, cSize);
+    cCtx.restore();
+  } else {
+    cCtx.drawImage(imgOrVideoEl, cropX, cropY, cSide, cSide, 0, 0, cSize, cSize);
+  }
   const cData = cCtx.getImageData(0, 0, cSize, cSize).data;
 
   const centerGray = new Float32Array(cSize * cSize);
@@ -6741,8 +6798,12 @@ function extractImageSignatureFromElement(imgOrVideoEl) {
 
   return {
     gray,
+    coarse8,
     centerGray,
     colorHist,
+    rgHist,
+    byHist,
+    lumHist,
     edgeHist,
     avgR: sumR / count,
     avgG: sumG / count,
@@ -6762,25 +6823,65 @@ function cosineSimVectors(vecA, vecB) {
   return Math.max(0, Math.min(1, sim));
 }
 
+function shiftTolerantCoarseSim(cA, cB) {
+  if (!cA || !cB) return 0;
+  let best = 0;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      let dot = 0, nA = 0, nB = 0;
+      for (let y = 0; y < 8; y++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= 8) continue;
+        for (let x = 0; x < 8; x++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= 8) continue;
+          const a = cA[y * 8 + x];
+          const b = cB[yy * 8 + xx];
+          dot += a * b;
+          nA += a * a;
+          nB += b * b;
+        }
+      }
+      const s = dot / ((Math.sqrt(nA) * Math.sqrt(nB)) || 1);
+      if (s > best) best = s;
+    }
+  }
+  return Math.max(0, Math.min(1, best));
+}
+
+function histIntersection(hA, hB) {
+  if (!hA || !hB || hA.length !== hB.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < hA.length; i++) sum += Math.min(hA[i], hB[i]);
+  return Math.max(0, Math.min(1, sum));
+}
+
 function computeSignatureSimilarity(sigA, sigB) {
   if (!sigA || !sigB || !sigA.gray || !sigB.gray) return 0;
   const fullStruct = cosineSimVectors(sigA.gray, sigB.gray);
   const centerStruct = (sigA.centerGray && sigB.centerGray)
     ? cosineSimVectors(sigA.centerGray, sigB.centerGray)
     : fullStruct;
+  const coarseSim = (sigA.coarse8 && sigB.coarse8)
+    ? shiftTolerantCoarseSim(sigA.coarse8, sigB.coarse8)
+    : Math.max(fullStruct, centerStruct);
 
-  let histSim = 0;
-  if (sigA.colorHist && sigB.colorHist) {
-    for (let i = 0; i < 27; i++) {
-      histSim += Math.min(sigA.colorHist[i], sigB.colorHist[i]);
-    }
+  let colorSim = 0;
+  if (sigA.rgHist && sigB.rgHist && sigA.byHist && sigB.byHist && sigA.lumHist && sigB.lumHist) {
+    const rgSim = histIntersection(sigA.rgHist, sigB.rgHist);
+    const bySim = histIntersection(sigA.byHist, sigB.byHist);
+    const lumSim = histIntersection(sigA.lumHist, sigB.lumHist);
+    const rgbSim = (sigA.colorHist && sigB.colorHist) ? histIntersection(sigA.colorHist, sigB.colorHist) : 0;
+    colorSim = rgSim * 0.35 + bySim * 0.35 + lumSim * 0.15 + rgbSim * 0.15;
+  } else if (sigA.colorHist && sigB.colorHist) {
+    colorSim = histIntersection(sigA.colorHist, sigB.colorHist);
   } else {
     const colorDist = Math.sqrt(
       Math.pow(sigA.avgR - sigB.avgR, 2) +
       Math.pow(sigA.avgG - sigB.avgG, 2) +
       Math.pow(sigA.avgB - sigB.avgB, 2)
     );
-    histSim = Math.max(0, 1 - colorDist / 441.67);
+    colorSim = Math.max(0, 1 - colorDist / 441.67);
   }
 
   let edgeSim = 0;
@@ -6792,13 +6893,15 @@ function computeSignatureSimilarity(sigA, sigB) {
     edgeSim = Math.max(0, 1 - Math.min(1, Math.abs(sigA.edgeEnergy - sigB.edgeEnergy) / 1.5));
   }
 
-  return centerStruct * 0.36 + fullStruct * 0.22 + histSim * 0.24 + edgeSim * 0.18;
+  return coarseSim * 0.32 + Math.max(centerStruct, fullStruct) * 0.18 + colorSim * 0.30 + edgeSim * 0.20;
 }
 
 function loadImageElementFromSrc(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (src && !src.startsWith('data:') && !src.startsWith('blob:')) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => resolve(img);
     img.onerror = reject;
     img.src = src;
@@ -6832,21 +6935,23 @@ const PART_TYPE_LABELS_KU = {
   gas: 'غاز / فریۆن'
 };
 
-async function computeTopVisualMatches(querySig) {
+async function computeTopVisualMatches(querySigsOrSingle) {
+  const querySigs = Array.isArray(querySigsOrSingle) ? querySigsOrSingle : [querySigsOrSingle];
   const allScored = [];
   for (const prod of state.products) {
     if (!Array.isArray(prod.media) || !prod.media.length) continue;
-    if (activeCat !== 'all' && activeCat !== 'note' && prod.cat !== activeCat) continue;
     let bestProdScore = 0;
     for (const m of prod.media) {
       if (m.type !== 'image' || !m.url) continue;
       try {
-        if (!m._sig || !m._sig.centerGray) {
+        if (!m._sig || !m._sig.coarse8) {
           const pImg = await loadImageElementFromSrc(m.url);
           m._sig = extractImageSignatureFromElement(pImg);
         }
-        const sim = computeSignatureSimilarity(querySig, m._sig);
-        if (sim > bestProdScore) bestProdScore = sim;
+        for (const qSig of querySigs) {
+          const sim = computeSignatureSimilarity(qSig, m._sig);
+          if (sim > bestProdScore) bestProdScore = sim;
+        }
       } catch (e) {}
     }
     if (bestProdScore > 0) {
@@ -6863,30 +6968,28 @@ async function computeTopVisualMatches(querySig) {
   if (!allScored.length) return { matches: [], mode: 'none', partType: '' };
 
   const best = allScored[0];
-  // Minimum floor so completely unrelated images (walls, faces, random scenes) don't match
-  if (best.score < 0.50) {
+  // Minimum floor so completely unrelated images don't match, while camera/gallery photos match reliably
+  if (best.score < 0.38) {
     return { matches: [], mode: 'none', partType: '' };
   }
 
-  // Determine the anchor spare-part family from the top visual match(es)
   let anchorType = best.partType;
   if (!anchorType) {
-    const topCluster = allScored.slice(0, 3).filter(x => x.partType && x.score >= best.score - 0.06);
+    const topCluster = allScored.slice(0, 3).filter(x => x.partType && x.score >= best.score - 0.08);
     if (topCluster.length) anchorType = topCluster[0].partType;
   }
   const anchorCat = best.cat;
 
-  // Strictly filter: only return items belonging to the SAME spare-part family (never mix board with compressor/timer/sensor/fuse)
   const filtered = allScored.filter(item => {
+    if (item.id === best.id) return true;
     if (anchorType) {
-      if (item.partType !== anchorType) return false;
-      return item.score >= 0.44;
+      if (item.partType === anchorType && item.score >= 0.34) return true;
+      return item.score >= 0.64;
     }
-    // If the part has no recognized type keyword, restrict to the same appliance category with stricter visual threshold
-    return item.cat === anchorCat && item.score >= 0.56;
+    return (item.cat === anchorCat && item.score >= 0.40) || item.score >= 0.56;
   });
 
-  const hasExact = filtered.some(m => m.score >= VISUAL_MATCH_THRESHOLD);
+  const hasExact = filtered.some(m => m.score >= 0.72);
   return {
     matches: filtered.map(m => ({ id: m.id, score: m.score, title: m.title })),
     mode: hasExact ? 'exact' : (filtered.length ? 'similar' : 'none'),
@@ -6916,8 +7019,8 @@ async function handleGalleryImageSearch(e) {
 
   try {
     const imgEl = await loadImageElementFromSrc(objUrl);
-    const sig = extractImageSignatureFromElement(imgEl);
-    const res = await computeTopVisualMatches(sig);
+    const sigs = [0, 90, 180, 270].map(deg => extractImageSignatureFromElement(imgEl, deg));
+    const res = await computeTopVisualMatches(sigs);
     const matches = res.matches || [];
     lastGalleryVisualMatches = matches;
 
@@ -6948,6 +7051,8 @@ async function handleGalleryImageSearch(e) {
 
 function applyGalleryVisualSearchToFeed() {
   if (!lastGalleryVisualMatches.length) return;
+  activeCat = 'all';
+  document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.getAttribute('data-cat') === 'all'));
   activeVisualMatches = lastGalleryVisualMatches;
   activeVisualNoMatch = false;
   activeVisualLabel = '🖼️ گەڕانی وێنە: ' + localizeDigits(lastGalleryVisualMatches.length) + ' کاڵا هێنرایە پێشەوە';
@@ -7197,12 +7302,14 @@ async function captureLiveCameraPhotoAndSearch() {
   previewImg.src = snapCanvas.toDataURL('image/jpeg', 0.82);
   previewImg.classList.remove('hidden');
 
-  const sig = extractImageSignatureFromElement(video);
-  const res = await computeTopVisualMatches(sig);
+  const sigs = [0, 90, 180, 270].map(deg => extractImageSignatureFromElement(video, deg));
+  const res = await computeTopVisualMatches(sigs);
   const matches = res.matches || [];
 
   if (matches.length > 0) {
     const typeName = PART_TYPE_LABELS_KU[res.partType] || 'کاڵا';
+    activeCat = 'all';
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.getAttribute('data-cat') === 'all'));
     activeVisualMatches = matches;
     activeVisualNoMatch = false;
     activeVisualLabel = res.mode === 'exact'
@@ -9546,7 +9653,7 @@ const SPARE_PART_TYPE_RULES = [
   { type: 'switch', words: ['سویچ', 'قوفڵ', 'قفل', 'سويتش', 'switch', 'latch'] },
   { type: 'remote', words: ['ڕیمۆت', 'ريموت', 'remote'] },
   { type: 'display', words: ['شاشە', 'دیسپڵەی', 'شاشة', 'display'] },
-  { type: 'gauge', words: ['ئامێری پشکنین', 'پشکنین', 'تێستەر', 'تێستەری', 'فاحص', 'کلامپ', 'ساعەت', 'گیج', 'گێچ', 'مەڵتیمیتەر', 'مقياس', 'gauge', 'multimeter', 'tester', 'clamp', 'vacuum'] },
+  { type: 'gauge', words: ['ئامێری پشکنین', 'جهازی پشکنین', 'جیهازی پشکنین', 'پشکنین', 'پشکنەر', 'فەحس', 'ئامێری فەحس', 'جهاز فەحس', 'تێستەر', 'تێستەری', 'تێست', 'فاحص', 'کلامپ', 'ساعەت', 'گیج', 'گێچ', 'مەڵتیمیتەر', 'ئەڤۆمیتەر', 'مۆڵتیمیتەر', 'ئامێر', 'جهاز', 'جیهاز', 'مقياس', 'gauge', 'multimeter', 'avometer', 'tester', 'clamp', 'vacuum', 'manifold'] },
   { type: 'evaporator', words: ['مبخر', 'فریزر', 'evaporator'] },
   { type: 'condenser', words: ['کندێنسەر', 'مكثف', 'condenser'] },
   { type: 'bearing', words: ['بۆڵبرین', 'رولمان', 'bearing'] },
@@ -9685,11 +9792,17 @@ function getSimilarProductsForItem(targetProd, maxCount = 15) {
   const scored = [];
   for (const p of state.products) {
     if (!p || p.id === targetProd.id) continue;
-    if (targetProd.cat && p.cat && p.cat !== targetProd.cat) continue;
 
+    const sameCat = !!(targetProd.cat && p.cat && p.cat === targetProd.cat);
     const candType = detectSparePartType(p);
-    // Strict guard: never mix different part types (e.g. compressor vs board)
-    if (targetType !== candType) continue;
+
+    // If part type is detected on target, allow same partType (even across categories) OR same 'tools' category
+    if (targetType) {
+      const sameToolCat = sameCat && targetProd.cat === 'tools' && !candType;
+      if (candType !== targetType && !sameToolCat) continue;
+    } else if (!sameCat) {
+      continue;
+    }
 
     const candTitleTokens = new Set(tokenize(p.title || '', true));
     const candAllTokens = new Set(tokenize((p.title || '') + ' ' + (p.model || '') + ' ' + (p.desc || ''), true));
@@ -9712,22 +9825,23 @@ function getSimilarProductsForItem(targetProd, maxCount = 15) {
       }
     }
 
-    // If part type is unknown, require shared title/model tokens so unrelated items never group together
-    if (!targetType && commonTitle === 0 && modelBonus === 0) continue;
-
     const candSig = getCachedProductImageSig(p);
     const hasBothSigs = !!(targetSig && candSig);
     let imgSim = 0;
     if (hasBothSigs) {
       imgSim = computeSignatureSimilarity(targetSig, candSig);
-      if (imgSim < (targetType ? 0.52 : 0.68)) continue;
     }
 
-    // Text similarity score (0..100)
-    let textPct = targetType ? 56 : 30;
+    // If neither item has a recognized partType, require shared title/model tokens, 'tools' category, or clear visual similarity
+    if (!targetType && commonTitle === 0 && modelBonus === 0 && targetProd.cat !== 'tools') {
+      if (!hasBothSigs || imgSim < 0.48) continue;
+    }
+
+    let textPct = targetType ? (candType === targetType ? 64 : 52) : (targetProd.cat === 'tools' ? 54 : 36);
+    if (sameCat) textPct += 6;
     if (targetTitleTokens.size > 0 && candTitleTokens.size > 0) {
       const unionTitle = new Set([...targetTitleTokens, ...candTitleTokens]).size || 1;
-      textPct += Math.round((commonTitle / unionTitle) * 28);
+      textPct += Math.round((commonTitle / unionTitle) * 24);
     }
     textPct += modelBonus;
     if (targetAllTokens.size > 0 && candAllTokens.size > 0) {
@@ -9741,12 +9855,11 @@ function getSimilarProductsForItem(targetProd, maxCount = 15) {
     let finalPct = textPct;
     if (hasBothSigs) {
       const imgPct = Math.round(imgSim * 100);
-      // Prioritize image similarity (70%) combined with part/model match (30%)
-      finalPct = Math.round(imgPct * 0.70 + textPct * 0.30);
+      // Combine image similarity and part-type/text similarity without hiding same-type items
+      finalPct = targetType
+        ? Math.round(imgPct * 0.45 + textPct * 0.55)
+        : Math.round(imgPct * 0.65 + textPct * 0.35);
       finalPct = Math.max(1, Math.min(99, finalPct));
-      if (finalPct < (targetType ? 56 : 65)) continue;
-    } else {
-      if (finalPct < (targetType ? 56 : 62)) continue;
     }
 
     scored.push({ prod: p, pct: finalPct, imgSim });
