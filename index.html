@@ -7,6 +7,35 @@
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline'; connect-src 'self' https: wss:; font-src 'self' https: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://youtube.com;">
+<script>
+(function() {
+  try {
+    if (location.protocol !== 'https:' && location.protocol !== 'http:') return;
+    var u = new URL(window.location.href);
+    var hadFbParam = u.searchParams.has('fbclid') || u.searchParams.has('mibextid');
+    u.searchParams.delete('fbclid');
+    u.searchParams.delete('mibextid');
+    var cleanUrl = u.toString();
+    window.__CLEAN_SITE_URL__ = cleanUrl;
+
+    var ua = navigator.userAgent || '';
+    var isFbIab = /FBAN|FBAV|FB_IAB|FBIOS|FB4A|FBMD|FBSN|FBSS|FBID|FBOP|Messenger|Instagram/i.test(ua);
+    window.__IS_FB_INAPP_BROWSER__ = isFbIab;
+
+    if (isFbIab) {
+      if (/Android/i.test(ua)) {
+        var noProto = cleanUrl.replace(/^https?:\/\//i, '');
+        var scheme = location.protocol.replace(':', '') || 'https';
+        var intentUrl = 'intent://' + noProto + '#Intent;scheme=' + scheme + ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(cleanUrl) + ';end';
+        window.__ANDROID_CHROME_INTENT_URL__ = intentUrl;
+        try { window.location.replace(intentUrl); } catch (e) { window.location.href = intentUrl; }
+      }
+    } else if (hadFbParam && window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', cleanUrl);
+    }
+  } catch (e) {}
+})();
+</script>
 <title>پارچەی یەدەگی سەلاجە | قەڵادزێ</title>
 <meta name="description" content="فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر — قەڵادزێ">
 <meta property="og:type" content="website">
@@ -2599,6 +2628,35 @@
   </div>
 </div>
 
+<div id="fbExternalBrowserModal" class="modal" style="z-index:2800;">
+  <div class="modal-box" style="max-width:430px; text-align:center;">
+    <div class="modal-head">
+      <strong id="fbExtTitle">🌐 کردنەوەی سایت لە گۆگڵ کرۆم</strong>
+      <button type="button" class="close-x" onclick="closeModal('fbExternalBrowserModal')">✕</button>
+    </div>
+    <p id="fbExtDesc" style="font-size:13.5px; line-height:1.7; margin-bottom:14px;">
+      بۆ ئەوەی سایتەکە بە خێرایی و بەبێ بلۆککردنی فەیسبووک بکرێتەوە، پەنجە بدە لە دوگمەی خوارەوە بۆ کردنەوەی لە گۆگڵ (Chrome):
+    </p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button type="button" id="fbExtOpenChromeBtn" class="btn-full" style="background:var(--primary); font-size:14.5px; padding:12px;" onclick="openInExternalGoogleBrowser('chrome')">
+        🌐 کردنەوە لە گۆگڵ کرۆم (Google Chrome)
+      </button>
+      <button type="button" id="fbExtOpenSafariBtn" class="btn-full hidden" style="background:#0f52ba; font-size:14px; padding:11px;" onclick="openInExternalGoogleBrowser('safari')">
+        🧭 کردنەوە لە سەفاری (Safari)
+      </button>
+      <button type="button" id="fbExtCopyBtn" class="btn-full" style="background:#1c1e21; font-size:13.5px;" onclick="copyCleanSiteLinkFromFb()">
+        📋 کۆپیکردنی لینکی سایت
+      </button>
+      <button type="button" id="fbExtDismissBtn" class="sm-btn" style="justify-content:center; padding:9px;" onclick="closeModal('fbExternalBrowserModal')">
+        بەردەوامبوون لێرە ✕
+      </button>
+    </div>
+    <p id="fbExtHint" style="font-size:12px; color:var(--muted); margin-top:12px; line-height:1.6;">
+      💡 ئەگەر خۆکار نەکرایەوە، پەنجە بدە لە سێ خاڵەکەی سەرەوە (⋮ یان ⋯) و «Open in external browser / کردنەوە لە Chrome» هەڵبژێرە.
+    </p>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -4230,6 +4288,7 @@ function mergeRemoteDbPayloadIntoState(remote) {
   updateOrderChannelButtonsUi();
   syncMaintenanceMessagesInputs();
   updateSiteMaintenanceOverlay();
+  showFbExternalBrowserPromptIfNeeded();
   return true;
 }
 
@@ -7556,8 +7615,20 @@ function openShareModal(kind, id) {
   document.getElementById('shareModal').classList.add('open');
 }
 
+function getCleanShareSiteUrl() {
+  try {
+    if (window.__CLEAN_SITE_URL__) return window.__CLEAN_SITE_URL__;
+    const u = new URL(window.location.href);
+    u.searchParams.delete('fbclid');
+    u.searchParams.delete('mibextid');
+    return u.toString();
+  } catch (e) {
+    return window.location.href;
+  }
+}
+
 function shareToChannel(channel) {
-  const siteUrl = window.location.href;
+  const siteUrl = getCleanShareSiteUrl();
   let shareText = translateTextByLang(state.shopName, currentLang) + '\n📍 ' + translateTextByLang(state.address, currentLang) + '\n📞 ' + state.phone + '\n' + siteUrl;
 
   if (activeShareItem && activeShareItem.kind !== 'site') {
@@ -10223,6 +10294,104 @@ function calcEquals() {
   const rounded = Math.round(res * 1000000) / 1000000;
   miniCalcExpr = String(rounded);
   updateMiniCalcDisplay(miniCalcExpr);
+}
+
+function openInExternalGoogleBrowser(preferred) {
+  const cleanUrl = getCleanShareSiteUrl();
+  const ua = navigator.userAgent || '';
+  if (/Android/i.test(ua)) {
+    const noProto = cleanUrl.replace(/^https?:\/\//i, '');
+    const scheme = (location.protocol || 'https:').replace(':', '') || 'https';
+    const intentUrl = 'intent://' + noProto + '#Intent;scheme=' + scheme + ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(cleanUrl) + ';end';
+    window.location.href = intentUrl;
+    return;
+  }
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    const noProto = cleanUrl.replace(/^https?:\/\//i, '');
+    if (preferred === 'safari') {
+      window.location.href = 'x-safari-https://' + noProto;
+    } else {
+      window.location.href = 'googlechromes://' + noProto;
+    }
+    return;
+  }
+  window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+}
+
+function copyCleanSiteLinkFromFb() {
+  const cleanUrl = getCleanShareSiteUrl();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cleanUrl).then(() => {
+      showToast('📋 لینکی سایت کۆپی کرا؛ دەتوانیت لە گۆگڵ کرۆم دایبنێیت');
+    }).catch(() => {
+      showToast('📋 ' + cleanUrl);
+    });
+  } else {
+    showToast('📋 ' + cleanUrl);
+  }
+}
+
+function showFbExternalBrowserPromptIfNeeded() {
+  if (!window.__IS_FB_INAPP_BROWSER__) return;
+  const modal = document.getElementById('fbExternalBrowserModal');
+  if (!modal) return;
+  const ua = navigator.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const safariBtn = document.getElementById('fbExtOpenSafariBtn');
+  if (safariBtn) safariBtn.classList.toggle('hidden', !isIos);
+
+  const texts = {
+    ckb: {
+      title: '🌐 کردنەوەی سایت لە گۆگڵ کرۆم',
+      desc: 'بۆ ئەوەی سایتەکە بە خێرایی و بەبێ بلۆککردنی فەیسبووک بکرێتەوە، پەنجە بدە لە دوگمەی خوارەوە بۆ کردنەوەی لە گۆگڵ (Chrome):',
+      chrome: '🌐 کردنەوە لە گۆگڵ کرۆم (Google Chrome)',
+      safari: '🧭 کردنەوە لە سەفاری (Safari)',
+      copy: '📋 کۆپیکردنی لینکی سایت',
+      dismiss: 'بەردەوامبوون لێرە ✕',
+      hint: '💡 ئەگەر خۆکار نەکرایەوە، پەنجە بدە لە سێ خاڵەکەی سەرەوە (⋮ یان ⋯) و «Open in external browser / کردنەوە لە Chrome» هەڵبژێرە.'
+    },
+    kmr: {
+      title: '🌐 ڤەکرنا مالپەری د گۆگل کرۆم دا',
+      desc: 'دا کو مالپەر ب لێز و بێ بلۆککرنا فەیسبووکێ بهێتە ڤەکرن، پەنجێ بدە دوگمەیا ل خوارێ بۆ ڤەکرنێ د گۆگل کرۆم دا:',
+      chrome: '🌐 ڤەکرن د گۆگل کرۆم دا (Google Chrome)',
+      safari: '🧭 ڤەکرن د سەفاری دا (Safari)',
+      copy: '📋 کۆپیکرنا لینکێ مالپەری',
+      dismiss: 'بەردەوامبوون ل ڤێرێ ✕',
+      hint: '💡 ئەگەر خۆکار نەهاتە ڤەکرن، پەنجێ بدە سێ خالێن سەری (⋮ یان ⋯) و «Open in external browser / Chrome» هەلبژێرە.'
+    },
+    ar: {
+      title: '🌐 فتح الموقع في متصفح جوجل كروم',
+      desc: 'لفتح الموقع بشكل كامل وسريع دون حظر من فيسبوك، اضغط على الزر أدناه للفتح في متصفح جوجل (Chrome):',
+      chrome: '🌐 فتح في جوجل كروم (Google Chrome)',
+      safari: '🧭 فتح في سفاري (Safari)',
+      copy: '📋 نسخ رابط الموقع',
+      dismiss: 'المتابعة هنا ✕',
+      hint: '💡 إذا لم يفتح تلقائياً، اضغط على النقاط الثلاث في الأعلى (⋮ أو ⋯) واختر «الفتح في المتصفح الخارجي / Open in Chrome».'
+    },
+    en: {
+      title: '🌐 Open Site in Google Chrome',
+      desc: 'To open the site smoothly without Facebook in-app browser limits or blocks, tap below to open it in Google Chrome:',
+      chrome: '🌐 Open in Google Chrome',
+      safari: '🧭 Open in Safari',
+      copy: '📋 Copy Site Link',
+      dismiss: 'Continue Here ✕',
+      hint: '💡 If it does not open automatically, tap the top menu (⋮ or ⋯) and choose "Open in external browser / Chrome".'
+    }
+  };
+  const l = texts[currentLang] || texts.ckb;
+  document.getElementById('fbExtTitle').textContent = l.title;
+  document.getElementById('fbExtDesc').textContent = l.desc;
+  document.getElementById('fbExtOpenChromeBtn').textContent = l.chrome;
+  if (safariBtn) safariBtn.textContent = l.safari;
+  document.getElementById('fbExtCopyBtn').textContent = l.copy;
+  document.getElementById('fbExtDismissBtn').textContent = l.dismiss;
+  document.getElementById('fbExtHint').textContent = l.hint;
+
+  setTimeout(() => {
+    if (window.__IS_FB_INAPP_BROWSER__) {
+      modal.classList.add('open');
+    }
+  }, 650);
 }
 
 // Boot
