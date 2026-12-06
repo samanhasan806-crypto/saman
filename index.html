@@ -1230,6 +1230,7 @@
     display: block;
   }
 </style>
+<script id="embedded-db-config" type="application/json">{"url":"https://parchay-yadag-salaja-default-rtdb.firebaseio.com","node":"qaladiza_spare_parts_main","providerType":"auto","apiKey":"","otpEndpoint":""}</script>
 </head>
 <body>
 
@@ -2656,6 +2657,7 @@ function stripDangerousProtoKeys(obj) {
 function safeUrl(rawUrl, fallback = '#') {
   const s = String(rawUrl || '').trim();
   if (!s) return fallback;
+  if (s === DEFAULT_COVER_SVG || s === DEFAULT_AVATAR) return s;
   if (/^https?:\/\//i.test(s)) return s;
   if (/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(s)) return s;
   if (/^data:video\/(mp4|webm|ogg|quicktime);base64,/i.test(s)) return s;
@@ -4150,7 +4152,7 @@ function mergeRemoteDbPayloadIntoState(remote) {
   const localRefTs = isTrustedOwner
     ? Math.max(Number(state._remoteSyncedAt || 0), Number(state.updatedAt || 0))
     : Number(state._remoteSyncedAt || 0);
-  if (remoteTs <= localRefTs) return false;
+  if (localRefTs > 0 && remoteTs <= localRefTs) return false;
 
   const currentLocalAdminLogged = !!state.isAdminLoggedIn;
   const currentLocalCart = state.cart || [];
@@ -5637,7 +5639,7 @@ function applyShopProfile() {
     cVid.classList.add('hidden');
     if (cYt) { cYt.classList.add('hidden'); cYt.src = ''; cYt.removeAttribute('data-yt-id'); }
     cImg.classList.remove('hidden');
-    const safeCoverSrc = safeUrl(state.coverImg, DEFAULT_AVATAR);
+    const safeCoverSrc = safeUrl(state.coverImg, DEFAULT_COVER_SVG);
     cImg.onload = function() {
       const wrapEl = document.getElementById('coverWrapBox');
       if (wrapEl) {
@@ -6441,6 +6443,10 @@ function renderFeed() {
     const cfgCheck = getAllUniversalDbConfig();
     if (!cfgCheck.url) {
       feed.innerHTML = '<div class="box-card" style="text-align:center; color:var(--muted); padding:26px;">⚠️ هێشتا لینکی داتابەیس بەم کۆپیەی سایتەوە نەبەستراوەتەوە.' + (isAdmin ? ' تکایە لە ژووری بەڕێوەبەر ← داتابەیس، کۆپییە بەستراوەکە (HTML) داونلۆد بکە و دایبنێ.' : '') + '</div>';
+      return;
+    }
+    if (window._isInitialDbLoading) {
+      feed.innerHTML = '<div class="box-card" style="text-align:center; color:var(--muted); padding:26px;">⏳ خەریکی هێنانی کاڵا و بڵاوکراوەکانە...</div>';
       return;
     }
     if (window._lastDbPullError) {
@@ -10258,8 +10264,18 @@ function calcEquals() {
     enterAdminMode();
   }
   updateSiteMaintenanceOverlay();
+  const initialCfg = getAllUniversalDbConfig();
+  if (initialCfg.url && !state.products.length && !state.textPosts.length) {
+    window._isInitialDbLoading = true;
+    renderFeed();
+  }
   startUniversalDbAutoSyncLoop();
-  pullStateFromUniversalDb(true);
+  pullStateFromUniversalDb(true).finally(() => {
+    if (window._isInitialDbLoading) {
+      window._isInitialDbLoading = false;
+      renderFeed();
+    }
+  });
 })();
 </script>
 </body>
