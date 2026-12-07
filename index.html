@@ -22,15 +22,7 @@
     var isFbIab = /FBAN|FBAV|FB_IAB|FBIOS|FB4A|FBMD|FBSN|FBSS|FBID|FBOP|Messenger|Instagram/i.test(ua);
     window.__IS_FB_INAPP_BROWSER__ = isFbIab;
 
-    if (isFbIab) {
-      if (/Android/i.test(ua)) {
-        var noProto = cleanUrl.replace(/^https?:\/\//i, '');
-        var scheme = location.protocol.replace(':', '') || 'https';
-        var intentUrl = 'intent://' + noProto + '#Intent;scheme=' + scheme + ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(cleanUrl) + ';end';
-        window.__ANDROID_CHROME_INTENT_URL__ = intentUrl;
-        try { window.location.replace(intentUrl); } catch (e) { window.location.href = intentUrl; }
-      }
-    } else if (hadFbParam && window.history && window.history.replaceState) {
+    if (hadFbParam && window.history && window.history.replaceState) {
       window.history.replaceState(null, '', cleanUrl);
     }
   } catch (e) {}
@@ -1370,7 +1362,7 @@
     display: block;
   }
 </style>
-<script id="embedded-db-config" type="application/json">{"url":"https://parchay-yadag-salaja-default-rtdb.firebaseio.com","node":"qaladiza_spare_parts_main","providerType":"auto","apiKey":"","otpEndpoint":""}</script>
+<script id="embedded-db-config" type="application/json">{"url":"","node":"qaladiza_spare_parts_main","providerType":"auto","apiKey":"","otpEndpoint":""}</script>
 </head>
 <body>
 
@@ -4332,8 +4324,7 @@ function buildPublicShareableDbPayload() {
     postInteractions: state.postInteractions || {},
     stories: state.stories || [],
     productInteractions: state.productInteractions || [],
-    // Security: customer orders & repeatCustomers are never exposed in the public DB node.
-    previousDataVault: state.previousDataVault || [],
+    // Security: customer orders, repeatCustomers & deleted archive vault are never exposed publicly.
     deletedTombstones: state.deletedTombstones || {}
   };
 }
@@ -4439,6 +4430,75 @@ async function sendOrderToFirebaseInbox(orderObj) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(orderObj)
     });
+  } catch (e) {}
+}
+
+async function sendInteractionToFirebaseInbox(eventObj) {
+  if (validateCurrentDeviceAdminAccess()) return;
+  const cfg = getAllUniversalDbConfig();
+  if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
+  try {
+    const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
+    const inboxUrl = base + '/' + cfg.node + '_inbox/interactions.json';
+    await fetch(inboxUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...eventObj, ts: Date.now() })
+    });
+  } catch (e) {}
+}
+
+async function pullInteractionsFromFirebaseInbox() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const cfg = getAllUniversalDbConfig();
+  if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
+  try {
+    const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
+    let inboxUrl = base + '/' + cfg.node + '_inbox/interactions.json';
+    if (cfg.apiKey) inboxUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
+    const resp = await fetch(inboxUrl, { cache: 'no-store' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (!data || typeof data !== 'object') return;
+    let changed = false;
+    if (!state._appliedInboxIds || typeof state._appliedInboxIds !== 'object') state._appliedInboxIds = {};
+    Object.entries(data).forEach(([fbKey, ev]) => {
+      if (!ev || state._appliedInboxIds[fbKey]) return;
+      state._appliedInboxIds[fbKey] = 1;
+      if (ev.kind === 'visit' && ev.visitLog) {
+        state.visitLogs.unshift(stripDangerousProtoKeys(ev.visitLog));
+        if (state.visitLogs.length > 250) state.visitLogs = state.visitLogs.slice(0, 250);
+        state.totalVisits = Number(state.totalVisits || 0) + 1;
+        changed = true;
+      } else if (ev.kind === 'reaction' && ev.postKey) {
+        const inter = getPostInteraction(ev.postKey);
+        if (ev.reactionType === 'like') inter.likes = Math.max(0, (inter.likes || 0) + (ev.delta || 1));
+        if (ev.reactionType === 'heart') inter.hearts = Math.max(0, (inter.hearts || 0) + (ev.delta || 1));
+        changed = true;
+      } else if (ev.kind === 'comment' && ev.postKey && ev.comment) {
+        const inter = getPostInteraction(ev.postKey);
+        if (!inter.comments.some(c => c.id === ev.comment.id)) {
+          inter.comments.push(stripDangerousProtoKeys(ev.comment));
+          changed = true;
+        }
+      } else if (ev.kind === 'reply' && ev.postKey && ev.commentId && ev.reply) {
+        const inter = getPostInteraction(ev.postKey);
+        const cmt = inter.comments.find(c => c.id === ev.commentId);
+        if (cmt) {
+          if (!Array.isArray(cmt.replies)) cmt.replies = [];
+          if (!cmt.replies.some(r => r.id === ev.reply.id)) {
+            cmt.replies.push(stripDangerousProtoKeys(ev.reply));
+            changed = true;
+          }
+        }
+      }
+    });
+    if (changed) {
+      saveState(false, false);
+      renderFeed();
+      renderVisitLogs();
+      renderAdminCommentsList();
+    }
   } catch (e) {}
 }
 
@@ -4625,7 +4685,7 @@ async function pullStateFromUniversalDb(silent = false) {
       if (statusEl) statusEl.textContent = updated ? '✅ تازەترین داتا لە داتابەیس وەرگیرایەوە.' : '✅ داتاکانی سایتەکەت تازەن.';
       showToast(updated ? '⬇️ داتا لە داتابەیس وەرگیرایەوە' : '✅ هەموو داتاکان تازەن');
     }
-    if (validateCurrentDeviceAdminAccess()) pullOrdersFromFirebaseInbox();
+    if (validateCurrentDeviceAdminAccess()) { pullOrdersFromFirebaseInbox(); pullInteractionsFromFirebaseInbox(); }
     return updated;
   } catch (err) {
     window._lastDbPullError = err && err.message ? err.message : 'connection_error';
@@ -4748,7 +4808,7 @@ function stopFirebaseSseStream() {
 
 function startFirebaseSseStream(cfg) {
   stopFirebaseSseStream();
-  if (typeof EventSource === 'undefined' || detectDbProvider(cfg) !== 'firebase') return;
+  if (window.__IS_FB_INAPP_BROWSER__ || typeof EventSource === 'undefined' || detectDbProvider(cfg) !== 'firebase') return;
   const metaUrl = getFirebaseMetaUpdatedAtUrl(cfg);
   if (!metaUrl) return;
   try {
@@ -5378,6 +5438,7 @@ function recordSiteVisit() {
   if (state.visitLogs.length > 250) state.visitLogs = state.visitLogs.slice(0, 250);
   state.totalVisits = Number(state.totalVisits || 0) + 1;
   saveState(true);
+  sendInteractionToFirebaseInbox({ kind: 'visit', visitLog: state.visitLogs[0] });
 }
 
 function computeVisitPeriodCounts() {
@@ -6283,6 +6344,10 @@ function togglePostReaction(key, type) {
   }
   saveVisitorProfile();
   saveState();
+  if (!validateCurrentDeviceAdminAccess()) {
+    const isAdded = (type === 'like' ? visitorProfile.likedPosts : visitorProfile.heartedPosts).includes(key);
+    sendInteractionToFirebaseInbox({ kind: 'reaction', postKey: key, reactionType: type, delta: isAdded ? 1 : -1 });
+  }
   renderFeed();
 }
 
@@ -6298,7 +6363,7 @@ function addPostComment(postId) {
   const key = 'note_' + postId;
   const inter = getPostInteraction(key);
   const isOwner = validateCurrentDeviceAdminAccess();
-  inter.comments.push({
+  const newCmtObj = {
     id: 'c_' + getSimulatedNowMs() + '_' + Math.random().toString(36).slice(2, 6),
     authorId: isOwner ? 'owner' : visitorProfile.id,
     authorName: isOwner ? state.shopName : visitorProfile.name,
@@ -6309,7 +6374,9 @@ function addPostComment(postId) {
     hearts: 0,
     ts: getSimulatedNowMs(),
     replies: []
-  });
+  };
+  inter.comments.push(newCmtObj);
+  if (!isOwner) sendInteractionToFirebaseInbox({ kind: 'comment', postKey: key, comment: newCmtObj });
   inp.value = '';
   saveState();
   renderFeed();
@@ -6375,7 +6442,7 @@ function submitCommentReply(postId, commentId) {
   if (!cmt) return;
   if (!Array.isArray(cmt.replies)) cmt.replies = [];
   const isOwner = validateCurrentDeviceAdminAccess();
-  cmt.replies.push({
+  const newRepObj = {
     id: 'r_' + getSimulatedNowMs() + '_' + Math.random().toString(36).slice(2, 6),
     authorId: isOwner ? 'owner' : visitorProfile.id,
     authorName: isOwner ? state.shopName : visitorProfile.name,
@@ -6385,7 +6452,9 @@ function submitCommentReply(postId, commentId) {
     likes: 0,
     hearts: 0,
     ts: getSimulatedNowMs()
-  });
+  };
+  cmt.replies.push(newRepObj);
+  if (!isOwner) sendInteractionToFirebaseInbox({ kind: 'reply', postKey: 'note_' + postId, commentId, reply: newRepObj });
   activeReplyBoxKey = null;
   saveState();
   renderFeed();
@@ -9654,6 +9723,13 @@ async function attemptAdminLogin() {
   const emailHash = await computeDigestHex(email);
 
   if (!isAdminCredentialConfigured()) {
+    const isLivePublicSite = Number(state.updatedAt || 0) > 0 || (state.products && state.products.length > 0) || (state.textPosts && state.textPosts.length > 0);
+    if (isLivePublicSite) {
+      logSecurityEvent('هەوڵی دروستکردنی ئەکاونتی ئەدمین لە لایەن میوانەوە', 'ئیمێڵ: ' + email);
+      saveState();
+      showToast('❌ تەنها خاوەنی سایت دەتوانێت لە ئامێری سەرەکییەوە بچێتە ژوورەوە');
+      return;
+    }
     if (pass.length < 8) {
       showToast('⚠️ تکایە پاسۆردێک بنووسە کە لانیکەم ٨ پیت یان ژمارە بێت بۆ پاراستنی ئەکاونتەکەت');
       return;
@@ -10568,11 +10644,7 @@ function showFbExternalBrowserPromptIfNeeded() {
   document.getElementById('fbExtDismissBtn').textContent = l.dismiss;
   document.getElementById('fbExtHint').textContent = l.hint;
 
-  setTimeout(() => {
-    if (window.__IS_FB_INAPP_BROWSER__) {
-      modal.classList.add('open');
-    }
-  }, 650);
+  // Disabled auto-popup so visitors land directly on the site without interruption.
 }
 
 // Boot
