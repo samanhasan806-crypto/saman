@@ -4462,8 +4462,11 @@ async function pullInteractionsFromFirebaseInbox() {
     if (!data || typeof data !== 'object') return;
     let changed = false;
     if (!state._appliedInboxIds || typeof state._appliedInboxIds !== 'object') state._appliedInboxIds = {};
+    const processedKeys = [];
     Object.entries(data).forEach(([fbKey, ev]) => {
-      if (!ev || state._appliedInboxIds[fbKey]) return;
+      if (!ev) return;
+      processedKeys.push(fbKey);
+      if (state._appliedInboxIds[fbKey]) return;
       state._appliedInboxIds[fbKey] = 1;
       if (ev.kind === 'visit' && ev.visitLog) {
         state.visitLogs.unshift(stripDangerousProtoKeys(ev.visitLog));
@@ -4474,6 +4477,14 @@ async function pullInteractionsFromFirebaseInbox() {
         const inter = getPostInteraction(ev.postKey);
         if (ev.reactionType === 'like') inter.likes = Math.max(0, (inter.likes || 0) + (ev.delta || 1));
         if (ev.reactionType === 'heart') inter.hearts = Math.max(0, (inter.hearts || 0) + (ev.delta || 1));
+        if ((ev.delta || 1) > 0 && ev.logEntry) {
+          state.productInteractions.unshift(stripDangerousProtoKeys(ev.logEntry));
+          if (state.productInteractions.length > 150) state.productInteractions = state.productInteractions.slice(0, 150);
+        }
+        changed = true;
+      } else if (ev.kind === 'share' && ev.logEntry) {
+        state.productInteractions.unshift(stripDangerousProtoKeys(ev.logEntry));
+        if (state.productInteractions.length > 150) state.productInteractions = state.productInteractions.slice(0, 150);
         changed = true;
       } else if (ev.kind === 'comment' && ev.postKey && ev.comment) {
         const inter = getPostInteraction(ev.postKey);
@@ -4491,14 +4502,46 @@ async function pullInteractionsFromFirebaseInbox() {
             changed = true;
           }
         }
+      } else if (ev.kind === 'story_view' && ev.storyId && ev.visitorId) {
+        const st = (state.stories || []).find(s => s.id === ev.storyId);
+        if (st) {
+          if (!Array.isArray(st.views)) st.views = [];
+          if (!st.views.includes(ev.visitorId)) {
+            st.views.push(String(ev.visitorId));
+            changed = true;
+          }
+        }
+      } else if (ev.kind === 'story_reaction' && ev.storyId) {
+        const st = (state.stories || []).find(s => s.id === ev.storyId);
+        if (st) {
+          if (ev.reactionType === 'like') st.likes = Math.max(0, (st.likes || 0) + (ev.delta || 1));
+          if (ev.reactionType === 'heart') st.hearts = Math.max(0, (st.hearts || 0) + (ev.delta || 1));
+          changed = true;
+        }
       }
     });
     if (changed) {
-      saveState(false, false);
+      saveState(false, true);
       renderFeed();
       renderVisitLogs();
       renderAdminCommentsList();
+      renderAdminStoriesList();
+      renderProductInteractionsLog();
     }
+    // Clean up processed inbox events from Firebase so deleted items never return
+    processedKeys.forEach(k => deleteFromFirebaseInboxPath('interactions/' + k));
+  } catch (e) {}
+}
+
+async function deleteFromFirebaseInboxPath(subPath) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const cfg = getAllUniversalDbConfig();
+  if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
+  try {
+    const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
+    let delUrl = base + '/' + cfg.node + '_inbox/' + subPath + '.json';
+    if (cfg.apiKey) delUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
+    await fetch(delUrl, { method: 'DELETE' });
   } catch (e) {}
 }
 
@@ -4515,9 +4558,17 @@ async function pullOrdersFromFirebaseInbox() {
     const data = await resp.json();
     if (!data || typeof data !== 'object') return;
     let added = 0;
-    Object.values(data).forEach(o => {
-      if (o && o.id && !state.orders.some(ex => ex.id === o.id)) {
-        state.orders.unshift(stripDangerousProtoKeys(o));
+    const tombs = state.deletedTombstones || {};
+    Object.entries(data).forEach(([fbKey, o]) => {
+      if (!o || !o.id) return;
+      if (tombs[o.id]) {
+        deleteFromFirebaseInboxPath('orders/' + fbKey);
+        return;
+      }
+      if (!state.orders.some(ex => ex.id === o.id)) {
+        const cleanOrder = stripDangerousProtoKeys(o);
+        cleanOrder._fbInboxKey = fbKey;
+        state.orders.unshift(cleanOrder);
         added++;
       }
     });
@@ -4791,6 +4842,8 @@ async function clearRemoteAndLocalDbData() {
       const payload = buildPublicShareableDbPayload();
       const req = buildUniversalDbRequest(cfg, 'PUT', payload);
       await fetch(req.endpoint, { method: req.method, headers: req.headers, body: req.body });
+      await deleteFromFirebaseInboxPath('orders');
+      await deleteFromFirebaseInboxPath('interactions');
     } catch (e) {}
   }
   if (statusEl) statusEl.textContent = '🗑️ هەموو داتاکانی سایت و ناو داتابەیس بە تەواوی سڕانەوە.';
@@ -6346,7 +6399,8 @@ function togglePostReaction(key, type) {
   saveState();
   if (!validateCurrentDeviceAdminAccess()) {
     const isAdded = (type === 'like' ? visitorProfile.likedPosts : visitorProfile.heartedPosts).includes(key);
-    sendInteractionToFirebaseInbox({ kind: 'reaction', postKey: key, reactionType: type, delta: isAdded ? 1 : -1 });
+    const logEntry = isAdded ? state.productInteractions[0] : null;
+    sendInteractionToFirebaseInbox({ kind: 'reaction', postKey: key, reactionType: type, delta: isAdded ? 1 : -1, logEntry });
   }
   renderFeed();
 }
@@ -6553,21 +6607,22 @@ function deleteCommentOrReply(postId, commentId, replyId) {
     if (!isOwner && cmt.authorId !== visitorProfile.id) return;
     inter.comments.splice(cmtIdx, 1);
   }
-  saveState();
+  saveState(false, true);
   renderFeed();
   renderAdminCommentsList();
 }
 
 async function deleteAllCommentsGlobal() {
   if (!validateCurrentDeviceAdminAccess()) return;
-  if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو کۆمێنتەکانی هەموو پۆستەکان؟'))) return;
+  if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو کۆمێنتەکان لە لای خۆت و ناو داتابەیس؟'))) return;
   Object.keys(state.postInteractions).forEach(k => {
     if (state.postInteractions[k]) state.postInteractions[k].comments = [];
   });
-  saveState();
+  deleteFromFirebaseInboxPath('interactions');
+  saveState(false, true);
   renderFeed();
   renderAdminCommentsList();
-  showToast('🗑️ هەموو کۆمێنتەکان سڕانەوە');
+  showToast('🗑️ هەموو کۆمێنتەکان لە سایت و داتابەیس سڕانەوە');
 }
 
 function adminReplyFromCommentsTab(postId, commentId) {
@@ -7819,12 +7874,21 @@ function renderProductInteractionsLog() {
   ).join('');
 }
 
-function clearAllProductInteractions() {
+async function clearAllProductInteractions() {
   if (!validateCurrentDeviceAdminAccess()) return;
+  if (!(await openConfirmModal('هەموو تۆمار و ژمارەی لایک و دڵەکانی ناو سایت و داتابەیس بسڕدرێنەوە؟'))) return;
   state.productInteractions = [];
-  saveState();
+  Object.keys(state.postInteractions || {}).forEach(k => {
+    if (state.postInteractions[k]) {
+      state.postInteractions[k].likes = 0;
+      state.postInteractions[k].hearts = 0;
+    }
+  });
+  deleteFromFirebaseInboxPath('interactions');
+  saveState(false, true);
   renderProductInteractionsLog();
-  showToast('🗑️ تۆمارەکان سڕانەوە');
+  renderFeed();
+  showToast('🗑️ هەموو لایک و دڵ و تۆمارەکان لە سایت و داتابەیس سڕانەوە');
 }
 
 function openSiteShareModal() {
@@ -7877,10 +7941,16 @@ function shareToChannel(channel) {
       shareText = titleStr + priceStr + '\n🏪 ' + translateTextByLang(state.shopName, currentLang) + '\n' + siteUrl;
       recordProductInteraction((activeShareItem.kind === 'note' ? 'note_' : 'prod_') + item.id, 'share', channel);
       saveState();
+      if (!validateCurrentDeviceAdminAccess() && state.productInteractions[0]) {
+        sendInteractionToFirebaseInbox({ kind: 'share', logEntry: state.productInteractions[0] });
+      }
     }
   } else {
     recordProductInteraction('site_main', 'share', channel);
     saveState();
+    if (!validateCurrentDeviceAdminAccess() && state.productInteractions[0]) {
+      sendInteractionToFirebaseInbox({ kind: 'share', logEntry: state.productInteractions[0] });
+    }
   }
 
   const encodedText = encodeURIComponent(shareText);
@@ -8421,10 +8491,16 @@ function adminRemoveOrderItem(orderId, itemIdx) {
 }
 
 async function deleteAdminOrder(orderId) {
-  if (!(await openConfirmModal('ئەم داواکارییە بسڕدرێتەوە؟'))) return;
+  if (!(await openConfirmModal('ئەم داواکارییە لە لای خۆت و لە ناو داتابەیس بسڕدرێتەوە؟'))) return;
+  const target = state.orders.find(o => o.id === orderId);
+  recordDeletedTombstone(orderId);
+  if (target && target._fbInboxKey) {
+    deleteFromFirebaseInboxPath('orders/' + target._fbInboxKey);
+  }
   state.orders = state.orders.filter(o => o.id !== orderId);
-  saveState();
+  saveState(false, true);
   renderAdminOrders();
+  showToast('🗑️ داواکارییەکە لە لای خۆت و داتابەیس سڕایەوە');
 }
 
 function renderRepeatCustomers() {
@@ -9419,6 +9495,9 @@ function renderCurrentStorySlide() {
   if (!st.views.includes(visitorProfile.id)) {
     st.views.push(visitorProfile.id);
     saveState();
+    if (!validateCurrentDeviceAdminAccess()) {
+      sendInteractionToFirebaseInbox({ kind: 'story_view', storyId: st.id, visitorId: visitorProfile.id });
+    }
   }
 
   document.getElementById('storyAuthorImg').src = safeUrl(state.avatarImg, DEFAULT_AVATAR);
@@ -9557,6 +9636,10 @@ function reactToStory(type) {
   }
   saveVisitorProfile();
   saveState();
+  if (!validateCurrentDeviceAdminAccess()) {
+    const isAdded = (type === 'like' ? visitorProfile.likedStories : visitorProfile.heartedStories).includes(st.id);
+    sendInteractionToFirebaseInbox({ kind: 'story_reaction', storyId: st.id, reactionType: type, delta: isAdded ? 1 : -1 });
+  }
   document.getElementById('storyLikeCount').textContent = localizeDigits(st.likes || 0);
   document.getElementById('storyHeartCount').textContent = localizeDigits(st.hearts || 0);
   document.getElementById('storyBtnLike').classList.toggle('active-like', visitorProfile.likedStories.includes(st.id));
