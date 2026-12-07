@@ -5477,7 +5477,23 @@ function saveState(skipCloudPush = false, immediateCloudPush = false) {
         localStorage.setItem(STORE_KEY, JSON.stringify(state));
       }
     } catch (e3) {
-      showToast('⚠️ قەبارەی فایلەکان زۆرە؛ تکایە ڤیدیۆی بچووکتر دابنێ');
+      if (validateCurrentDeviceAdminAccess()) {
+        showToast('⚠️ قەبارەی فایلەکان زۆرە؛ تکایە ڤیدیۆی بچووکتر دابنێ');
+      } else {
+        try {
+          const liteState = {
+            ...state,
+            coverImg: '',
+            avatarImg: '',
+            products: [],
+            stories: [],
+            textPosts: [],
+            archivedRestorePool: [],
+            previousDataVault: []
+          };
+          localStorage.setItem(STORE_KEY, JSON.stringify(liteState));
+        } catch (e4) {}
+      }
     }
   }
   if (!skipCloudPush) scheduleAutoPushToUniversalDb(immediateCloudPush);
