@@ -2893,6 +2893,11 @@ function bootstrapSharedDbConfigFromUrlAndEmbedded() {
         EMBEDDED_RUNTIME_DB_CONFIG = cfg;
         if (cfg.url && /^https?:\/\//i.test(cfg.url)) {
           try {
+            const prevUrl = (localStorage.getItem(FIREBASE_URL_KEY) || '').trim();
+            const prevNode = (localStorage.getItem(FIREBASE_NODE_KEY) || '').trim();
+            if ((prevUrl && prevUrl !== cfg.url) || (cfg.node && prevNode && prevNode !== cfg.node)) {
+              window.__DB_ENDPOINT_CHANGED__ = true;
+            }
             localStorage.setItem(FIREBASE_URL_KEY, cfg.url);
             if (cfg.node) localStorage.setItem(FIREBASE_NODE_KEY, cfg.node);
             if (cfg.providerType) localStorage.setItem(DB_PROVIDER_TYPE_KEY, cfg.providerType);
@@ -4337,9 +4342,14 @@ function mergeRemoteDbPayloadIntoState(remote) {
   if (!remote || typeof remote !== 'object') return false;
   const remoteTs = Number(remote.updatedAt || 0);
   const isTrustedOwner = validateCurrentDeviceAdminAccess();
+  const hasLocalFeedContent = !!(
+    (Array.isArray(state.products) && state.products.length > 0) ||
+    (Array.isArray(state.stories) && state.stories.length > 0) ||
+    (Array.isArray(state.textPosts) && state.textPosts.length > 0)
+  );
   const localRefTs = isTrustedOwner
     ? Math.max(Number(state._remoteSyncedAt || 0), Number(state.updatedAt || 0))
-    : Number(state._remoteSyncedAt || 0);
+    : (hasLocalFeedContent ? Number(state._remoteSyncedAt || 0) : 0);
   if (localRefTs > 0 && remoteTs <= localRefTs) return false;
 
   const currentLocalAdminLogged = !!state.isAdminLoggedIn;
@@ -4646,6 +4656,9 @@ function saveDatabaseSettings() {
     if (statusEl) statusEl.textContent = '⚠️ لینکی داتابەیس بەتاڵە؛ تکایە لینکی داتابەیس یان سێرڤەرەکەت بنووسە.';
     return;
   }
+  state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
+  state._remoteSyncedAt = 0;
+  saveState(true);
   setSyncStatusIndicator('🌐 داتابەیس بەستراوەتەوە', false);
   if (statusEl) statusEl.textContent = '✅ لینکەکە بەسترایەوە و پاشەکەوت کرا. ئێستا داتاکان دەنێردرێن...';
   startUniversalDbAutoSyncLoop();
@@ -4728,9 +4741,14 @@ async function pullStateFromUniversalDb(silent = false) {
           const metaResp = await fetch(metaUrl, { method: 'GET', cache: 'no-store' });
           if (metaResp.ok) {
             const remoteTsVal = await metaResp.json();
+            const hasLocalFeedContent = !!(
+              (Array.isArray(state.products) && state.products.length > 0) ||
+              (Array.isArray(state.stories) && state.stories.length > 0) ||
+              (Array.isArray(state.textPosts) && state.textPosts.length > 0)
+            );
             const localRefTs = isOwner
               ? Math.max(Number(state._remoteSyncedAt || 0), Number(state.updatedAt || 0))
-              : Number(state._remoteSyncedAt || 0);
+              : (hasLocalFeedContent ? Number(state._remoteSyncedAt || 0) : 0);
             if (typeof remoteTsVal === 'number' && remoteTsVal <= localRefTs && localRefTs > 0) {
               window._lastDbPullError = '';
               setSyncStatusIndicator('🌐 پەیوەستە بە داتابەیس', false);
@@ -5483,6 +5501,8 @@ function saveState(skipCloudPush = false, immediateCloudPush = false) {
         try {
           const liteState = {
             ...state,
+            _remoteSyncedAt: 0,
+            updatedAt: 0,
             coverImg: '',
             avatarImg: '',
             products: [],
@@ -10898,6 +10918,9 @@ function showFbExternalBrowserPromptIfNeeded() {
       });
     });
   } catch (e) {}
+  if (window.__DB_ENDPOINT_CHANGED__) {
+    state._remoteSyncedAt = 0;
+  }
   ensureStateArrays();
   applyPendingVisitorInteractionsToState(Number(state._remoteSyncedAt || 0));
   enforceDeviceAdminSecurity(true);
