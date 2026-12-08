@@ -1965,7 +1965,24 @@
           <label class="form-label">دەقی ڕاگرتنی کاتی — ئینگلیزی (English)</label>
           <textarea id="maintMsgEnInput" rows="2" class="form-input"></textarea>
         </div>
-        <button type="button" class="sm-btn blue" onclick="saveMaintenanceMessages()">💾 پاشەکەوتکردنی دەقەکانی ڕاگرتنی کاتی</button>
+
+        <div style="margin-top:12px; padding:10px; border-radius:10px; border:1.5px solid #22c55e; background:rgba(34,197,94,0.07);">
+          <strong style="font-size:13px; display:block; margin-bottom:8px; color:#15803d;">📞 زانیاری پەیوەندی لە کاتی ڕاگرتنی سایت (واتسئاپ، ناو و نووسینی تر)</strong>
+          <div class="form-group">
+            <label class="form-label">ناوی خۆم / ناوی بەڕێوەبەر (ئارەزوومەندانە)</label>
+            <input id="maintContactNameInput" class="form-input" placeholder="نموونە: سامان — پارچەی یەدەگی سەلاجە">
+          </div>
+          <div class="form-group">
+            <label class="form-label">ژمارەی واتسئاپ بۆ پەیوەندی لە کاتی ڕاگرتن</label>
+            <input id="maintContactWhatsappInput" type="tel" class="form-input" placeholder="نموونە: 07501234567">
+          </div>
+          <div class="form-group" style="margin-bottom:4px;">
+            <label class="form-label">نووسین یان تێبینی تر (ئارەزوومەندانە)</label>
+            <textarea id="maintContactNoteInput" rows="2" class="form-input" placeholder="هەر نووسینێکی تر کە بتەوێت لە کاتی ڕاگرتنی سایتدا لای بینەران دەربکەوێت..."></textarea>
+          </div>
+        </div>
+
+        <button type="button" class="sm-btn blue" style="margin-top:10px;" onclick="saveMaintenanceMessages()">💾 پاشەکەوتکردنی دەقەکان و زانیاری پەیوەندی</button>
       </div>
 
       <hr style="margin:14px 0; border:none; border-top:1px solid var(--border);">
@@ -3215,6 +3232,11 @@ const defaultState = {
     ar: 'موقعنا متوقف مؤقتاً؛ وسنعود إليكم في أقرب وقت ممكن.',
     en: 'Our site is temporarily paused; we will be back shortly.'
   },
+  maintenanceContact: {
+    name: '',
+    whatsapp: '',
+    note: ''
+  },
   siteCreatedAt: SITE_CREATION_TS,
   clockVisible: true,
   clockOffsetMs: 0,
@@ -3615,15 +3637,22 @@ async function clearAllDailyNews() {
 
 function syncMaintenanceMessagesInputs() {
   const msgs = state.maintenanceMessages || defaultState.maintenanceMessages;
+  const mc = state.maintenanceContact || { name: '', whatsapp: '', note: '' };
   const ckbInp = document.getElementById('maintMsgCkbInput');
   const kmrInp = document.getElementById('maintMsgKmrInput');
   const arInp = document.getElementById('maintMsgArInput');
   const enInp = document.getElementById('maintMsgEnInput');
+  const nameInp = document.getElementById('maintContactNameInput');
+  const waInp = document.getElementById('maintContactWhatsappInput');
+  const noteInp = document.getElementById('maintContactNoteInput');
   const statusLbl = document.getElementById('adminSitePauseStatusLbl');
   if (ckbInp) ckbInp.value = msgs.ckb || '';
   if (kmrInp) kmrInp.value = msgs.kmr || defaultState.maintenanceMessages.kmr || '';
   if (arInp) arInp.value = msgs.ar || '';
   if (enInp) enInp.value = msgs.en || '';
+  if (nameInp) nameInp.value = mc.name || '';
+  if (waInp) waInp.value = mc.whatsapp || '';
+  if (noteInp) noteInp.value = mc.note || '';
   if (statusLbl) {
     statusLbl.textContent = state.sitePaused ? '⏸️ بە شێوەی کاتی ڕاگیراوە' : '▶️ چالاکە';
     statusLbl.style.color = state.sitePaused ? 'var(--danger)' : '#15803d';
@@ -3636,15 +3665,24 @@ function saveMaintenanceMessages() {
   const kmr = (document.getElementById('maintMsgKmrInput')?.value || '').trim();
   const ar = (document.getElementById('maintMsgArInput')?.value || '').trim();
   const en = (document.getElementById('maintMsgEnInput')?.value || '').trim();
+  const cName = (document.getElementById('maintContactNameInput')?.value || '').trim();
+  const cWa = (document.getElementById('maintContactWhatsappInput')?.value || '').trim();
+  const cNote = (document.getElementById('maintContactNoteInput')?.value || '').trim();
   state.maintenanceMessages = {
     ckb: ckb || defaultState.maintenanceMessages.ckb,
     kmr: kmr || defaultState.maintenanceMessages.kmr,
     ar: ar || defaultState.maintenanceMessages.ar,
     en: en || defaultState.maintenanceMessages.en
   };
+  state.maintenanceContact = {
+    name: cName,
+    whatsapp: cWa,
+    note: cNote
+  };
   saveState(false, true);
   syncMaintenanceMessagesInputs();
-  showToast('💾 دەقەکانی ڕاگرتنی کاتی پاشەکەوت کران');
+  updateSiteMaintenanceOverlay();
+  showToast('💾 دەقەکان و زانیاری پەیوەندی ڕاگرتنی کاتی پاشەکەوت کران');
 }
 
 function setSitePausedState(paused) {
@@ -4384,6 +4422,7 @@ function buildPublicShareableDbPayload() {
     themeColors: state.themeColors,
     dailyNewsItems: state.dailyNewsItems || [],
     maintenanceMessages: state.maintenanceMessages,
+    maintenanceContact: state.maintenanceContact || { name: '', whatsapp: '', note: '' },
     siteCreatedAt: state.siteCreatedAt,
     clockVisible: state.clockVisible,
     clockOffsetMs: state.clockOffsetMs || 0,
@@ -4776,7 +4815,7 @@ async function syncBidirectionalOnDbConnect(statusEl) {
           ['shopName', 'address', 'mapLocation', 'phone', 'whatsapp', 'viber', 'fbPage', 'messengerPageLink',
            'instagramLink', 'tiktokLink', 'telegramLink', 'imoLink', 'coverType', 'coverYoutubeId',
            'coverImg', 'coverVideo', 'coverVideoSound', 'avatarImg', 'themeColors', 'channelVisibility',
-           'orderChannels', 'maintenanceMessages'].forEach(k => {
+           'orderChannels', 'maintenanceMessages', 'maintenanceContact'].forEach(k => {
             if (safeRemote[k] !== undefined && safeRemote[k] !== null && safeRemote[k] !== '') {
               state[k] = safeRemote[k];
             }
@@ -5654,7 +5693,11 @@ function validateCurrentDeviceAdminAccess() {
   if (!state.isAdminLoggedIn) return false;
   if (!isAdminCredentialConfigured()) return false;
   const remoteEpoch = Number(state.adminSessionEpoch || 1);
-  const localEpoch = getLocalAdminEpoch();
+  let localEpoch = getLocalAdminEpoch();
+  if (!localEpoch && state.trustedOwnerDeviceId && state.trustedOwnerDeviceId === TRUSTED_DEVICE_ID) {
+    localEpoch = remoteEpoch;
+    setLocalAdminEpoch(localEpoch);
+  }
   if (!localEpoch || localEpoch < remoteEpoch) {
     return false;
   }
@@ -5715,6 +5758,9 @@ function ensureStateArrays() {
   });
   if (!state.maintenanceMessages || typeof state.maintenanceMessages !== 'object') {
     state.maintenanceMessages = { ...defaultState.maintenanceMessages };
+  }
+  if (!state.maintenanceContact || typeof state.maintenanceContact !== 'object') {
+    state.maintenanceContact = { name: '', whatsapp: '', note: '' };
   }
   if (!state.channelVisibility || typeof state.channelVisibility !== 'object') {
     state.channelVisibility = { whatsapp: true, messenger: true, viber: true, phone: true, facebook: true, location: true, shareSite: true, instagram: false, telegram: false, tiktok: false, imo: false };
@@ -6254,12 +6300,27 @@ function updateSiteMaintenanceOverlay() {
       const enText = msgs.en || defaultState.maintenanceMessages.en;
       if (titleEl) titleEl.textContent = '⏸️ سایت بە شێوەی کاتی ڕاگیراوە • الموقع متوقف مؤقتاً';
       if (msgEl) {
+        const mc = state.maintenanceContact || {};
+        const mcName = String(mc.name || '').trim();
+        const mcWaRaw = String(mc.whatsapp || '').trim();
+        const mcWaDigits = normalizeIraqPhoneForSocial(mcWaRaw);
+        const mcNote = String(mc.note || '').trim();
+        let contactHtml = '';
+        if (mcName || mcWaDigits || mcNote) {
+          contactHtml =
+            '<div style="padding:10px 12px; border-radius:12px; background:rgba(34,197,94,0.12); border:1.5px solid #22c55e; margin-top:4px; text-align:center;">' +
+              (mcName ? '<div style="font-size:14px; font-weight:900; margin-bottom:4px;">👤 ' + escapeHtml(mcName) + '</div>' : '') +
+              (mcNote ? '<div style="font-size:13px; font-weight:700; margin-bottom:8px; white-space:pre-line;">' + escapeHtml(mcNote) + '</div>' : '') +
+              (mcWaDigits ? '<a href="' + safeUrl('https://wa.me/' + mcWaDigits, '#') + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#25d366; color:#fff; padding:9px 16px; border-radius:10px; font-weight:900; font-size:13.5px;">💬 پەیوەندی بە واتسئاپ (' + escapeHtml(mcWaRaw) + ')</a>' : '') +
+            '</div>';
+        }
         msgEl.innerHTML =
           '<div style="text-align:right; direction:rtl; display:flex; flex-direction:column; gap:10px; margin-top:6px;">' +
             '<div style="padding:8px 10px; border-radius:10px; background:var(--soft-surface);"><strong>کوردی (سۆرانی):</strong><br>' + escapeHtml(ckbText) + '</div>' +
             '<div style="padding:8px 10px; border-radius:10px; background:var(--soft-surface);"><strong>کوردی (بادینی):</strong><br>' + escapeHtml(kmrText) + '</div>' +
             '<div style="padding:8px 10px; border-radius:10px; background:var(--soft-surface);"><strong>العربية (العراق):</strong><br>' + escapeHtml(arText) + '</div>' +
             '<div style="padding:8px 10px; border-radius:10px; background:var(--soft-surface); text-align:left; direction:ltr;"><strong>English:</strong><br>' + escapeHtml(enText) + '</div>' +
+            contactHtml +
           '</div>';
       }
     }
@@ -10543,9 +10604,11 @@ async function dispatchRealBackendOtp(purpose, channel, target) {
     };
   }
   try {
+    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    if (cfg.serverApiKey) headers['Authorization'] = 'Bearer ' + cfg.serverApiKey;
     const resp = await fetch(cfg.otpEndpoint + '/send', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      headers,
       body: JSON.stringify({ purpose, channel, target, deviceId: TRUSTED_DEVICE_ID })
     });
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -10559,9 +10622,11 @@ async function verifyRealBackendOtp(purpose, channel, target, code) {
   const cfg = getAllUniversalDbConfig();
   if (!cfg.otpEndpoint) return false;
   try {
+    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    if (cfg.serverApiKey) headers['Authorization'] = 'Bearer ' + cfg.serverApiKey;
     const resp = await fetch(cfg.otpEndpoint + '/verify', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      headers,
       body: JSON.stringify({ purpose, channel, target, code, deviceId: TRUSTED_DEVICE_ID })
     });
     if (!resp.ok) return false;
