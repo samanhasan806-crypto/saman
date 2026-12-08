@@ -1362,7 +1362,8 @@
     display: block;
   }
 </style>
-<script id="embedded-db-config" type="application/json">{"url":"","node":"qaladiza_spare_parts_main","providerType":"auto","apiKey":"","otpEndpoint":""}</script>
+<script id="embedded-db-config" type="application/json">{"url":"","node":"qaladiza_spare_parts_main","providerType":"auto","apiKey":"","otpEndpoint":"","serverApiKey":""}</script>
+<script id="embedded-site-snapshot" type="application/json">{}</script>
 </head>
 <body>
 
@@ -1828,86 +1829,110 @@
     </div>
 
     <div id="tabDatabase" class="box-card admin-tab-pane hidden">
-      <div class="box-title"><span>🗄️ بەستنەوەی داتابەیس، سێرڤەر و دووبارە ناردنەوەی داتا لە مۆبایلەوە</span></div>
-      <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
-        لە کۆدەکەدا هیچ داتابەیسێک یان سێرڤەرێکی جێگیر بوونی نییە. لێرە لینکی داتابەیس و سێرڤەری خۆت دابنێ تا هەموو بڵاوکراوەکانت بۆ بینەران دەربکەون و چالاکییەکانی بینەرانیش (لایک، دڵ، کۆمێنت، سەردان، ستۆری، داواکاری) بگەنە دەستت.
+      <div class="box-title"><span>🗄️ بەستنەوەی داتابەیس، سێرڤەر و داونلۆد / بەرزکردنەوەی هەموو سایت</span></div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">
+        لێرە بەشی <strong>داتابەیس</strong> و بەشی <strong>سێرڤەر</strong> بە تەواوی لە یەکتر جیاکراونەتەوە. هەر کاتێک لینکی داتابەیس دەبەستیتەوە، بە شێوەی ئۆتۆماتیکی هەموو داتاکانی ئێستای سایت دەنێرێت بۆ داتابەیس و داتا کۆنەکانی ناو داتابەیس دەگێڕێتەوە ناو سایت.
       </p>
 
-      <div id="dbConnectionStatusAdmin" class="stat-highlight-box" style="font-weight:800;"></div>
+      <!-- بەشی ١: بەستنەوەی لینکی داتابەیس (بە جیا) -->
+      <div class="stat-highlight-box" style="border-color:#2563eb; background:rgba(37,99,235,0.05); margin-bottom:14px;">
+        <strong style="font-size:14.5px; display:block; margin-bottom:6px; color:#1d4ed8;">🗄️ بەشی ١: بەستنەوەی لینکی داتابەیس (Database Link)</strong>
+        <div id="dbConnectionStatusAdmin" style="font-weight:800; margin-bottom:8px;"></div>
 
-      <div class="stat-highlight-box" style="border-color:#22c55e; background:rgba(34,197,94,0.08);">
-        <strong style="font-size:13.5px; display:block; margin-bottom:6px;">📲 پاشەکەوتکردن و دووبارە ناردنەوەی داتا لە مۆبایلەوە بۆ ناو سایت و سێرڤەر</strong>
+        <div class="stat-highlight-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <div>
+            <strong style="font-size:13px;">⚡ هاوکاتکردنی خۆکاری داتابەیس (Auto-Sync)</strong>
+            <div id="autoDbPushStatusText" style="font-size:12px; color:var(--muted); margin-top:2px;">دۆخ: چاوەڕوانی دانانی لینکی داتابەیس...</div>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:800;">
+            <input type="checkbox" id="autoDbPushToggle" checked onchange="toggleAutoDbPushAndPull(this.checked)" style="width:18px; height:18px;">
+            <span>هاوکاتکردنی خۆکار</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">جۆری داتابەیس</label>
+          <select id="dbProviderTypeSelect" class="form-input" onchange="updateDbProviderHint()">
+            <option value="auto">خۆکار (Firebase / Supabase / REST API)</option>
+            <option value="firebase">Firebase Realtime Database</option>
+            <option value="supabase">Supabase REST API</option>
+            <option value="rest">Custom REST API</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">لینکی داتابەیس (Database URL)</label>
+          <input id="dbFirebaseUrlInput" class="form-input" placeholder="https://example-default-rtdb.firebaseio.com">
+          <div id="dbProviderHintText" style="font-size:11.5px; color:var(--muted); margin-top:4px;"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="form-group">
+            <label class="form-label">ناوی Path / Node / Key (ئارەزوومەندانە)</label>
+            <input id="dbNodePathInput" class="form-input" placeholder="qaladiza_spare_parts_main">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Database API Key / Token (ئەگەر پێویست بێت)</label>
+            <input id="dbApiKeyInput" type="password" class="form-input" placeholder="ئارەزوومەندانە">
+          </div>
+        </div>
+        <div class="sound-choice-box">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" id="dbAutoSyncCheckbox" checked onchange="toggleAutoDbPushAndPull(this.checked)" style="width:18px; height:18px;">
+            <span>🔄 ناردن و گێڕانەوەی خۆکار لەگەڵ داتابەیس بۆ هەموو مۆبایلەکان</span>
+          </label>
+        </div>
+        <div class="loc-helper-row" style="margin-top:8px;">
+          <button type="button" class="sm-btn blue" onclick="saveDatabaseSettings()">💾 بەستنەوەی لینکی داتابەیس (ناردن و گێڕانەوەی خۆکار)</button>
+          <button type="button" class="sm-btn green" onclick="pushStateToUniversalDb()">⬆️ ناردنی هەموو داتاکان بۆ داتابەیس</button>
+          <button type="button" class="sm-btn amber" onclick="pullStateFromUniversalDb()">⬇️ گێڕانەوەی داتا کۆنەکان لە داتابەیس</button>
+          <button type="button" class="sm-btn" onclick="testUniversalDbConnection()">🔌 پشکنینی داتابەیس</button>
+          <button type="button" class="sm-btn red" onclick="clearRemoteAndLocalDbData()">🗑️ سڕینەوەی داتاکانی داتابەیس و سایت</button>
+        </div>
+        <div id="dbActionStatus" style="margin-top:10px; font-size:13px; font-weight:800; color:var(--primary);"></div>
+      </div>
+
+      <!-- بەشی ٢: بەستنەوەی لینکی سێرڤەر (بە جیا) -->
+      <div class="stat-highlight-box" style="border-color:#7c3aed; background:rgba(124,58,237,0.06); margin-bottom:14px;">
+        <strong style="font-size:14.5px; display:block; margin-bottom:6px; color:#6d28d9;">🖥️ بەشی ٢: بەستنەوەی لینکی سێرڤەر (Server Link - بە جیا)</strong>
         <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
-          دەتوانیت هەموو داتای سایتەکە وەک فایل لە مۆبایلەکەت هەڵبگریت، و هەر کاتێک ویستت لە مۆبایلەوە دووبارە بینێریتەوە بۆ ناو سایت و سێرڤەرەکەت تا یەکسەر لای بینەران بڵاوببێتەوە:
+          لێرە لینکی سێرڤەری خۆت (Cloudflare Worker / Backend API / OTP Server) بە جیا لە داتابەیس دابنێ و پشکنینی بۆ بکە:
+        </div>
+        <div id="serverConnectionStatusAdmin" style="font-weight:800; font-size:12.5px; margin-bottom:8px;"></div>
+        <div class="form-group">
+          <label class="form-label">لینکی سێرڤەر (Server URL / Backend Endpoint)</label>
+          <input id="otpBackendUrlInput" class="form-input" placeholder="https://your-server.workers.dev">
+        </div>
+        <div class="form-group">
+          <label class="form-label">کلیلی نهێنی سێرڤەر / Server Token (ئارەزوومەندانە)</label>
+          <input id="serverApiKeyInput" type="password" class="form-input" placeholder="ئەگەر سێرڤەرەکەت کلیلی پێویستە">
+        </div>
+        <div class="loc-helper-row" style="margin-top:6px;">
+          <button type="button" class="sm-btn blue" onclick="saveServerSettings()">💾 بەستنەوە و پاشەکەوتکردنی لینکی سێرڤەر</button>
+          <button type="button" class="sm-btn" onclick="testServerConnection()">🔌 پشکنینی پەیوەندی سێرڤەر</button>
+          <button type="button" class="sm-btn red" onclick="clearServerSettings()">🧹 لابردنی لینکی سێرڤەر</button>
+        </div>
+        <div id="serverActionStatus" style="margin-top:8px; font-size:12.5px; font-weight:800; color:#6d28d9;"></div>
+      </div>
+
+      <!-- بەشی ٣: داونلۆدکردنی هەموو کۆدی سایت بە داتا و داتابەیسەوە و بەرزکردنەوە بۆ سایتی تازە -->
+      <div class="stat-highlight-box" style="border-color:#22c55e; background:rgba(34,197,94,0.08);">
+        <strong style="font-size:14.5px; display:block; margin-bottom:6px; color:#15803d;">📦 بەشی ٣: داونلۆدکردنی هەموو کۆدی سایت بە داتا و داتابەیسەوە و بەرزکردنەوە بۆ سایتی تازە</strong>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+          دەتوانیت تەواوی کۆدی سایتەکەت (index.html) لەگەڵ هەموو کاڵا، پۆست، ستۆری، هەواڵ، وێنە، ڕێکخستن و لینکی داتابەیس و سێرڤەر پێکەوە داونلۆد بکەیت بۆ ناو مۆبایلەکەت، و هەر لێرەشەوە فایلەکە بەرز بکەیتەوە بۆ ناو سایتی تازە تا هەموو شتێک ڕاستەوخۆ بگەڕێتەوە:
         </div>
         <div class="loc-helper-row">
+          <button type="button" class="sm-btn amber" onclick="downloadSiteCodeAndDataHtmlToMobile()">📄 داونلۆدکردنی هەموو کۆدی سایت + داتا + داتابەیس (HTML)</button>
           <label class="sm-btn green" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:8px 12px;">
-            ♻️ دووبارە ناردنەوەی داتا لە مۆبایلەوە بۆ ناو سایت و سێرڤەر (JSON)
+            📤 بەرزکردنەوەی فایلی سایت بۆ سایتی تازە (HTML / JSON)
+            <input id="dbTabUploadNewCodeHtmlInput" type="file" accept=".html,.htm,.json,text/html,application/json" class="hidden" onchange="uploadFullSiteOrBackupFromMobile(event)">
+          </label>
+          <button type="button" class="sm-btn blue" onclick="downloadSiteDataJsonToMobile()">📥 داونلۆدکردنی فایلی داتا بە تەنها (JSON)</button>
+          <label class="sm-btn" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:8px 12px;">
+            ♻️ گەڕاندنەوەی داتا لە مۆبایلەوە بۆ داتابەیس (JSON)
             <input id="dbTabRestoreJsonInput" type="file" accept=".json,application/json" class="hidden" onchange="restoreBackupJsonFromMobile(event)">
           </label>
-          <button type="button" class="sm-btn blue" onclick="downloadSiteDataJsonToMobile()">📥 داونلۆدکردنی فایلی داتا بۆ مۆبایل (JSON)</button>
-          <button type="button" class="sm-btn amber" onclick="downloadSiteCodeAndDataHtmlToMobile()">📄 داونلۆدکردنی کۆدی سایت بە داتابەیسەوە (HTML)</button>
-          <label class="sm-btn" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-            📤 ناردنی کۆدی تازەی سایت لە مۆبایلەوە (HTML)
-            <input id="dbTabUploadNewCodeHtmlInput" type="file" accept=".html,.htm,text/html" class="hidden" onchange="uploadUpdatedSiteCodeFromMobile(event)">
-          </label>
         </div>
+        <div id="siteExportImportStatus" style="margin-top:8px; font-size:12.5px; font-weight:800; color:#15803d;"></div>
       </div>
-
-      <div class="form-group">
-        <label class="form-label">لینکی سێرڤەری ڕاستەقینەی OTP (Backend Endpoint - ئارەزوومەندانە)</label>
-        <input id="otpBackendUrlInput" class="form-input" placeholder="لینکی سێرڤەری OTP لێرە بنووسە">
-      </div>
-
-      <div class="stat-highlight-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-        <div>
-          <strong style="font-size:13.5px;">⚡ ناردن و وەرگرتنەوەی خۆکاری داتابەیس و سێرڤەر (Auto-Sync)</strong>
-          <div id="autoDbPushStatusText" style="font-size:12px; color:var(--muted); margin-top:2px;">دۆخ: چاوەڕوانی دانانی لینکی داتابەیس...</div>
-        </div>
-        <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:800;">
-          <input type="checkbox" id="autoDbPushToggle" checked onchange="toggleAutoDbPushAndPull(this.checked)" style="width:18px; height:18px;">
-          <span>هاوکاتکردنی خۆکار</span>
-        </label>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">جۆری داتابەیس / سێرڤەر</label>
-        <select id="dbProviderTypeSelect" class="form-input" onchange="updateDbProviderHint()">
-          <option value="auto">خۆکار (Firebase / Supabase / REST API / Cloudflare Worker)</option>
-          <option value="firebase">Firebase Realtime Database</option>
-          <option value="supabase">Supabase REST API</option>
-          <option value="rest">Custom REST API / Cloudflare Worker / Apps Script</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">لینکی داتابەیس یان سێرڤەر (Database / Server URL)</label>
-        <input id="dbFirebaseUrlInput" class="form-input" placeholder="لینکی داتابەیس یان سێرڤەرەکەت لێرە بنووسە">
-        <div id="dbProviderHintText" style="font-size:11.5px; color:var(--muted); margin-top:4px;"></div>
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <div class="form-group">
-          <label class="form-label">ناوی Path / Node / Key (ئارەزوومەندانە)</label>
-          <input id="dbNodePathInput" class="form-input" placeholder="qaladiza_spare_parts_main">
-        </div>
-        <div class="form-group">
-          <label class="form-label">API Key / Token (ئەگەر پێویست بێت)</label>
-          <input id="dbApiKeyInput" type="password" class="form-input" placeholder="ئارەزوومەندانە">
-        </div>
-      </div>
-      <div class="sound-choice-box">
-        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-          <input type="checkbox" id="dbAutoSyncCheckbox" checked onchange="toggleAutoDbPushAndPull(this.checked)" style="width:18px; height:18px;">
-          <span>🔄 هاوکاتکردنی خۆکار لەگەڵ داتابەیس و گەیاندنی بە بینەران</span>
-        </label>
-      </div>
-      <div class="loc-helper-row" style="margin-top:8px;">
-        <button type="button" class="sm-btn blue" onclick="saveDatabaseSettings()">💾 بەستنەوە و پاشەکەوتکردنی لینک</button>
-        <button type="button" class="sm-btn green" onclick="pushStateToUniversalDb()">⬆️ ناردنی هەموو داتاکان بۆ داتابەیس و سێرڤەر</button>
-        <button type="button" class="sm-btn amber" onclick="pullStateFromUniversalDb()">⬇️ وەرگرتنەوەی داتا لە داتابەیس</button>
-        <button type="button" class="sm-btn" onclick="testUniversalDbConnection()">🔌 پشکنینی پەیوەندی</button>
-        <button type="button" class="sm-btn red" onclick="clearRemoteAndLocalDbData()">🗑️ سڕینەوەی هەموو داتاکانی سایت و داتابەیس</button>
-      </div>
-      <div id="dbActionStatus" style="margin-top:10px; font-size:13px; font-weight:800; color:var(--primary);"></div>
     </div>
 
     <div id="tabSettings" class="box-card admin-tab-pane hidden">
@@ -2808,6 +2833,7 @@ const VISITOR_CART_KEY = 'qaladiza_visitor_cart_v1';
 const VISITOR_SAVED_KEY = 'qaladiza_visitor_saved_v1';
 const VISITOR_PENDING_INTERACTIONS_KEY = 'qaladiza_visitor_pending_interactions_v1';
 const DEVICE_ID_KEY = 'qaladiza_trusted_device_id_v1';
+const LOCAL_ADMIN_EPOCH_KEY = 'qaladiza_local_admin_epoch_v1';
 const LOCAL_DARK_MODE_KEY = 'qaladiza_local_dark_mode_v1';
 const FIREBASE_URL_KEY = 'qaladiza_firebase_db_url_v1';
 const FIREBASE_NODE_KEY = 'qaladiza_firebase_db_node_v1';
@@ -2815,6 +2841,7 @@ const FIREBASE_AUTOSYNC_KEY = 'qaladiza_firebase_autosync_v1';
 const DB_PROVIDER_TYPE_KEY = 'qaladiza_db_provider_type_v1';
 const DB_API_KEY_STORAGE = 'qaladiza_db_api_key_v1';
 const OTP_BACKEND_URL_KEY = 'qaladiza_otp_backend_url_v1';
+const SERVER_API_KEY_STORAGE = 'qaladiza_server_api_key_v1';
 
 const MAX_PRODUCT_MEDIA = 6;
 const MAX_STORY_ITEMS = 30;
@@ -2833,6 +2860,30 @@ let loginLockUntil = (() => {
 
 function safeId(raw) {
   return String(raw || '').replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
+function safeHexColor(rawColor, fallback = '#1877f2') {
+  const s = String(rawColor || '').trim();
+  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(s) ? s : fallback;
+}
+
+function isValidCredentialHash(h) {
+  const s = String(h || '').trim();
+  return /^[a-f0-9]{64}$/i.test(s) || /^v2\$[a-f0-9]{8,64}\$[a-f0-9]{64}$/i.test(s);
+}
+
+function getLocalAdminEpoch() {
+  try {
+    return Number(localStorage.getItem(LOCAL_ADMIN_EPOCH_KEY) || 0) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function setLocalAdminEpoch(epoch) {
+  try {
+    localStorage.setItem(LOCAL_ADMIN_EPOCH_KEY, String(Number(epoch || 1)));
+  } catch (e) {}
 }
 
 function stripDangerousProtoKeys(obj) {
@@ -2908,8 +2959,11 @@ function bootstrapSharedDbConfigFromUrlAndEmbedded() {
             localStorage.setItem(FIREBASE_AUTOSYNC_KEY, 'true');
           } catch (storageErr) {}
         }
-        if (cfg.otpEndpoint) {
+        if (cfg.otpEndpoint && /^https:\/\//i.test(cfg.otpEndpoint)) {
           try { localStorage.setItem(OTP_BACKEND_URL_KEY, cfg.otpEndpoint); } catch (storageErr) {}
+        }
+        if (cfg.serverApiKey) {
+          try { localStorage.setItem(SERVER_API_KEY_STORAGE, cfg.serverApiKey); } catch (storageErr) {}
         }
       }
     }
@@ -3221,11 +3275,26 @@ const defaultState = {
 function sanitizeIncomingUntrustedState(raw) {
   if (!raw || typeof raw !== 'object') return {};
   const copy = stripDangerousProtoKeys(raw);
-  delete copy.adminEmailHash;
-  delete copy.adminPassHash;
-  delete copy.adminEmailHint;
+  delete copy.isAdminLoggedIn;
   delete copy.trustedOwnerDeviceId;
+  delete copy.adminEmailHint;
   delete copy.darkMode;
+  delete copy.orders;
+  delete copy.repeatCustomers;
+  delete copy.visitLogs;
+  delete copy.securityAlerts;
+  delete copy.archivedRestorePool;
+  delete copy.failedLoginAttempts;
+  delete copy.forgotPasswordAttempts;
+  if (copy.adminEmailHash && !isValidCredentialHash(copy.adminEmailHash)) delete copy.adminEmailHash;
+  if (copy.adminPassHash && !isValidCredentialHash(copy.adminPassHash)) delete copy.adminPassHash;
+  if (copy.themeColors && typeof copy.themeColors === 'object') {
+    copy.themeColors = {
+      primary: safeHexColor(copy.themeColors.primary, '#1877f2'),
+      bg: safeHexColor(copy.themeColors.bg, '#f0f2f5'),
+      card: safeHexColor(copy.themeColors.card, '#ffffff')
+    };
+  }
   return copy;
 }
 
@@ -4168,6 +4237,7 @@ function getAllUniversalDbConfig() {
   let providerType = emb.providerType || DEFAULT_DB_LINK_CONFIG.providerType;
   let apiKey = emb.apiKey || DEFAULT_DB_LINK_CONFIG.apiKey;
   let otpEndpoint = emb.otpEndpoint || DEFAULT_DB_LINK_CONFIG.otpEndpoint;
+  let serverApiKey = emb.serverApiKey || '';
   let autoSync = DEFAULT_DB_LINK_CONFIG.autoSync;
 
   try {
@@ -4176,12 +4246,14 @@ function getAllUniversalDbConfig() {
     const savedType = (localStorage.getItem(DB_PROVIDER_TYPE_KEY) || '').trim();
     const savedKey = (localStorage.getItem(DB_API_KEY_STORAGE) || '').trim();
     const savedOtp = (localStorage.getItem(OTP_BACKEND_URL_KEY) || '').trim();
+    const savedServerKey = (localStorage.getItem(SERVER_API_KEY_STORAGE) || '').trim();
     const savedAuto = localStorage.getItem(FIREBASE_AUTOSYNC_KEY);
     if (savedUrl) url = savedUrl;
     if (savedNode) node = savedNode;
     if (savedType) providerType = savedType;
     if (savedKey) apiKey = savedKey;
     if (savedOtp) otpEndpoint = savedOtp;
+    if (savedServerKey) serverApiKey = savedServerKey;
     if (savedAuto !== null) autoSync = savedAuto === 'true';
   } catch (e) {}
 
@@ -4190,7 +4262,8 @@ function getAllUniversalDbConfig() {
     node: node.replace(/[^a-zA-Z0-9_-]/g, '') || 'qaladiza_spare_parts_main',
     providerType: providerType || 'auto',
     apiKey,
-    otpEndpoint,
+    otpEndpoint: otpEndpoint.replace(/\/+$/, ''),
+    serverApiKey,
     autoSync
   };
 }
@@ -4303,6 +4376,8 @@ function buildPublicShareableDbPayload() {
   return {
     updatedAt: state.updatedAt || Date.now(),
     adminSessionEpoch: state.adminSessionEpoch || 1,
+    adminEmailHash: state.adminEmailHash || '',
+    adminPassHash: state.adminPassHash || '',
     securityLocationPreset: state.securityLocationPreset,
     sitePaused: !!state.sitePaused,
     siteBurned: !!state.siteBurned,
@@ -4366,8 +4441,14 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   const currentLocalLastOrder = state.lastSentOrder || null;
   const currentLocalRestoreBox = Array.isArray(state.archivedRestorePool) ? state.archivedRestorePool : [];
 
-  const safeRemote = isTrustedOwner ? stripDangerousProtoKeys(remote) : sanitizeIncomingUntrustedState(remote);
-  delete safeRemote.archivedRestorePool;
+  const safeRemote = sanitizeIncomingUntrustedState(remote);
+  if (isTrustedOwner) {
+    if (Array.isArray(remote.orders)) safeRemote.orders = stripDangerousProtoKeys(remote.orders);
+    if (Array.isArray(remote.repeatCustomers)) safeRemote.repeatCustomers = stripDangerousProtoKeys(remote.repeatCustomers);
+  }
+  // Never overwrite local configured admin credentials with empty values from remote
+  if (!safeRemote.adminEmailHash && state.adminEmailHash) safeRemote.adminEmailHash = state.adminEmailHash;
+  if (!safeRemote.adminPassHash && state.adminPassHash) safeRemote.adminPassHash = state.adminPassHash;
 
   // Firebase RTDB strips empty arrays/objects; ensure missing keys overwrite stale local cache
   [
@@ -4624,19 +4705,132 @@ async function pullOrdersFromFirebaseInbox() {
   }
 }
 
-function saveDatabaseSettings() {
+function mergeItemArraysById(localArr, remoteArr, tombstones) {
+  const map = new Map();
+  const tombs = (tombstones && typeof tombstones === 'object') ? tombstones : {};
+  const addItems = (arr) => {
+    (Array.isArray(arr) ? arr : []).forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const id = item.id ? String(item.id) : '';
+      if (!id) return;
+      const delTs = Number(tombs[id] || 0);
+      const itemTs = Number(item.updatedAt || item.createdAt || 0);
+      if (delTs && itemTs <= delTs) return;
+      const existing = map.get(id);
+      if (!existing) {
+        map.set(id, item);
+      } else {
+        const exTs = Number(existing.updatedAt || existing.createdAt || 0);
+        if (itemTs >= exTs) map.set(id, item);
+      }
+    });
+  };
+  addItems(remoteArr);
+  addItems(localArr);
+  return Array.from(map.values());
+}
+
+async function syncBidirectionalOnDbConnect(statusEl) {
+  const cfg = getAllUniversalDbConfig();
+  if (!cfg.url) return false;
+  if (statusEl) statusEl.textContent = '⏳ خەریکی گێڕانەوەی داتا کۆنەکانی داتابەیس و ناردنی داتاکانی سایتە...';
+  setSyncStatusIndicator('🔄 هاوکاتکردنی هەردوو لا...', false);
+
+  let pulledRemoteCount = 0;
+  try {
+    const req = buildUniversalDbRequest(cfg, 'GET', null);
+    const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
+    if (resp.ok) {
+      const rawJson = await resp.json();
+      let remote = rawJson;
+      if (Array.isArray(rawJson) && rawJson[0] && rawJson[0].payload) remote = rawJson[0].payload;
+      else if (rawJson && rawJson.data && typeof rawJson.data === 'object') remote = rawJson.data;
+
+      if (remote && typeof remote === 'object') {
+        const safeRemote = sanitizeIncomingUntrustedState(remote);
+        const mergedTombs = { ...(state.deletedTombstones || {}) };
+        if (safeRemote.deletedTombstones && typeof safeRemote.deletedTombstones === 'object') {
+          Object.keys(safeRemote.deletedTombstones).forEach(k => {
+            mergedTombs[k] = Math.max(Number(mergedTombs[k] || 0), Number(safeRemote.deletedTombstones[k] || 0));
+          });
+        }
+        state.deletedTombstones = mergedTombs;
+
+        const mergedProducts = mergeItemArraysById(state.products, safeRemote.products, mergedTombs);
+        const mergedTextPosts = mergeItemArraysById(state.textPosts, safeRemote.textPosts, mergedTombs);
+        const mergedStories = mergeItemArraysById(state.stories, safeRemote.stories, mergedTombs);
+        const mergedNews = mergeItemArraysById(state.dailyNewsItems, safeRemote.dailyNewsItems, mergedTombs);
+
+        pulledRemoteCount = (Array.isArray(safeRemote.products) ? safeRemote.products.length : 0)
+          + (Array.isArray(safeRemote.textPosts) ? safeRemote.textPosts.length : 0)
+          + (Array.isArray(safeRemote.stories) ? safeRemote.stories.length : 0)
+          + (Array.isArray(safeRemote.dailyNewsItems) ? safeRemote.dailyNewsItems.length : 0);
+
+        const mergedPostInter = { ...(safeRemote.postInteractions || {}), ...(state.postInteractions || {}) };
+        const mergedSavedLists = mergeItemArraysById(state.twoMonthSavedLists, safeRemote.twoMonthSavedLists, mergedTombs);
+        const mergedProdInter = mergeItemArraysById(state.productInteractions, safeRemote.productInteractions, mergedTombs);
+
+        const localHasContent = (state.products && state.products.length > 0) || (state.textPosts && state.textPosts.length > 0);
+        // If local site has no shop info yet, adopt from remote
+        if (!localHasContent) {
+          ['shopName', 'address', 'mapLocation', 'phone', 'whatsapp', 'viber', 'fbPage', 'messengerPageLink',
+           'instagramLink', 'tiktokLink', 'telegramLink', 'imoLink', 'coverType', 'coverYoutubeId',
+           'coverImg', 'coverVideo', 'coverVideoSound', 'avatarImg', 'themeColors', 'channelVisibility',
+           'orderChannels', 'maintenanceMessages'].forEach(k => {
+            if (safeRemote[k] !== undefined && safeRemote[k] !== null && safeRemote[k] !== '') {
+              state[k] = safeRemote[k];
+            }
+          });
+        }
+        if (!state.adminEmailHash && safeRemote.adminEmailHash) state.adminEmailHash = safeRemote.adminEmailHash;
+        if (!state.adminPassHash && safeRemote.adminPassHash) state.adminPassHash = safeRemote.adminPassHash;
+        state.totalVisits = Math.max(Number(state.totalVisits || 0), Number(safeRemote.totalVisits || 0));
+        state.products = mergedProducts;
+        state.textPosts = mergedTextPosts;
+        state.stories = mergedStories;
+        state.dailyNewsItems = mergedNews;
+        state.postInteractions = mergedPostInter;
+        state.twoMonthSavedLists = mergedSavedLists;
+        state.productInteractions = mergedProdInter;
+        ensureStateArrays();
+      }
+    }
+  } catch (e) {}
+
+  state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
+  saveState(true);
+  applyThemeColors();
+  applyShopProfile();
+  renderDailyNewsTicker();
+  renderAdminDailyNewsList();
+  renderFeed();
+  updateBadges();
+  renderAdminStoriesList();
+  renderAdminProductsManageList();
+
+  const pushedOk = await pushStateToUniversalDb(true);
+  if (pushedOk) {
+    if (statusEl) {
+      statusEl.textContent = '✅ داتابەیس بەسترایەوە! هەموو داتا کۆنەکانی داتابەیس گەڕێندرانەوە (' + localizeDigits(pulledRemoteCount) + ' بڕگە) و هەموو داتاکانی سایتیش بە سەرکەوتوویی نێردران بۆ داتابەیس.';
+    }
+    showToast('🔄 داتای داتابەیس گەڕایەوە و هەموو داتای سایتیش نێردرا');
+    return true;
+  } else {
+    if (statusEl) {
+      statusEl.textContent = '⚠️ داتا کۆنەکان گەڕێندرانەوە، بەڵام ناردن بۆ داتابەیس سەرکەوتوو نەبوو. تکایە لینک و دەسەڵاتی داتابەیس بپشکنە.';
+    }
+    return false;
+  }
+}
+
+async function saveDatabaseSettings() {
   if (!validateCurrentDeviceAdminAccess()) return;
   const urlVal = (document.getElementById('dbFirebaseUrlInput')?.value || '').trim().replace(/\/+$/, '');
   const nodeVal = (document.getElementById('dbNodePathInput')?.value || '').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'qaladiza_spare_parts_main';
   const typeVal = document.getElementById('dbProviderTypeSelect')?.value || 'auto';
   const keyVal = (document.getElementById('dbApiKeyInput')?.value || '').trim();
-  const otpUrlVal = (document.getElementById('otpBackendUrlInput')?.value || '').trim().replace(/\/+$/, '');
   if (urlVal && !/^https:\/\//i.test(urlVal)) {
     showToast('⚠️ لینکی داتابەیس دەبێت بە https:// دەست پێبکات بۆ ئاسایش');
-    return;
-  }
-  if (otpUrlVal && !/^https:\/\//i.test(otpUrlVal)) {
-    showToast('⚠️ لینکی سێرڤەری OTP دەبێت بە https:// دەست پێبکات');
     return;
   }
   const autoVal = !!document.getElementById('autoDbPushToggle')?.checked;
@@ -4651,9 +4845,6 @@ function saveDatabaseSettings() {
     if (keyVal) localStorage.setItem(DB_API_KEY_STORAGE, keyVal);
     else localStorage.removeItem(DB_API_KEY_STORAGE);
 
-    if (otpUrlVal) localStorage.setItem(OTP_BACKEND_URL_KEY, otpUrlVal);
-    else localStorage.removeItem(OTP_BACKEND_URL_KEY);
-
     localStorage.setItem(FIREBASE_AUTOSYNC_KEY, autoVal ? 'true' : 'false');
   } catch (e) {}
 
@@ -4661,28 +4852,88 @@ function saveDatabaseSettings() {
   const statusEl = document.getElementById('dbActionStatus');
   if (!urlVal) {
     setSyncStatusIndicator('💾 پاشەکەوتکرا لەسەر مۆبایل (داتابەیس نەبەستراوە)', true);
-    if (statusEl) statusEl.textContent = '⚠️ لینکی داتابەیس بەتاڵە؛ تکایە لینکی داتابەیس یان سێرڤەرەکەت بنووسە.';
+    if (statusEl) statusEl.textContent = '⚠️ لینکی داتابەیس بەتاڵە؛ تکایە لینکی داتابەیس بنووسە.';
     return;
   }
-  const hasLocalContent = (Array.isArray(state.products) && state.products.length > 0)
-    || (Array.isArray(state.stories) && state.stories.length > 0)
-    || (Array.isArray(state.textPosts) && state.textPosts.length > 0);
   state._remoteSyncedAt = 0;
-  if (hasLocalContent) {
-    state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
-  } else {
-    state.updatedAt = 0;
-  }
   saveState(true);
-  setSyncStatusIndicator('🌐 داتابەیس بەستراوەتەوە', false);
   startUniversalDbAutoSyncLoop();
-  if (hasLocalContent) {
-    if (statusEl) statusEl.textContent = '✅ لینکەکە بەسترایەوە و پاشەکەوت کرا. ئێستا داتاکان دەنێردرێن...';
-    pushStateToUniversalDb(false);
+  await syncBidirectionalOnDbConnect(statusEl);
+}
+
+function updateServerConnectionStatusUi() {
+  const cfg = getAllUniversalDbConfig();
+  const box = document.getElementById('serverConnectionStatusAdmin');
+  if (!box) return;
+  if (cfg.otpEndpoint) {
+    box.textContent = '🟢 سێرڤەر بەستراوەتەوە: ' + cfg.otpEndpoint;
+    box.style.color = '#15803d';
   } else {
-    if (statusEl) statusEl.textContent = '✅ لینکەکە بەسترایەوە. ئێستا داتاکان لە داتابەیسەوە وەردەگیرێنەوە...';
-    pullStateFromUniversalDb(false);
+    box.textContent = '⚪ هیچ لینکی سێرڤەرێک نەبەستراوەتەوە';
+    box.style.color = '#64748b';
   }
+}
+
+function saveServerSettings() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const serverUrl = (document.getElementById('otpBackendUrlInput')?.value || '').trim().replace(/\/+$/, '');
+  const serverKey = (document.getElementById('serverApiKeyInput')?.value || '').trim();
+  const statusEl = document.getElementById('serverActionStatus');
+  if (serverUrl && !/^https:\/\//i.test(serverUrl)) {
+    showToast('⚠️ لینکی سێرڤەر دەبێت بە https:// دەست پێبکات');
+    return;
+  }
+  try {
+    if (serverUrl) localStorage.setItem(OTP_BACKEND_URL_KEY, serverUrl);
+    else localStorage.removeItem(OTP_BACKEND_URL_KEY);
+    if (serverKey) localStorage.setItem(SERVER_API_KEY_STORAGE, serverKey);
+    else localStorage.removeItem(SERVER_API_KEY_STORAGE);
+  } catch (e) {}
+  updateServerConnectionStatusUi();
+  if (statusEl) {
+    statusEl.textContent = serverUrl
+      ? '✅ لینکی سێرڤەر بە جیا بەسترایەوە و پاشەکەوت کرا.'
+      : '⚠️ لینکی سێرڤەر بەتاڵە و لابرا.';
+  }
+  showToast(serverUrl ? '🖥️ لینکی سێرڤەر پاشەکەوت کرا' : '🧹 لینکی سێرڤەر لابرا');
+}
+
+async function testServerConnection() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const cfg = getAllUniversalDbConfig();
+  const statusEl = document.getElementById('serverActionStatus');
+  if (!cfg.otpEndpoint) {
+    if (statusEl) statusEl.textContent = '⚠️ تکایە سەرەتا لینکی سێرڤەر بنووسە و پاشەکەوتی بکە.';
+    return;
+  }
+  if (statusEl) statusEl.textContent = '⏳ خەریکی پشکنینی پەیوەندی سێرڤەرە...';
+  try {
+    const headers = { 'Accept': 'application/json' };
+    if (cfg.serverApiKey) headers['Authorization'] = 'Bearer ' + cfg.serverApiKey;
+    const resp = await fetch(cfg.otpEndpoint, { method: 'GET', headers, cache: 'no-store' });
+    if (resp.status >= 500) throw new Error('HTTP ' + resp.status);
+    if (statusEl) statusEl.textContent = '✅ سێرڤەر وەڵام دەداتەوە (HTTP ' + resp.status + ')';
+    showToast('✅ پەیوەندی سێرڤەر سەرکەوتووە');
+  } catch (err) {
+    if (statusEl) statusEl.textContent = '❌ پەیوەندی سێرڤەر شکستی هێنا: ' + (err.message || 'هەڵەی پەیوەندی');
+    showToast('❌ پەیوەندی سێرڤەر شکستی هێنا');
+  }
+}
+
+function clearServerSettings() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  try {
+    localStorage.removeItem(OTP_BACKEND_URL_KEY);
+    localStorage.removeItem(SERVER_API_KEY_STORAGE);
+  } catch (e) {}
+  const u = document.getElementById('otpBackendUrlInput');
+  const k = document.getElementById('serverApiKeyInput');
+  if (u) u.value = '';
+  if (k) k.value = '';
+  updateServerConnectionStatusUi();
+  const statusEl = document.getElementById('serverActionStatus');
+  if (statusEl) statusEl.textContent = '🧹 لینکی سێرڤەر بە تەواوی سڕایەوە.';
+  showToast('🧹 لینکی سێرڤەر سڕایەوە');
 }
 
 let isDbPushInFlight = false;
@@ -5118,6 +5369,23 @@ async function restoreBackupJsonFromMobile(e) {
   }
 }
 
+function buildSafeJsonScriptText(obj) {
+  return JSON.stringify(obj)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function buildEmbeddedSiteSnapshotPayload() {
+  const payload = buildPublicShareableDbPayload();
+  const effHashes = getEffectiveAdminHashes();
+  payload.adminEmailHash = effHashes.emailHash || '';
+  payload.adminPassHash = effHashes.passHash || '';
+  payload.isAdminLoggedIn = false;
+  return payload;
+}
+
 function downloadSiteCodeAndDataHtmlToMobile() {
   if (!validateCurrentDeviceAdminAccess()) return;
   try {
@@ -5133,23 +5401,33 @@ function downloadSiteCodeAndDataHtmlToMobile() {
     if (feedClone) feedClone.innerHTML = '';
     const tickerClone = docClone.querySelector('#tvNewsTickerTrack');
     if (tickerClone) tickerClone.innerHTML = '';
-    const oldScript = docClone.querySelector('#embedded-db-config');
-    if (oldScript) oldScript.remove();
+    docClone.querySelectorAll('#embedded-db-config, #embedded-site-snapshot').forEach(el => el.remove());
 
+    const effHashes = getEffectiveAdminHashes();
     const cfgScript = document.createElement('script');
     cfgScript.id = 'embedded-db-config';
     cfgScript.type = 'application/json';
-    const effHashes = getEffectiveAdminHashes();
-    cfgScript.textContent = JSON.stringify({
+    cfgScript.textContent = buildSafeJsonScriptText({
       url: cfg.url || '',
       node: cfg.node || 'qaladiza_spare_parts_main',
       providerType: cfg.providerType || 'auto',
       apiKey: cfg.apiKey || '',
       otpEndpoint: cfg.otpEndpoint || '',
+      serverApiKey: cfg.serverApiKey || '',
       adminEmailHash: effHashes.emailHash || '',
       adminPassHash: effHashes.passHash || ''
-    }).replace(/</g, '\\u003c');
-    docClone.querySelector('head')?.appendChild(cfgScript);
+    });
+
+    const snapScript = document.createElement('script');
+    snapScript.id = 'embedded-site-snapshot';
+    snapScript.type = 'application/json';
+    snapScript.textContent = buildSafeJsonScriptText(buildEmbeddedSiteSnapshotPayload());
+
+    const headEl = docClone.querySelector('head');
+    if (headEl) {
+      headEl.appendChild(cfgScript);
+      headEl.appendChild(snapScript);
+    }
 
     const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
@@ -5161,39 +5439,127 @@ function downloadSiteCodeAndDataHtmlToMobile() {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast('📄 فایلی index.html بە ڕێکخستنی داتابەیسەوە داونلۆد کرا');
+    const st = document.getElementById('siteExportImportStatus');
+    if (st) st.textContent = '✅ هەموو کۆدی سایت + داتاکان + داتابەیس لە فایلی index.html داونلۆد کرا بۆ مۆبایلەکەت.';
+    showToast('📄 هەموو کۆدی سایت بە داتا و داتابەیسەوە داونلۆد کرا');
   } catch (e) {
     showToast('❌ هەڵە لە داونلۆدکردنی کۆدی سایت');
   }
 }
 
-async function uploadUpdatedSiteCodeFromMobile(e) {
+async function uploadFullSiteOrBackupFromMobile(e) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) return;
+  const statusEl = document.getElementById('siteExportImportStatus');
   try {
-    const newHtmlText = await file.text();
-    if (!newHtmlText || !newHtmlText.includes('<html')) {
-      showToast('⚠️ فایلەکە فایلی دروستی HTML نییە');
+    const rawText = await file.text();
+    const trimmed = String(rawText || '').trim();
+    if (file.name.toLowerCase().endsWith('.json') || trimmed.startsWith('{')) {
+      // Delegate JSON restore cleanly
+      const fakeEvt = { target: { files: [new File([trimmed], file.name, { type: 'application/json' })], value: '' } };
+      await restoreBackupJsonFromMobile(fakeEvt);
+      if (statusEl) statusEl.textContent = '✅ داتاکانی فایلی JSON بە سەرکەوتوویی گەڕێندرانەوە ناو سایت و داتابەیس.';
       return;
     }
+
+    if (!trimmed || !/<html/i.test(trimmed)) {
+      showToast('⚠️ فایلەکە فایلی دروستی HTML یان JSON نییە');
+      return;
+    }
+
+    const parser = new DOMParser();
+    const parsedDoc = parser.parseFromString(trimmed, 'text/html');
+    const uploadedDbEl = parsedDoc.getElementById('embedded-db-config');
+    const uploadedSnapEl = parsedDoc.getElementById('embedded-site-snapshot');
+    let importedCount = 0;
+
+    if (uploadedDbEl && uploadedDbEl.textContent) {
+      try {
+        const upCfg = stripDangerousProtoKeys(JSON.parse(uploadedDbEl.textContent));
+        if (upCfg && typeof upCfg === 'object') {
+          if (upCfg.url && /^https:\/\//i.test(upCfg.url)) {
+            localStorage.setItem(FIREBASE_URL_KEY, upCfg.url);
+            if (upCfg.node) localStorage.setItem(FIREBASE_NODE_KEY, upCfg.node);
+            if (upCfg.providerType) localStorage.setItem(DB_PROVIDER_TYPE_KEY, upCfg.providerType);
+            if (upCfg.apiKey) localStorage.setItem(DB_API_KEY_STORAGE, upCfg.apiKey);
+            localStorage.setItem(FIREBASE_AUTOSYNC_KEY, 'true');
+          }
+          if (upCfg.otpEndpoint && /^https:\/\//i.test(upCfg.otpEndpoint)) {
+            localStorage.setItem(OTP_BACKEND_URL_KEY, upCfg.otpEndpoint);
+          }
+          if (upCfg.serverApiKey) {
+            localStorage.setItem(SERVER_API_KEY_STORAGE, upCfg.serverApiKey);
+          }
+        }
+      } catch (cfgErr) {}
+    }
+
+    if (uploadedSnapEl && uploadedSnapEl.textContent) {
+      try {
+        const snapObj = JSON.parse(uploadedSnapEl.textContent);
+        if (snapObj && typeof snapObj === 'object' && Object.keys(snapObj).length > 0) {
+          const safeSnap = sanitizeIncomingUntrustedState(snapObj);
+          const currentLocalAdminLogged = !!state.isAdminLoggedIn;
+          const currentEmailHash = state.adminEmailHash || safeSnap.adminEmailHash || '';
+          const currentPassHash = state.adminPassHash || safeSnap.adminPassHash || '';
+          state = {
+            ...defaultState,
+            ...state,
+            ...safeSnap,
+            adminEmailHash: currentEmailHash,
+            adminPassHash: currentPassHash,
+            isAdminLoggedIn: currentLocalAdminLogged,
+            updatedAt: Date.now()
+          };
+          ensureStateArrays();
+          importedCount = (state.products?.length || 0) + (state.textPosts?.length || 0) + (state.stories?.length || 0) + (state.dailyNewsItems?.length || 0);
+          saveState(true);
+          applyThemeColors();
+          applyDarkMode();
+          applyShopProfile();
+          renderDailyNewsTicker();
+          renderAdminDailyNewsList();
+          renderFeed();
+          updateBadges();
+          renderAdminStoriesList();
+          renderAdminProductsManageList();
+        }
+      } catch (snapErr) {}
+    }
+
+    // Re-pack uploaded HTML with latest DB config + latest site snapshot so it's ready for any new host
     const cfg = getAllUniversalDbConfig();
-    let finalHtml = newHtmlText;
+    const effHashes = getEffectiveAdminHashes();
+    let finalHtml = trimmed;
+    const cfgTag = '<script id="embedded-db-config" type="application/json">' +
+      buildSafeJsonScriptText({
+        url: cfg.url || '',
+        node: cfg.node || 'qaladiza_spare_parts_main',
+        providerType: cfg.providerType || 'auto',
+        apiKey: cfg.apiKey || '',
+        otpEndpoint: cfg.otpEndpoint || '',
+        serverApiKey: cfg.serverApiKey || '',
+        adminEmailHash: effHashes.emailHash || '',
+        adminPassHash: effHashes.passHash || ''
+      }) + '</scr' + 'ipt>';
+    const snapTag = '<script id="embedded-site-snapshot" type="application/json">' +
+      buildSafeJsonScriptText(buildEmbeddedSiteSnapshotPayload()) + '</scr' + 'ipt>';
+
+    if (/<script id="embedded-db-config"[\s\S]*?<\/script>/i.test(finalHtml)) {
+      finalHtml = finalHtml.replace(/<script id="embedded-db-config"[\s\S]*?<\/script>/i, cfgTag);
+    } else if (/<\/head>/i.test(finalHtml)) {
+      finalHtml = finalHtml.replace(/<\/head>/i, cfgTag + '\n</head>');
+    }
+    if (/<script id="embedded-site-snapshot"[\s\S]*?<\/script>/i.test(finalHtml)) {
+      finalHtml = finalHtml.replace(/<script id="embedded-site-snapshot"[\s\S]*?<\/script>/i, snapTag);
+    } else if (/<\/head>/i.test(finalHtml)) {
+      finalHtml = finalHtml.replace(/<\/head>/i, snapTag + '\n</head>');
+    }
+
     if (cfg.url) {
-      const cfgTag = '<script id="embedded-db-config" type="application/json">' +
-        JSON.stringify({
-          url: cfg.url,
-          node: cfg.node,
-          providerType: cfg.providerType,
-          apiKey: cfg.apiKey,
-          otpEndpoint: cfg.otpEndpoint
-        }).replace(/</g, '\\u003c') + '</scr' + 'ipt>';
-      if (finalHtml.includes('id="embedded-db-config"')) {
-        finalHtml = finalHtml.replace(/<script id="embedded-db-config"[\s\S]*?<\/script>/i, cfgTag);
-      } else if (finalHtml.includes('</head>')) {
-        finalHtml = finalHtml.replace('</head>', cfgTag + '\n</head>');
-      }
+      await pushStateToUniversalDb(true);
     }
 
     const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
@@ -5205,10 +5571,20 @@ async function uploadUpdatedSiteCodeFromMobile(e) {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast('📤 کۆدی نوێ بە داتابەیسەوە ئامادەکرا؛ دایبنێ لەسەر سێرڤەرەکەت');
+
+    if (statusEl) {
+      statusEl.textContent = importedCount > 0
+        ? '✅ فایلەکە بە سەرکەوتوویی بەرزکرایەوە، ' + localizeDigits(importedCount) + ' بڕگە داتا گەڕێندرایەوە و فایلی ئامادەش بۆ سایتی تازە دروستکرا.'
+        : '✅ فایلی تازە بە ڕێکخستنی داتابەیس و داتاکانەوە ئامادەکرا بۆ سایتی تازە.';
+    }
+    showToast('📤 فایلی سایت و داتاکان بە سەرکەوتوویی گەڕێندرانەوە و ئامادەکران');
   } catch (err) {
-    showToast('❌ هەڵە لە خوێندنەوەی فایلی HTML');
+    showToast('❌ هەڵە لە خوێندنەوەی فایلەکە');
   }
+}
+
+function uploadUpdatedSiteCodeFromMobile(e) {
+  return uploadFullSiteOrBackupFromMobile(e);
 }
 
 function getOrCreateVisitorProfile() {
@@ -5277,7 +5653,9 @@ function isAdminCredentialConfigured() {
 function validateCurrentDeviceAdminAccess() {
   if (!state.isAdminLoggedIn) return false;
   if (!isAdminCredentialConfigured()) return false;
-  if (!state.trustedOwnerDeviceId || state.trustedOwnerDeviceId !== TRUSTED_DEVICE_ID) {
+  const remoteEpoch = Number(state.adminSessionEpoch || 1);
+  const localEpoch = getLocalAdminEpoch();
+  if (!localEpoch || localEpoch < remoteEpoch) {
     return false;
   }
   return true;
@@ -5498,7 +5876,16 @@ function loadState() {
       }
     } catch (e) {}
   }
-  const fallbackState = { ...defaultState };
+  let fallbackState = { ...defaultState };
+  try {
+    const snapEl = document.getElementById('embedded-site-snapshot');
+    if (snapEl && snapEl.textContent) {
+      const snapObj = JSON.parse(snapEl.textContent);
+      if (snapObj && typeof snapObj === 'object' && Object.keys(snapObj).length > 0) {
+        fallbackState = { ...fallbackState, ...sanitizeIncomingUntrustedState(snapObj), isAdminLoggedIn: false };
+      }
+    }
+  } catch (eSnap) {}
   try {
     const rawCart = localStorage.getItem(VISITOR_CART_KEY);
     if (rawCart) {
@@ -5786,10 +6173,10 @@ function syncThemePickerInputs() {
 
 function applyThemeColors() {
   const tc = state.themeColors || { primary: '#1877f2', bg: '#f0f2f5', card: '#ffffff' };
-  document.documentElement.style.setProperty('--primary', tc.primary || '#1877f2');
+  document.documentElement.style.setProperty('--primary', safeHexColor(tc.primary, '#1877f2'));
   if (!localDarkMode) {
-    document.documentElement.style.setProperty('--bg', tc.bg || '#f0f2f5');
-    document.documentElement.style.setProperty('--card', tc.card || '#ffffff');
+    document.documentElement.style.setProperty('--bg', safeHexColor(tc.bg, '#f0f2f5'));
+    document.documentElement.style.setProperty('--card', safeHexColor(tc.card, '#ffffff'));
   } else {
     document.documentElement.style.removeProperty('--bg');
     document.documentElement.style.removeProperty('--card');
@@ -6285,9 +6672,12 @@ function applyShopProfile() {
   if (dbTypeSel) dbTypeSel.value = cfg.providerType;
   if (dbKeyInp) dbKeyInp.value = cfg.apiKey;
   if (otpUrlInp) otpUrlInp.value = cfg.otpEndpoint;
+  const serverKeyInp = document.getElementById('serverApiKeyInput');
+  if (serverKeyInp) serverKeyInp.value = cfg.serverApiKey || '';
   if (autoPushChk) autoPushChk.checked = cfg.autoSync;
   updateDbProviderHint();
   updateAutoDbPushUiStatus();
+  updateServerConnectionStatusUi();
   updateOrderChannelButtonsUi();
   syncMaintenanceMessagesInputs();
   updateAdminCornerLockUi();
@@ -10038,6 +10428,14 @@ async function attemptAdminLogin() {
 
   const emailHash = await computeDigestHex(email);
 
+  // If credentials aren't loaded yet but a DB URL exists, pull from DB first so another phone can log in cleanly
+  if (!isAdminCredentialConfigured()) {
+    const cfg = getAllUniversalDbConfig();
+    if (cfg.url) {
+      await pullStateFromUniversalDb(true);
+    }
+  }
+
   if (!isAdminCredentialConfigured()) {
     if (pass.length < 8) {
       showToast('⚠️ تکایە پاسۆردێک بنووسە کە لانیکەم ٨ پیت یان ژمارە بێت بۆ پاراستنی ئەکاونتەکەت');
@@ -10047,6 +10445,8 @@ async function attemptAdminLogin() {
     state.adminPassHash = await hashPasswordSalted(pass);
     state.adminEmailHint = email;
     state.isAdminLoggedIn = true;
+    state.adminSessionEpoch = Number(state.adminSessionEpoch || 1);
+    setLocalAdminEpoch(state.adminSessionEpoch);
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
     state.failedLoginAttempts = 0;
     loginLockUntil = 0;
@@ -10056,26 +10456,29 @@ async function attemptAdminLogin() {
     saveState();
     closeModal('loginModal');
     enterAdminMode();
-    showToast('🛡️ هەژماری بەڕێوەبەر لەسەر ئەم ئامێرە دروستکرا و جێگیر بوو');
+    showToast('🛡️ هەژماری بەڕێوەبەر دروستکرا و جێگیر بوو');
     return;
   }
 
   const effectiveHashes = getEffectiveAdminHashes();
   const passOk = await verifyPasswordAgainstStoredHash(pass, effectiveHashes.passHash);
   if (emailHash === effectiveHashes.emailHash && passOk) {
+    let upgradedHash = false;
     state.adminEmailHash = effectiveHashes.emailHash;
     state.adminPassHash = effectiveHashes.passHash;
     if (!String(state.adminPassHash).startsWith('v2$')) {
       state.adminPassHash = await hashPasswordSalted(pass);
+      upgradedHash = true;
     }
     state.isAdminLoggedIn = true;
+    setLocalAdminEpoch(Number(state.adminSessionEpoch || 1));
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
     state.failedLoginAttempts = 0;
     loginLockUntil = 0;
     try { localStorage.removeItem(LOGIN_LOCK_KEY); } catch (e) {}
     document.getElementById('loginEmail').value = '';
     document.getElementById('loginPass').value = '';
-    saveState();
+    saveState(!upgradedHash);
     closeModal('loginModal');
     enterAdminMode();
     showToast('🛡️ بەخێربێیتەوە بەڕێوەبەر');
@@ -10108,6 +10511,8 @@ async function saveAdminCredentials() {
       return;
     }
     state.adminPassHash = await hashPasswordSalted(newPass);
+    state.adminSessionEpoch = Number(state.adminSessionEpoch || 1) + 1;
+    setLocalAdminEpoch(state.adminSessionEpoch);
     document.getElementById('setAdminPass').value = '';
   }
   saveState();
@@ -10216,6 +10621,8 @@ async function confirmForgotPasswordReset() {
   }
 
   state.adminPassHash = await hashPasswordSalted(newPass);
+  state.adminSessionEpoch = Number(state.adminSessionEpoch || 1) + 1;
+  setLocalAdminEpoch(state.adminSessionEpoch);
   state.isAdminLoggedIn = true;
   state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
   saveState();
@@ -10313,6 +10720,7 @@ function refreshSiteNow() {
 function refreshSiteAndKickOthers() {
   if (!validateCurrentDeviceAdminAccess()) return;
   state.adminSessionEpoch = Number(state.adminSessionEpoch || 1) + 1;
+  setLocalAdminEpoch(state.adminSessionEpoch);
   state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
   saveState();
   showToast('⚡ سایتەکە تازەکرایەوە و هەموو ئامێرەکانی تر کرانە دەرەوە');
