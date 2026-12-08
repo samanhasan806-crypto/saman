@@ -4656,25 +4656,13 @@ function saveDatabaseSettings() {
     if (statusEl) statusEl.textContent = '⚠️ لینکی داتابەیس بەتاڵە؛ تکایە لینکی داتابەیس یان سێرڤەرەکەت بنووسە.';
     return;
   }
-  const hasLocalContent = (Array.isArray(state.products) && state.products.length > 0)
-    || (Array.isArray(state.stories) && state.stories.length > 0)
-    || (Array.isArray(state.textPosts) && state.textPosts.length > 0);
+  state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
   state._remoteSyncedAt = 0;
-  if (hasLocalContent) {
-    state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
-  } else {
-    state.updatedAt = 0;
-  }
   saveState(true);
   setSyncStatusIndicator('🌐 داتابەیس بەستراوەتەوە', false);
+  if (statusEl) statusEl.textContent = '✅ لینکەکە بەسترایەوە و پاشەکەوت کرا. ئێستا داتاکان دەنێردرێن...';
   startUniversalDbAutoSyncLoop();
-  if (hasLocalContent) {
-    if (statusEl) statusEl.textContent = '✅ لینکەکە بەسترایەوە و پاشەکەوت کرا. ئێستا داتاکان دەنێردرێن...';
-    pushStateToUniversalDb(false);
-  } else {
-    if (statusEl) statusEl.textContent = '✅ لینکەکە بەسترایەوە. ئێستا داتاکان لە داتابەیسەوە وەردەگیرێنەوە...';
-    pullStateFromUniversalDb(false);
-  }
+  pushStateToUniversalDb(false);
 }
 
 let isDbPushInFlight = false;
@@ -5113,15 +5101,12 @@ function downloadSiteCodeAndDataHtmlToMobile() {
     const cfgScript = document.createElement('script');
     cfgScript.id = 'embedded-db-config';
     cfgScript.type = 'application/json';
-    const effHashes = getEffectiveAdminHashes();
     cfgScript.textContent = JSON.stringify({
       url: cfg.url || '',
       node: cfg.node || 'qaladiza_spare_parts_main',
       providerType: cfg.providerType || 'auto',
       apiKey: cfg.apiKey || '',
-      otpEndpoint: cfg.otpEndpoint || '',
-      adminEmailHash: effHashes.emailHash || '',
-      adminPassHash: effHashes.passHash || ''
+      otpEndpoint: cfg.otpEndpoint || ''
     }).replace(/</g, '\\u003c');
     docClone.querySelector('head')?.appendChild(cfgScript);
 
@@ -5235,17 +5220,8 @@ function normalizeCredentialInput(str) {
     .trim();
 }
 
-function getEffectiveAdminHashes() {
-  const emb = (EMBEDDED_RUNTIME_DB_CONFIG && typeof EMBEDDED_RUNTIME_DB_CONFIG === 'object') ? EMBEDDED_RUNTIME_DB_CONFIG : {};
-  return {
-    emailHash: state.adminEmailHash || emb.adminEmailHash || '',
-    passHash: state.adminPassHash || emb.adminPassHash || ''
-  };
-}
-
 function isAdminCredentialConfigured() {
-  const h = getEffectiveAdminHashes();
-  return !!(h.emailHash && h.passHash);
+  return !!(state.adminEmailHash && state.adminPassHash);
 }
 
 function validateCurrentDeviceAdminAccess() {
@@ -10008,6 +9984,13 @@ async function attemptAdminLogin() {
   const emailHash = await computeDigestHex(email);
 
   if (!isAdminCredentialConfigured()) {
+    const isLivePublicSite = Number(state.updatedAt || 0) > 0 || (state.products && state.products.length > 0) || (state.textPosts && state.textPosts.length > 0);
+    if (isLivePublicSite) {
+      logSecurityEvent('هەوڵی دروستکردنی ئەکاونتی ئەدمین لە لایەن میوانەوە', 'ئیمێڵ: ' + email);
+      saveState();
+      showToast('❌ تەنها خاوەنی سایت دەتوانێت لە ئامێری سەرەکییەوە بچێتە ژوورەوە');
+      return;
+    }
     if (pass.length < 8) {
       showToast('⚠️ تکایە پاسۆردێک بنووسە کە لانیکەم ٨ پیت یان ژمارە بێت بۆ پاراستنی ئەکاونتەکەت');
       return;
@@ -10029,11 +10012,8 @@ async function attemptAdminLogin() {
     return;
   }
 
-  const effectiveHashes = getEffectiveAdminHashes();
-  const passOk = await verifyPasswordAgainstStoredHash(pass, effectiveHashes.passHash);
-  if (emailHash === effectiveHashes.emailHash && passOk) {
-    state.adminEmailHash = effectiveHashes.emailHash;
-    state.adminPassHash = effectiveHashes.passHash;
+  const passOk = await verifyPasswordAgainstStoredHash(pass, state.adminPassHash);
+  if (emailHash === state.adminEmailHash && passOk) {
     if (!String(state.adminPassHash).startsWith('v2$')) {
       state.adminPassHash = await hashPasswordSalted(pass);
     }
