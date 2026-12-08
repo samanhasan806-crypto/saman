@@ -3697,6 +3697,21 @@ async function setSitePausedState(paused) {
   updateSiteMaintenanceOverlay();
   const cfg = getAllUniversalDbConfig();
   if (cfg.url) {
+    if (detectDbProvider(cfg) === 'firebase') {
+      try {
+        let patchUrl = cfg.url.endsWith('.json') ? cfg.url : (cfg.url + '/' + cfg.node + '.json');
+        if (cfg.apiKey) patchUrl += (patchUrl.includes('?') ? '&' : '?') + 'auth=' + encodeURIComponent(cfg.apiKey);
+        await fetch(patchUrl, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sitePaused: state.sitePaused,
+            siteBurned: state.siteBurned,
+            updatedAt: state.updatedAt
+          })
+        });
+      } catch (e) {}
+    }
     const ok = await pushStateToUniversalDb(false);
     if (!ok) {
       showToast('⚠️ لەسەر مۆبایلەکەت گۆڕا، بەڵام نەگەیشتە داتابەیس! لینکی داتابەیس و Rules بپشکنە');
@@ -3707,12 +3722,20 @@ async function setSitePausedState(paused) {
 }
 
 async function forceCheckMaintenanceStatus() {
+  const cfg = getAllUniversalDbConfig();
+  if (!cfg.url) {
+    showToast('⚠️ لینکی داتابەیس لەم کۆپیەی سایتەدا نەبەستراوەتەوە');
+    return;
+  }
+  window._lastDbPullError = '';
   const updated = await pullStateFromUniversalDb(false, true);
   updateSiteMaintenanceOverlay();
   if (!state.sitePaused && !state.siteBurned) {
     showToast('✅ سایت چالاکە');
-  } else if (!updated) {
-    showToast('ℹ️ هێشتا سایت لە دۆخی ڕاگرتندایە');
+  } else if (window._lastDbPullError) {
+    showToast('❌ هەڵە لە پەیوەندی داتابەیس: ' + window._lastDbPullError);
+  } else {
+    showToast('ℹ️ داتابەیس هێشتا دەڵێت ڕاگیراوە (' + (cfg.node || 'main') + ')');
   }
 }
 
