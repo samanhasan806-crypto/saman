@@ -1373,6 +1373,7 @@
     <h2 id="maintOverlayTitle" style="font-size:19px; font-weight:900; margin-bottom:8px;"></h2>
     <p id="maintOverlayMessage" style="font-size:14px; white-space:pre-line; margin-bottom:14px;"></p>
     <div id="maintAdminLoginRow" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      <button type="button" class="sm-btn" onclick="forceCheckMaintenanceStatus()">🔄 پشکنینەوە</button>
       <button type="button" class="sm-btn blue" style="opacity:0.35;" onclick="document.getElementById('loginModal').classList.add('open')">🔒</button>
     </div>
   </div>
@@ -2966,7 +2967,7 @@ function bootstrapSharedDbConfigFromUrlAndEmbedded() {
           try {
             const prevUrl = (localStorage.getItem(FIREBASE_URL_KEY) || '').trim();
             const prevNode = (localStorage.getItem(FIREBASE_NODE_KEY) || '').trim();
-            if ((prevUrl && prevUrl !== cfg.url) || (cfg.node && prevNode && prevNode !== cfg.node)) {
+            if ((prevUrl !== cfg.url) || (cfg.node && prevNode && prevNode !== cfg.node)) {
               window.__DB_ENDPOINT_CHANGED__ = true;
             }
             localStorage.setItem(FIREBASE_URL_KEY, cfg.url);
@@ -3685,12 +3686,33 @@ function saveMaintenanceMessages() {
   showToast('💾 دەقەکان و زانیاری پەیوەندی ڕاگرتنی کاتی پاشەکەوت کران');
 }
 
-function setSitePausedState(paused) {
+async function setSitePausedState(paused) {
   if (!validateCurrentDeviceAdminAccess()) return;
   state.sitePaused = !!paused;
-  saveState(false, true);
+  if (!state.sitePaused) state.siteBurned = false;
+  state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1000, Number(state._remoteSyncedAt || 0) + 1000);
+  saveState(true);
   syncMaintenanceMessagesInputs();
-  showToast(state.sitePaused ? '⏸️ سایت بە شێوەی کاتی ڕاگیرا' : '▶️ سایت چالاک کرایەوە');
+  updateSiteMaintenanceOverlay();
+  const cfg = getAllUniversalDbConfig();
+  if (cfg.url) {
+    const ok = await pushStateToUniversalDb(false);
+    if (!ok) {
+      showToast('⚠️ لەسەر مۆبایلەکەت گۆڕا، بەڵام نەگەیشتە داتابەیس! لینکی داتابەیس و Rules بپشکنە');
+      return;
+    }
+  }
+  showToast(state.sitePaused ? '⏸️ سایت بە شێوەی کاتی ڕاگیرا و گەیشتە داتابەیس' : '▶️ سایت چالاک کرایەوە و گەیشتە داتابەیس');
+}
+
+async function forceCheckMaintenanceStatus() {
+  const updated = await pullStateFromUniversalDb(false);
+  updateSiteMaintenanceOverlay();
+  if (!state.sitePaused && !state.siteBurned) {
+    showToast('✅ سایت چالاکە');
+  } else if (!updated) {
+    showToast('ℹ️ هێشتا سایت لە دۆخی ڕاگرتندایە');
+  }
 }
 
 const i18n = {
@@ -5034,7 +5056,7 @@ function getFirebaseMetaUpdatedAtUrl(cfg) {
   return url;
 }
 
-async function pullStateFromUniversalDb(silent = false) {
+async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('dbActionStatus');
   if (!cfg.url) return false;
@@ -5044,7 +5066,7 @@ async function pullStateFromUniversalDb(silent = false) {
   }
 
   try {
-    if (silent && detectDbProvider(cfg) === 'firebase') {
+    if (silent && !forceBypassTs && detectDbProvider(cfg) === 'firebase') {
       const metaUrl = getFirebaseMetaUpdatedAtUrl(cfg);
       if (metaUrl) {
         try {
@@ -5089,7 +5111,7 @@ async function pullStateFromUniversalDb(silent = false) {
       if (!silent && statusEl) statusEl.textContent = 'ℹ️ هیچ داتایەک لەم لینکەدا نەدۆزرایەوە.';
       return false;
     }
-    const updated = mergeRemoteDbPayloadIntoState(remote, !silent);
+    const updated = mergeRemoteDbPayloadIntoState(remote, !silent || forceBypassTs);
     if (!silent) {
       if (statusEl) statusEl.textContent = updated ? '✅ تازەترین داتا لە داتابەیس وەرگیرایەوە.' : '✅ داتاکانی سایتەکەت تازەن.';
       showToast(updated ? '⬇️ داتا لە داتابەیس وەرگیرایەوە' : '✅ هەموو داتاکان تازەن');
@@ -11481,7 +11503,8 @@ function showFbExternalBrowserPromptIfNeeded() {
     renderFeed();
   }
   startUniversalDbAutoSyncLoop();
-  pullStateFromUniversalDb(true).finally(() => {
+  const shouldForceBypass = !validateCurrentDeviceAdminAccess() && (!!state.sitePaused || !!state.siteBurned);
+  pullStateFromUniversalDb(true, shouldForceBypass).finally(() => {
     if (window._isInitialDbLoading) {
       window._isInitialDbLoading = false;
       renderFeed();
