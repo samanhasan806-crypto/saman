@@ -4338,7 +4338,7 @@ function buildPublicShareableDbPayload() {
   };
 }
 
-function mergeRemoteDbPayloadIntoState(remote) {
+function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   if (!remote || typeof remote !== 'object') return false;
   const remoteTs = Number(remote.updatedAt || 0);
   const isTrustedOwner = validateCurrentDeviceAdminAccess();
@@ -4347,10 +4347,12 @@ function mergeRemoteDbPayloadIntoState(remote) {
     (Array.isArray(state.stories) && state.stories.length > 0) ||
     (Array.isArray(state.textPosts) && state.textPosts.length > 0)
   );
-  const localRefTs = isTrustedOwner
-    ? Math.max(Number(state._remoteSyncedAt || 0), Number(state.updatedAt || 0))
-    : (hasLocalFeedContent ? Number(state._remoteSyncedAt || 0) : 0);
-  if (localRefTs > 0 && remoteTs <= localRefTs) return false;
+  const localRefTs = (!forceOverwrite && hasLocalFeedContent)
+    ? (isTrustedOwner
+        ? Math.max(Number(state._remoteSyncedAt || 0), Number(state.updatedAt || 0))
+        : Number(state._remoteSyncedAt || 0))
+    : 0;
+  if (!forceOverwrite && localRefTs > 0 && remoteTs <= localRefTs) return false;
 
   const currentLocalAdminLogged = !!state.isAdminLoggedIn;
   const currentLocalCart = state.cart || [];
@@ -4791,7 +4793,7 @@ async function pullStateFromUniversalDb(silent = false) {
       if (!silent && statusEl) statusEl.textContent = 'ℹ️ هیچ داتایەک لەم لینکەدا نەدۆزرایەوە.';
       return false;
     }
-    const updated = mergeRemoteDbPayloadIntoState(remote);
+    const updated = mergeRemoteDbPayloadIntoState(remote, !silent);
     if (!silent) {
       if (statusEl) statusEl.textContent = updated ? '✅ تازەترین داتا لە داتابەیس وەرگیرایەوە.' : '✅ داتاکانی سایتەکەت تازەن.';
       showToast(updated ? '⬇️ داتا لە داتابەیس وەرگیرایەوە' : '✅ هەموو داتاکان تازەن');
