@@ -5925,8 +5925,17 @@ function loadState() {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           const cleanParsed = stripDangerousProtoKeys(parsed);
-          const merged = { ...defaultState, ...cleanParsed };
+          let merged = { ...defaultState, ...cleanParsed };
           delete merged.darkMode;
+          try {
+            const snapEl = document.getElementById('embedded-site-snapshot');
+            if (snapEl && snapEl.textContent) {
+              const snapObj = JSON.parse(snapEl.textContent);
+              if (snapObj && typeof snapObj === 'object' && Number(snapObj.updatedAt || 0) > Number(merged.updatedAt || 0)) {
+                merged = { ...merged, ...sanitizeIncomingUntrustedState(snapObj), isAdminLoggedIn: !!merged.isAdminLoggedIn };
+              }
+            }
+          } catch (eSnapNewer) {}
           try {
             const rawCart = localStorage.getItem(VISITOR_CART_KEY);
             if (rawCart) {
