@@ -1477,7 +1477,7 @@
 
     <div id="tabOrders" class="box-card admin-tab-pane hidden">
       <div class="box-title"><span>📦 لیستی داواکاری مشتەرییەکان (پەنجە بدە لە وێنەی کاڵاکان بۆ زومکردن)</span></div>
-      <input id="orderSearchQuery" class="search-box" style="margin-bottom:10px; width:100%;" placeholder="🔍 گەڕان بە ژمارە مۆبایل، کۆدی داواکاری (ORD-...)، یان ناوی مشتەری..." oninput="renderAdminOrders()">
+      <input id="orderSearchQuery" class="search-box" style="margin-bottom:10px; width:100%;" placeholder="🔍 گەڕان بە کۆدی لیست (ORD-...)، ناو، ژمارەی کڕیار، یان ناونیشان..." oninput="renderAdminOrders()">
       <div id="adminOrdersList"></div>
     </div>
 
@@ -3012,26 +3012,67 @@ const PART_TERM_DICT = [
 
 const CKB_TO_EN_WORDS = {
   'سڵاو': 'Hello', 'بەخێربێن': 'Welcome', 'هەواڵ': 'news', 'تازەترین': 'latest', 'نوێ': 'new',
-  'بۆرد': 'board', 'بۆردی': 'board of', 'سەلاجە': 'fridge', 'سەلاجەی': 'fridge', 'سپلیت': 'AC',
-  'جلشۆر': 'washing machine', 'قاپشۆر': 'dishwasher', 'کۆمپرێسەر': 'compressor', 'گەرەنتی': 'warranty',
-  'ئەسڵی': 'original', 'گەیاندن': 'delivery', 'هەموو': 'all', 'کوردستان': 'Kurdistan', 'عێراق': 'Iraq'
+  'بۆرد': 'board', 'بۆردی': 'board of', 'کارت': 'board', 'کارتی': 'board of',
+  'سەلاجە': 'fridge', 'سەلاجەی': 'fridge', 'مجەمیدە': 'freezer', 'سپلیت': 'AC',
+  'جلشۆر': 'washing machine', 'قاپشۆر': 'dishwasher', 'کۆمپرێسەر': 'compressor', 'ماتۆڕ': 'motor', 'ماتۆر': 'motor',
+  'گەرەنتی': 'warranty', 'ئەسڵی': 'original', 'گەیاندن': 'delivery', 'هەموو': 'all',
+  'کوردستان': 'Kurdistan', 'عێراق': 'Iraq', 'تێرمۆستات': 'thermostat', 'سێنسەر': 'sensor', 'حەساس': 'sensor',
+  'حساس': 'sensor', 'فان': 'fan', 'پانکە': 'fan', 'هیتەر': 'heater', 'تایمەر': 'timer',
+  'فیوز': 'fuse', 'ڕیلێ': 'relay', 'کەپەستەر': 'capacitor', 'پەمپ': 'pump', 'قایش': 'belt',
+  'لاستیک': 'gasket', 'فلتەر': 'filter', 'درایەر': 'dryer', 'ڕیمۆت': 'remote', 'شاشە': 'display',
+  'بۆ': 'for', 'بە': 'with', 'و': 'and', 'نرخ': 'price', 'بەردەستە': 'available'
 };
 
 const CKB_TO_AR_WORDS = {
   'سڵاو': 'مرحباً', 'بەخێربێن': 'أهلاً بكم', 'هەواڵ': 'أخبار', 'تازەترین': 'أحدث', 'نوێ': 'جديد',
-  'بۆرد': 'بوردة', 'بۆردی': 'بوردة', 'سەلاجە': 'ثلاجة', 'سەلاجەی': 'ثلاجة', 'سپلیت': 'سبلت',
-  'جلشۆر': 'غسالة', 'قاپشۆر': 'جلاية', 'کۆمپرێسەر': 'كمبريسور', 'گەرەنتی': 'ضمان',
-  'ئەسڵی': 'أصلي', 'گەیاندن': 'توصيل', 'هەموو': 'جميع', 'کوردستان': 'كردستان', 'عێراق': 'العراق'
+  'بۆرد': 'بوردة', 'بۆردی': 'بوردة', 'کارت': 'كارت', 'کارتی': 'كارت',
+  'سەلاجە': 'ثلاجة', 'سەلاجەی': 'ثلاجة', 'مجەمیدە': 'فريزر', 'سپلیت': 'سبلت',
+  'جلشۆر': 'غسالة', 'قاپشۆر': 'جلاية', 'کۆمپرێسەر': 'كمبريسور', 'ماتۆڕ': 'ماطور', 'ماتۆر': 'ماطور',
+  'گەرەنتی': 'ضمان', 'ئەسڵی': 'أصلي', 'گەیاندن': 'توصيل', 'هەموو': 'جميع',
+  'کوردستان': 'كردستان', 'عێراق': 'العراق', 'تێرمۆستات': 'ثيرموستات', 'سێنسەر': 'حساس', 'حەساس': 'حساس',
+  'حساس': 'حساس', 'فان': 'مروحة', 'پانکە': 'مروحة', 'هیتەر': 'سخان', 'تایمەر': 'تايمر',
+  'فیوز': 'فيوز', 'ڕیلێ': 'ريلي', 'کەپەستەر': 'كابستور', 'پەمپ': 'مضخة', 'قایش': 'حزام',
+  'لاستیک': 'جلدة', 'فلتەر': 'فلتر', 'درایەر': 'دراير', 'ڕیمۆت': 'ريموت', 'شاشە': 'شاشة',
+  'بۆ': 'لـ', 'بە': 'بـ', 'و': 'و', 'نرخ': 'السعر', 'بەردەستە': 'متوفر'
 };
 
 const CKB_TO_KMR_WORDS = {
   'سڵاو': 'سلاڤ', 'بەخێربێن': 'بخێر هاتن', 'هەواڵ': 'نووچە', 'تازەترین': 'نووترین', 'نوێ': 'نوو',
-  'بۆرد': 'بۆرد', 'بۆردی': 'بۆردا', 'سەلاجە': 'سەلاجە', 'سەلاجەی': 'سەلاجەیا', 'سپلیت': 'سپلیت',
-  'جلشۆر': 'جلشۆر', 'قاپشۆر': 'قاپشۆر', 'کۆمپرێسەر': 'کۆمپرێسەر', 'گەرەنتی': 'گرەنتی',
-  'ئەسڵی': 'ئەسڵی', 'گەیاندن': 'گەهاندن', 'هەموو': 'هەمی', 'کوردستان': 'کوردستانێ', 'عێراق': 'عیراقێ'
+  'بۆرد': 'بۆرد', 'بۆردی': 'بۆردا', 'کارت': 'کارت', 'کارتی': 'کارتا',
+  'سەلاجە': 'سەلاجە', 'سەلاجەی': 'سەلاجەیا', 'مجەمیدە': 'مجەمیدە', 'سپلیت': 'سپلیت',
+  'جلشۆر': 'جلشۆر', 'قاپشۆر': 'قاپشۆر', 'کۆمپرێسەر': 'کۆمپرێسەر', 'ماتۆڕ': 'ماتۆر', 'ماتۆر': 'ماتۆر',
+  'گەرەنتی': 'گرەنتی', 'ئەسڵی': 'ئەسڵی', 'گەیاندن': 'گەهاندن', 'هەموو': 'هەمی',
+  'کوردستان': 'کوردستانێ', 'عێراق': 'عیراقێ', 'تێرمۆستات': 'تێرمۆستات', 'سێنسەر': 'سێنسەر',
+  'فان': 'فان', 'پانکە': 'پانکە', 'هیتەر': 'هیتەر', 'تایمەر': 'تایمەر', 'فیوز': 'فیوز',
+  'بۆ': 'بۆ', 'بە': 'ب', 'و': 'و', 'نرخ': 'بها', 'بەردەستە': 'بەردەستە'
 };
 
+const TRANS_CACHE_STORAGE_KEY = 'qaladiza_trans_cache_v1';
 const onlineTranslationCache = new Map();
+try {
+  const savedTrans = localStorage.getItem(TRANS_CACHE_STORAGE_KEY);
+  if (savedTrans) {
+    const parsedTrans = JSON.parse(savedTrans);
+    if (parsedTrans && typeof parsedTrans === 'object') {
+      Object.entries(parsedTrans).forEach(([k, v]) => {
+        if (typeof v === 'string' && v) onlineTranslationCache.set(k, v);
+      });
+    }
+  }
+} catch (e) {}
+
+function persistTranslationCache() {
+  try {
+    const obj = {};
+    let cnt = 0;
+    for (const [k, v] of onlineTranslationCache.entries()) {
+      obj[k] = v;
+      if (++cnt >= 400) break;
+    }
+    localStorage.setItem(TRANS_CACHE_STORAGE_KEY, JSON.stringify(obj));
+  } catch (e) {}
+}
+
 const pendingOnlineTranslationKeys = new Set();
 let onlineTranslateDebounceTimer = null;
 
@@ -3065,7 +3106,44 @@ function collectAllDynamicTextsToTranslate() {
   return [...new Set(list.map(t => String(t || '').trim()).filter(Boolean))];
 }
 
-function fetchOnlineTranslationsForAllDynamicContent(lang = currentLang) {
+function refreshOpenModalsForLanguage() {
+  if (document.getElementById('cartModal')?.classList.contains('open')) openCartModal();
+  if (document.getElementById('savedModal')?.classList.contains('open')) openSavedModal();
+  if (document.getElementById('similarProductModal')?.classList.contains('open') && activeQuickProdId) openQuickProductModal(activeQuickProdId);
+  if (document.getElementById('storyModal')?.classList.contains('open')) {
+    const valid = getValidStories();
+    const st = valid[activeStoryIndex];
+    if (st) {
+      document.getElementById('storyAuthorName').textContent = translateTextByLang(state.shopName, currentLang);
+      document.getElementById('storyCaptionText').textContent = translateTextByLang(st.caption || '', currentLang);
+    }
+  }
+}
+
+async function fetchSingleOnlineTranslation(srcTxt, targetLang) {
+  const key = targetLang + '::' + srcTxt;
+  if (onlineTranslationCache.has(key) || pendingOnlineTranslationKeys.has(key)) return false;
+  pendingOnlineTranslationKeys.add(key);
+  try {
+    const endpoint = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=ckb&tl=' + encodeURIComponent(targetLang) + '&dt=t&q=' + encodeURIComponent(srcTxt);
+    const resp = await fetch(endpoint);
+    if (!resp.ok) return false;
+    const data = await resp.json();
+    if (Array.isArray(data) && Array.isArray(data[0])) {
+      const translated = data[0].map(seg => (Array.isArray(seg) && seg[0]) ? seg[0] : '').join('').trim();
+      if (translated) {
+        onlineTranslationCache.set(key, translated);
+        return true;
+      }
+    }
+  } catch (e) {
+  } finally {
+    pendingOnlineTranslationKeys.delete(key);
+  }
+  return false;
+}
+
+async function fetchOnlineTranslationsForAllDynamicContent(lang = currentLang) {
   const targetLang = (lang === 'ar' || lang === 'en') ? lang : null;
   if (!targetLang || !navigator.onLine) return;
 
@@ -3073,29 +3151,21 @@ function fetchOnlineTranslationsForAllDynamicContent(lang = currentLang) {
     const key = targetLang + '::' + t;
     return !onlineTranslationCache.has(key) && !pendingOnlineTranslationKeys.has(key);
   });
+  if (!uniqueTexts.length) return;
 
-  uniqueTexts.slice(0, 20).forEach(async srcTxt => {
-    const key = targetLang + '::' + srcTxt;
-    pendingOnlineTranslationKeys.add(key);
-    try {
-      const endpoint = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=ckb&tl=' + encodeURIComponent(targetLang) + '&dt=t&q=' + encodeURIComponent(srcTxt);
-      const resp = await fetch(endpoint);
-      if (!resp.ok) return;
-      const data = await resp.json();
-      if (Array.isArray(data) && Array.isArray(data[0])) {
-        const translated = data[0].map(seg => (Array.isArray(seg) && seg[0]) ? seg[0] : '').join('').trim();
-        if (translated) {
-          onlineTranslationCache.set(key, translated);
-          applyShopProfile();
-          renderDailyNewsTicker();
-          renderFeed();
-        }
-      }
-    } catch (e) {
-    } finally {
-      pendingOnlineTranslationKeys.delete(key);
+  // Fast parallel batching (up to 15 concurrent requests per wave) with a single DOM refresh per wave
+  const chunkSize = 15;
+  for (let i = 0; i < uniqueTexts.length; i += chunkSize) {
+    const chunk = uniqueTexts.slice(i, i + chunkSize);
+    const results = await Promise.all(chunk.map(txt => fetchSingleOnlineTranslation(txt, targetLang)));
+    if (results.some(Boolean) && currentLang === targetLang) {
+      persistTranslationCache();
+      applyShopProfile();
+      renderDailyNewsTicker();
+      renderFeed();
+      refreshOpenModalsForLanguage();
     }
-  });
+  }
 }
 
 function sha256FallbackSync(ascii) {
@@ -7078,6 +7148,10 @@ function changeLang(lang) {
   updateBadges();
   updateLiveClocks();
   updateSiteMaintenanceOverlay();
+  refreshOpenModalsForLanguage();
+  if (lang === 'ar' || lang === 'en') {
+    fetchOnlineTranslationsForAllDynamicContent(lang);
+  }
 }
 
 function setCategory(cat, btn) {
@@ -9142,14 +9216,68 @@ function markOrderAsRead(orderId) {
   renderAdminOrders();
 }
 
+function openCustomerWhatsAppByOrder(orderId) {
+  const ord = state.orders.find(o => o.id === orderId || safeId(o.id) === orderId);
+  if (!ord) return;
+  const digits = normalizeIraqPhoneForSocial(ord.customerPhone);
+  if (!digits) {
+    showToast('⚠️ ژمارە مۆبایلی مشتەری بەردەست نییە');
+    return;
+  }
+  const msg = ord.code ? ('سڵاو، سەبارەت بە داواکاری ژمارە ' + ord.code) : 'سڵاو';
+  openSafeExternalUrl('https://wa.me/' + digits + '?text=' + encodeURIComponent(msg));
+}
+
+function openCustomerMessengerByOrder(orderId) {
+  const ord = state.orders.find(o => o.id === orderId || safeId(o.id) === orderId);
+  if (!ord) return;
+  const searchHint = [ord.customerName, ord.code].filter(Boolean).join(' ').trim();
+  if (searchHint && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(searchHint).catch(() => {});
+  }
+  const pageMsgUrl = formatMessengerPageUrl(state.messengerPageLink, state.fbPage);
+  const inboxUrl = 'https://business.facebook.com/latest/inbox/messenger';
+  openSafeExternalUrl(inboxUrl || pageMsgUrl);
+  showToast('⚡ مەسنجەر کرایەوە (ناو و کۆد کۆپی کرا: ' + (ord.customerName || ord.code || '') + ')');
+}
+
+function editAdminOrderCustomerInfo(orderId) {
+  const ord = state.orders.find(o => o.id === orderId);
+  if (!ord) return;
+  const newName = prompt('ناوی کڕیار:', ord.customerName || '');
+  if (newName === null) return;
+  const newPhone = prompt('ژمارە مۆبایل:', ord.customerPhone || '');
+  if (newPhone === null) return;
+  const newAddr = prompt('ناونیشانی کڕیار:', ord.address || '');
+  if (newAddr === null) return;
+  ord.customerName = newName.trim() || ord.customerName;
+  ord.customerPhone = newPhone.trim() || ord.customerPhone;
+  ord.address = newAddr.trim();
+  saveState(false, true);
+  renderAdminOrders();
+  showToast('✏️ زانیاری داواکاری نوێکرایەوە');
+}
+
 function renderAdminOrders() {
   updateUnreadOrdersBadges();
   const box = document.getElementById('adminOrdersList');
   if (!box) return;
-  const q = (document.getElementById('orderSearchQuery')?.value || '').trim().toLowerCase();
+  const rawQ = (document.getElementById('orderSearchQuery')?.value || '').trim();
+  const q = normalizeDigitsToAscii(rawQ).toLowerCase();
   const filtered = state.orders.filter(o => {
     if (!q) return true;
-    return (o.code + ' ' + o.customerName + ' ' + o.customerPhone + ' ' + o.region).toLowerCase().includes(q);
+    const itemText = (o.items || []).map(it => (it.title || '') + ' ' + (it.model || '')).join(' ');
+    const hay = normalizeDigitsToAscii(
+      (o.code || '') + ' ' +
+      (o.customerName || '') + ' ' +
+      (o.customerPhone || '') + ' ' +
+      normalizePhoneKey(o.customerPhone || '') + ' ' +
+      (o.region || '') + ' ' +
+      (o.address || '') + ' ' +
+      (o.channel || '') + ' ' +
+      itemText
+    ).toLowerCase();
+    return hay.includes(q);
   });
 
   if (!filtered.length) {
@@ -9159,6 +9287,11 @@ function renderAdminOrders() {
 
   box.innerHTML = filtered.map(o => {
     const isUnread = !o.isRead;
+    const isMessengerOrder = o.channel === 'messenger';
+    const channelBadgeHtml = isMessengerOrder
+      ? '<span class="tag-chip" style="background:#dbeafe; color:#1d4ed8; border:1px solid #93c5fd;">⚡ لە ڕێگەی مەسنجەرەوە نێردراوە</span>'
+      : '<span class="tag-chip" style="background:#dcfce7; color:#14532d; border:1px solid #86efac;">💬 لە ڕێگەی واتسئاپەوە نێردراوە</span>';
+
     const thumbsHtml = (o.items || []).map(it => {
       const prodObj = state.products.find(p => p.id === it.productId);
       const imgUrl = it.thumbUrl || getProductPrimaryThumb(prodObj);
@@ -9186,22 +9319,31 @@ function renderAdminOrders() {
       ? (formatUsdAmount(o.usdSubtotal) + ' + ' + formatPrice(o.totalIqd || 0))
       : formatPrice(o.totalIqd || 0);
 
+    const oid = safeId(o.id);
+    const waDigits = normalizeIraqPhoneForSocial(o.customerPhone);
+
     return '<div class="order-card" style="' + (isUnread ? 'border:2px solid #e41e3f;' : '') + '">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">' +
         '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
           (isUnread ? '<span class="red-unread-pill">نوێ</span>' : '') +
           '<strong>📦 ' + escapeHtml(o.code) + ' — ' + escapeHtml(o.customerName) + '</strong>' +
+          channelBadgeHtml +
         '</div>' +
         '<span style="font-size:11.5px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(o.ts) + '</span>' +
       '</div>' +
-      '<div style="font-size:12.5px; margin-bottom:6px;">📞 ' + escapeHtml(o.customerPhone) + ' • 📍 ' + escapeHtml(o.region) + (o.address ? ' - ' + escapeHtml(o.address) : '') + '</div>' +
+      '<div style="font-size:12.5px; margin-bottom:8px;">📞 ' + escapeHtml(o.customerPhone) + ' • 📍 ' + escapeHtml(o.region) + (o.address ? ' - ' + escapeHtml(o.address) : '') + '</div>' +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">' +
+        (waDigits ? '<button type="button" class="sm-btn green" onclick="openCustomerWhatsAppByOrder(\'' + oid + '\')">💬 چوونە ناو واتسئاپی مشتەری</button>' : '') +
+        '<button type="button" class="sm-btn messenger" onclick="openCustomerMessengerByOrder(\'' + oid + '\')">⚡ چوونە ناو مەسنجەری مشتەری</button>' +
+      '</div>' +
       '<div class="order-thumbs-strip">' + thumbsHtml + '</div>' +
       itemsRows +
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px;">' +
         '<strong>💵 کۆی گشتی: ' + totalDisplay + '</strong>' +
         '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-          (isUnread ? '<button type="button" class="sm-btn green" onclick="markOrderAsRead(\'' + safeId(o.id) + '\')">✅ خوێندرایەوە</button>' : '') +
-          '<button type="button" class="sm-btn red" onclick="deleteAdminOrder(\'' + safeId(o.id) + '\')">🗑️ سڕینەوەی داواکاری</button>' +
+          (isUnread ? '<button type="button" class="sm-btn green" onclick="markOrderAsRead(\'' + oid + '\')">✅ خوێندرایەوە</button>' : '') +
+          '<button type="button" class="sm-btn blue" onclick="editAdminOrderCustomerInfo(\'' + oid + '\')">✏️ دەستکاری زانیاری</button>' +
+          '<button type="button" class="sm-btn red" onclick="deleteAdminOrder(\'' + oid + '\')">🗑️ سڕینەوەی داواکاری</button>' +
         '</div>' +
       '</div>' +
     '</div>';
