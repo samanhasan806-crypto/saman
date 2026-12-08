@@ -5036,8 +5036,26 @@ async function restoreBackupJsonFromMobile(e) {
   try {
     const rawText = await file.text();
     const parsed = stripDangerousProtoKeys(JSON.parse(rawText));
-    const incomingData = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+    let incomingData = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
     if (!incomingData || typeof incomingData !== 'object') throw new Error('Invalid JSON');
+    const hasDirectContent = Array.isArray(incomingData.products) || Array.isArray(incomingData.stories) || Array.isArray(incomingData.textPosts);
+    if (!hasDirectContent) {
+      let bestNode = null;
+      let bestScore = -1;
+      Object.values(incomingData).forEach(val => {
+        if (val && typeof val === 'object' && !Array.isArray(val)) {
+          const score = (Array.isArray(val.products) ? val.products.length * 10 : 0)
+            + (Array.isArray(val.stories) ? val.stories.length * 5 : 0)
+            + (Array.isArray(val.textPosts) ? val.textPosts.length * 3 : 0)
+            + (val.shopName ? 1 : 0);
+          if (score > bestScore && (Array.isArray(val.products) || Array.isArray(val.stories) || Array.isArray(val.textPosts) || val.shopName)) {
+            bestScore = score;
+            bestNode = val;
+          }
+        }
+      });
+      if (bestNode) incomingData = bestNode;
+    }
 
     if (parsed && parsed.dbConfig && parsed.dbConfig.url && /^https:\/\//i.test(parsed.dbConfig.url)) {
       try {
