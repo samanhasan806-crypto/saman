@@ -1,5 +1,4 @@
 ```html
-```html
 <!DOCTYPE html>
 <html lang="ku" dir="rtl">
 <head>
@@ -1912,7 +1911,7 @@
     </div>
 
     <div id="tabSettings" class="box-card admin-tab-pane hidden">
-      <div class="box-title"><span>⏸️ ڕاگرتنی کاتی سایت، چالاککردنەوە و دەستکاریکردنی نووسینی هەر ٣ زمان</span></div>
+      <div class="box-title"><span>⏸️ ڕاگرتنی کاتی سایت، چالاککردنەوە و دەستکاریکردنی نووسینی هەر ٤ زمان</span></div>
       <div class="stat-highlight-box">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
@@ -1928,6 +1927,10 @@
         <div class="form-group">
           <label class="form-label">دەقی ڕاگرتنی کاتی — کوردی (سۆرانی)</label>
           <textarea id="maintMsgCkbInput" rows="2" class="form-input"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">دەقی ڕاگرتنی کاتی — کوردی (بادینی)</label>
+          <textarea id="maintMsgKmrInput" rows="2" class="form-input"></textarea>
         </div>
         <div class="form-group">
           <label class="form-label">دەقی ڕاگرتنی کاتی — عەرەبی عێراقی</label>
@@ -3544,10 +3547,12 @@ async function clearAllDailyNews() {
 function syncMaintenanceMessagesInputs() {
   const msgs = state.maintenanceMessages || defaultState.maintenanceMessages;
   const ckbInp = document.getElementById('maintMsgCkbInput');
+  const kmrInp = document.getElementById('maintMsgKmrInput');
   const arInp = document.getElementById('maintMsgArInput');
   const enInp = document.getElementById('maintMsgEnInput');
   const statusLbl = document.getElementById('adminSitePauseStatusLbl');
   if (ckbInp) ckbInp.value = msgs.ckb || '';
+  if (kmrInp) kmrInp.value = msgs.kmr || defaultState.maintenanceMessages.kmr || '';
   if (arInp) arInp.value = msgs.ar || '';
   if (enInp) enInp.value = msgs.en || '';
   if (statusLbl) {
@@ -3559,11 +3564,12 @@ function syncMaintenanceMessagesInputs() {
 function saveMaintenanceMessages() {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ckb = (document.getElementById('maintMsgCkbInput')?.value || '').trim();
+  const kmr = (document.getElementById('maintMsgKmrInput')?.value || '').trim();
   const ar = (document.getElementById('maintMsgArInput')?.value || '').trim();
   const en = (document.getElementById('maintMsgEnInput')?.value || '').trim();
   state.maintenanceMessages = {
     ckb: ckb || defaultState.maintenanceMessages.ckb,
-    kmr: ckb || defaultState.maintenanceMessages.kmr,
+    kmr: kmr || defaultState.maintenanceMessages.kmr,
     ar: ar || defaultState.maintenanceMessages.ar,
     en: en || defaultState.maintenanceMessages.en
   };
@@ -5855,15 +5861,20 @@ function updateSiteMaintenanceOverlay() {
       if (msgEl) msgEl.textContent = 'This site has been permanently terminated.';
     } else {
       const msgs = state.maintenanceMessages || defaultState.maintenanceMessages;
-      const activeText = msgs[currentLang] || msgs.ckb || defaultState.maintenanceMessages.ckb;
-      const titles = {
-        ckb: '⏸️ سایتەکە بە شێوەی کاتی ڕاگیراوە',
-        kmr: '⏸️ مالپەر ب شێوەیەکێ دەستنیشانکری هاتییە راوەستاندن',
-        ar: '⏸️ الموقع متوقف مؤقتاً',
-        en: '⏸️ Site Temporarily Paused'
-      };
-      if (titleEl) titleEl.textContent = titles[currentLang] || titles.ckb;
-      if (msgEl) msgEl.textContent = activeText;
+      const ckbText = msgs.ckb || defaultState.maintenanceMessages.ckb;
+      const kmrText = (msgs.kmr && msgs.kmr !== ckbText) ? msgs.kmr : defaultState.maintenanceMessages.kmr;
+      const arText = msgs.ar || defaultState.maintenanceMessages.ar;
+      const enText = msgs.en || defaultState.maintenanceMessages.en;
+      if (titleEl) titleEl.textContent = '⏸️ سایت بە شێوەی کاتی ڕاگیراوە • الموقع متوقف مؤقتاً';
+      if (msgEl) {
+        msgEl.innerHTML =
+          '<div style="text-align:right; direction:rtl; display:flex; flex-direction:column; gap:10px; margin-top:6px;">' +
+            '<div style="padding:8px 10px; border-radius:10px; background:var(--soft-surface);"><strong>کوردی (سۆرانی):</strong><br>' + escapeHtml(ckbText) + '</div>' +
+            '<div style="padding:8px 10px; border-radius:10px; background:var(--soft-surface);"><strong>کوردی (بادینی):</strong><br>' + escapeHtml(kmrText) + '</div>' +
+            '<div style="padding:8px 10px; border-radius:10px; background:var(--soft-surface);"><strong>العربية (العراق):</strong><br>' + escapeHtml(arText) + '</div>' +
+            '<div style="padding:8px 10px; border-radius:10px; background:var(--soft-surface); text-align:left; direction:ltr;"><strong>English:</strong><br>' + escapeHtml(enText) + '</div>' +
+          '</div>';
+      }
     }
   } else {
     overlay.classList.add('hidden');
@@ -7275,8 +7286,8 @@ function renderFeed() {
         '<button type="button" class="act-btn cart-add ' + (!isAvail ? 'disabled-action' : '') + '" onclick="addToCart(\'' + safeId(item.id) + '\')">🛒 <span>' + (isAvail ? t.add_cart : t.out_of_stock_btn) + '</span></button>' +
         '<button type="button" class="act-btn" onclick="openShareModal(\'product\', \'' + safeId(item.id) + '\')">📤 <span>' + t.share + '</span></button>' +
       '</div>' +
-      '<div class="similar-strip-slot" data-prod-id="' + safeId(item.id) + '">' + renderSimilarStripHtml(item) + '</div>' +
       adminProdBar +
+      '<div class="similar-strip-slot" data-prod-id="' + safeId(item.id) + '">' + renderSimilarStripHtml(item) + '</div>' +
     '</article>';
   }).join('');
 
