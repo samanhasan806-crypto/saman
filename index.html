@@ -3353,6 +3353,7 @@ const defaultState = {
   products: [],
   textPosts: [],
   postInteractions: {},
+  appliedVisitorEventIds: {},
   stories: [],
   productInteractions: [],
   orders: [],
@@ -4567,6 +4568,7 @@ function buildPublicShareableDbPayload() {
     products: state.products || [],
     textPosts: state.textPosts || [],
     postInteractions: state.postInteractions || {},
+    appliedVisitorEventIds: trimAppliedVisitorEventIds(state.appliedVisitorEventIds),
     stories: state.stories || [],
     productInteractions: state.productInteractions || [],
     // Security: customer orders, repeatCustomers & deleted archive vault are never exposed publicly.
@@ -4618,6 +4620,9 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   if (!safeRemote.postInteractions || typeof safeRemote.postInteractions !== 'object') {
     safeRemote.postInteractions = {};
   }
+  if (!safeRemote.appliedVisitorEventIds || typeof safeRemote.appliedVisitorEventIds !== 'object') {
+    safeRemote.appliedVisitorEventIds = {};
+  }
 
   state = {
     ...defaultState,
@@ -4652,7 +4657,8 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   state.dailyNewsItems = notDeleted(state.dailyNewsItems);
   state.stories = notDeleted(state.stories);
   ensureStateArrays();
-  applyPendingVisitorInteractionsToState(remoteTs);
+  sessionAppliedInboxKeys.clear();
+  applyPendingVisitorInteractionsToState(true, safeRemote);
 
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
@@ -4698,20 +4704,183 @@ async function sendOrderToFirebaseInbox(orderObj) {
   } catch (e) {}
 }
 
+const sessionAppliedInboxKeys = new Set();
+
+function trimAppliedVisitorEventIds(mapObj) {
+  if (!mapObj || typeof mapObj !== 'object') return {};
+  const entries = Object.entries(mapObj).sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0)).slice(0, 250);
+  const out = {};
+  entries.forEach(([k, v]) => { out[k] = v; });
+  return out;
+}
+
+function applySingleInteractionEventToState(ev, isAdminMode) {
+  if (!ev || typeof ev !== 'object') return false;
+  if (ev.kind === 'visit' && ev.visitLog) {
+    if (!isAdminMode) return false;
+    state.visitLogs.unshift(stripDangerousProtoKeys(ev.visitLog));
+    if (state.visitLogs.length > 250) state.visitLogs = state.visitLogs.slice(0, 250);
+    state.totalVisits = Number(state.totalVisits || 0) + 1;
+    return true;
+  }
+  if (ev.kind === 'reaction' && ev.postKey) {
+    const inter = getPostInteraction(ev.postKey);
+    if (ev.reactionType === 'like') inter.likes = Math.max(0, (inter.likes || 0) + (ev.delta || 1));
+    if (ev.reactionType === 'heart') inter.hearts = Math.max(0, (inter.hearts || 0) + (ev.delta || 1));
+    if (isAdminMode && (ev.delta || 1) > 0 && ev.logEntry) {
+      state.productInteractions.unshift(stripDangerousProtoKeys(ev.logEntry));
+      if (state.productInteractions.length > 150) state.productInteractions = state.productInteractions.slice(0, 150);
+    }
+    return true;
+  }
+  if (ev.kind === 'share' && ev.logEntry) {
+    if (!isAdminMode) return false;
+    state.productInteractions.unshift(stripDangerousProtoKeys(ev.logEntry));
+    if (state.productInteractions.length > 150) state.productInteractions = state.productInteractions.slice(0, 150);
+    return true;
+  }
+  if (ev.kind === 'comment' && ev.postKey && ev.comment) {
+    const inter = getPostInteraction(ev.postKey);
+    if (!inter.comments.some(c => c.id === ev.comment.id)) {
+      inter.comments.push(stripDangerousProtoKeys(ev.comment));
+      return true;
+    }
+    return false;
+  }
+  if (ev.kind === 'reply' && ev.postKey && ev.commentId && ev.reply) {
+    const inter = getPostInteraction(ev.postKey);
+    const cmt = inter.comments.find(c => c.id === ev.commentId);
+    if (cmt) {
+      if (!Array.isArray(cmt.replies)) cmt.replies = [];
+      if (!cmt.replies.some(r => r.id === ev.reply.id)) {
+        cmt.replies.push(stripDangerousProtoKeys(ev.reply));
+        return true;
+      }
+    }
+    return false;
+  }
+  if (ev.kind === 'story_view' && ev.storyId && ev.visitorId) {
+    const st = (state.stories || []).find(s => s.id === ev.storyId);
+    if (st) {
+      if (!Array.isArray(st.views)) st.views = [];
+      if (!st.views.includes(ev.visitorId)) {
+        st.views.push(String(ev.visitorId));
+        return true;
+      }
+    }
+    return false;
+  }
+  if (ev.kind === 'story_reaction' && ev.storyId) {
+    const st = (state.stories || []).find(s => s.id === ev.storyId);
+    if (st) {
+      if (ev.reactionType === 'like') st.likes = Math.max(0, (st.likes || 0) + (ev.delta || 1));
+      if (ev.reactionType === 'heart') st.hearts = Math.max(0, (st.hearts || 0) + (ev.delta || 1));
+      return true;
+    }
+    return false;
+  }
+  if (ev.kind === 'comment_reaction' && ev.postKey && ev.commentId) {
+    const inter = getPostInteraction(ev.postKey);
+    const cmt = inter.comments.find(c => c.id === ev.commentId);
+    const target = cmt ? (ev.replyId ? (cmt.replies || []).find(r => r.id === ev.replyId) : cmt) : null;
+    if (target) {
+      if (ev.reactionType === 'like') target.likes = Math.max(0, (target.likes || 0) + (ev.delta || 1));
+      if (ev.reactionType === 'heart') target.hearts = Math.max(0, (target.hearts || 0) + (ev.delta || 1));
+      return true;
+    }
+    return false;
+  }
+  if (ev.kind === 'comment_edit' && ev.postKey && ev.commentId && typeof ev.text === 'string') {
+    const inter = getPostInteraction(ev.postKey);
+    const cmt = inter.comments.find(c => c.id === ev.commentId);
+    const target = cmt ? (ev.replyId ? (cmt.replies || []).find(r => r.id === ev.replyId) : cmt) : null;
+    if (target && (!ev.authorId || target.authorId === ev.authorId)) {
+      if (target.text !== ev.text) {
+        target.text = ev.text;
+        target.edited = true;
+        return true;
+      }
+    }
+    return false;
+  }
+  if (ev.kind === 'comment_delete' && ev.postKey && ev.commentId) {
+    const inter = getPostInteraction(ev.postKey);
+    const cmtIdx = inter.comments.findIndex(c => c.id === ev.commentId);
+    if (cmtIdx === -1) return false;
+    if (ev.replyId) {
+      const reps = inter.comments[cmtIdx].replies || [];
+      const repIdx = reps.findIndex(r => r.id === ev.replyId);
+      if (repIdx !== -1 && (!ev.authorId || reps[repIdx].authorId === ev.authorId)) {
+        reps.splice(repIdx, 1);
+        return true;
+      }
+    } else if (!ev.authorId || inter.comments[cmtIdx].authorId === ev.authorId) {
+      inter.comments.splice(cmtIdx, 1);
+      return true;
+    }
+    return false;
+  }
+  return false;
+}
+
 async function sendInteractionToFirebaseInbox(eventObj) {
   if (validateCurrentDeviceAdminAccess()) return;
+  if (eventObj && eventObj.eventId) sessionAppliedInboxKeys.add(eventObj.eventId);
   const cfg = getAllUniversalDbConfig();
   if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
   try {
     const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
     let inboxUrl = base + '/' + cfg.node + '_inbox/interactions.json';
     if (cfg.apiKey) inboxUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
-    await fetch(inboxUrl, {
+    const resp = await fetch(inboxUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...eventObj, ts: Date.now() })
     });
+    if (resp && resp.ok) {
+      const resJson = await resp.json().catch(() => null);
+      if (resJson && resJson.name) sessionAppliedInboxKeys.add(resJson.name);
+    }
   } catch (e) {}
+}
+
+let isVisitorInboxPullInFlight = false;
+async function pullInteractionsForVisitorReadOnly() {
+  if (isVisitorInboxPullInFlight || validateCurrentDeviceAdminAccess()) return;
+  const cfg = getAllUniversalDbConfig();
+  if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
+  isVisitorInboxPullInFlight = true;
+  try {
+    const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
+    let inboxUrl = base + '/' + cfg.node + '_inbox/interactions.json';
+    if (cfg.apiKey) inboxUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
+    const resp = await fetch(inboxUrl, { cache: 'no-store' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (!data || typeof data !== 'object') return;
+    const remoteApplied = (state.appliedVisitorEventIds && typeof state.appliedVisitorEventIds === 'object') ? state.appliedVisitorEventIds : {};
+    const pendingArr = getPendingVisitorInteractions();
+    const pendingEventIds = new Set(pendingArr.map(p => p && p.eventId).filter(Boolean));
+    let changed = false;
+    Object.entries(data).forEach(([fbKey, ev]) => {
+      if (!ev || typeof ev !== 'object') return;
+      if (ev.kind === 'visit' || ev.kind === 'share') return;
+      if (sessionAppliedInboxKeys.has(fbKey)) return;
+      if (ev.eventId && (remoteApplied[ev.eventId] || sessionAppliedInboxKeys.has(ev.eventId) || pendingEventIds.has(ev.eventId))) {
+        sessionAppliedInboxKeys.add(fbKey);
+        return;
+      }
+      sessionAppliedInboxKeys.add(fbKey);
+      if (ev.eventId) sessionAppliedInboxKeys.add(ev.eventId);
+      if (applySingleInteractionEventToState(ev, false)) changed = true;
+    });
+    if (changed) {
+      saveState(true);
+      renderFeed();
+    }
+  } catch (e) {} finally {
+    isVisitorInboxPullInFlight = false;
+  }
 }
 
 let isInteractionsPullInFlight = false;
@@ -4731,74 +4900,21 @@ async function pullInteractionsFromFirebaseInbox() {
     if (!data || typeof data !== 'object') return;
     let changed = false;
     if (!state._appliedInboxIds || typeof state._appliedInboxIds !== 'object') state._appliedInboxIds = {};
+    if (!state.appliedVisitorEventIds || typeof state.appliedVisitorEventIds !== 'object') state.appliedVisitorEventIds = {};
     const processedKeys = [];
     Object.entries(data).forEach(([fbKey, ev]) => {
       if (!ev) return;
       processedKeys.push(fbKey);
       if (state._appliedInboxIds[fbKey]) return;
       state._appliedInboxIds[fbKey] = 1;
-      if (ev.kind === 'visit' && ev.visitLog) {
-        state.visitLogs.unshift(stripDangerousProtoKeys(ev.visitLog));
-        if (state.visitLogs.length > 250) state.visitLogs = state.visitLogs.slice(0, 250);
-        state.totalVisits = Number(state.totalVisits || 0) + 1;
-        changed = true;
-      } else if (ev.kind === 'reaction' && ev.postKey) {
-        const inter = getPostInteraction(ev.postKey);
-        if (ev.reactionType === 'like') inter.likes = Math.max(0, (inter.likes || 0) + (ev.delta || 1));
-        if (ev.reactionType === 'heart') inter.hearts = Math.max(0, (inter.hearts || 0) + (ev.delta || 1));
-        if ((ev.delta || 1) > 0 && ev.logEntry) {
-          state.productInteractions.unshift(stripDangerousProtoKeys(ev.logEntry));
-          if (state.productInteractions.length > 150) state.productInteractions = state.productInteractions.slice(0, 150);
-        }
-        changed = true;
-      } else if (ev.kind === 'share' && ev.logEntry) {
-        state.productInteractions.unshift(stripDangerousProtoKeys(ev.logEntry));
-        if (state.productInteractions.length > 150) state.productInteractions = state.productInteractions.slice(0, 150);
-        changed = true;
-      } else if (ev.kind === 'comment' && ev.postKey && ev.comment) {
-        const inter = getPostInteraction(ev.postKey);
-        if (!inter.comments.some(c => c.id === ev.comment.id)) {
-          inter.comments.push(stripDangerousProtoKeys(ev.comment));
-          changed = true;
-        }
-      } else if (ev.kind === 'reply' && ev.postKey && ev.commentId && ev.reply) {
-        const inter = getPostInteraction(ev.postKey);
-        const cmt = inter.comments.find(c => c.id === ev.commentId);
-        if (cmt) {
-          if (!Array.isArray(cmt.replies)) cmt.replies = [];
-          if (!cmt.replies.some(r => r.id === ev.reply.id)) {
-            cmt.replies.push(stripDangerousProtoKeys(ev.reply));
-            changed = true;
-          }
-        }
-      } else if (ev.kind === 'story_view' && ev.storyId && ev.visitorId) {
-        const st = (state.stories || []).find(s => s.id === ev.storyId);
-        if (st) {
-          if (!Array.isArray(st.views)) st.views = [];
-          if (!st.views.includes(ev.visitorId)) {
-            st.views.push(String(ev.visitorId));
-            changed = true;
-          }
-        }
-      } else if (ev.kind === 'story_reaction' && ev.storyId) {
-        const st = (state.stories || []).find(s => s.id === ev.storyId);
-        if (st) {
-          if (ev.reactionType === 'like') st.likes = Math.max(0, (st.likes || 0) + (ev.delta || 1));
-          if (ev.reactionType === 'heart') st.hearts = Math.max(0, (st.hearts || 0) + (ev.delta || 1));
-          changed = true;
-        }
-      } else if (ev.kind === 'comment_reaction' && ev.postKey && ev.commentId) {
-        const inter = getPostInteraction(ev.postKey);
-        const cmt = inter.comments.find(c => c.id === ev.commentId);
-        const target = cmt ? (ev.replyId ? (cmt.replies || []).find(r => r.id === ev.replyId) : cmt) : null;
-        if (target) {
-          if (ev.reactionType === 'like') target.likes = Math.max(0, (target.likes || 0) + (ev.delta || 1));
-          if (ev.reactionType === 'heart') target.hearts = Math.max(0, (target.hearts || 0) + (ev.delta || 1));
-          changed = true;
-        }
+      if (ev.eventId) {
+        if (state.appliedVisitorEventIds[ev.eventId]) return;
+        state.appliedVisitorEventIds[ev.eventId] = Date.now();
       }
+      if (applySingleInteractionEventToState(ev, true)) changed = true;
     });
     if (changed) {
+      state.appliedVisitorEventIds = trimAppliedVisitorEventIds(state.appliedVisitorEventIds);
       saveState(false, true);
       renderFeed();
       renderVisitLogs();
@@ -5191,6 +5307,8 @@ async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
               if (isOwner) {
                 pullOrdersFromFirebaseInbox();
                 pullInteractionsFromFirebaseInbox();
+              } else {
+                pullInteractionsForVisitorReadOnly();
               }
               return false;
             }
@@ -5221,6 +5339,7 @@ async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
       showToast(updated ? '⬇️ داتا لە داتابەیس وەرگیرایەوە' : '✅ هەموو داتاکان تازەن');
     }
     if (validateCurrentDeviceAdminAccess()) { pullOrdersFromFirebaseInbox(); pullInteractionsFromFirebaseInbox(); }
+    else { pullInteractionsForVisitorReadOnly(); }
     return updated;
   } catch (err) {
     window._lastDbPullError = err && err.message ? err.message : 'connection_error';
@@ -5973,6 +6092,10 @@ function savePendingVisitorInteractions(arr) {
   } catch (e) {}
 }
 
+function makeVisitorEventId() {
+  return 'ev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
 function recordPendingVisitorInteraction(ev) {
   if (validateCurrentDeviceAdminAccess()) return;
   const arr = getPendingVisitorInteractions();
@@ -5980,44 +6103,61 @@ function recordPendingVisitorInteraction(ev) {
   savePendingVisitorInteractions(arr);
 }
 
-function applyPendingVisitorInteractionsToState(remoteTs = 0) {
+function applyPendingVisitorInteractionsToState(isRemoteMerge = false, remoteObj = null) {
   if (validateCurrentDeviceAdminAccess()) return;
   const arr = getPendingVisitorInteractions();
   if (!arr.length) return;
   const remaining = [];
   const now = Date.now();
-  const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
+  const maxAgeMs = 30 * 24 * 60 * 60 * 1000;
+  const appliedIds = (remoteObj && remoteObj.appliedVisitorEventIds && typeof remoteObj.appliedVisitorEventIds === 'object')
+    ? remoteObj.appliedVisitorEventIds
+    : ((state.appliedVisitorEventIds && typeof state.appliedVisitorEventIds === 'object') ? state.appliedVisitorEventIds : {});
+
   arr.forEach(ev => {
     if (!ev || (now - Number(ev._localTs || 0)) > maxAgeMs) return;
+    if (isRemoteMerge && ev.eventId && appliedIds[ev.eventId]) {
+      return;
+    }
+
     if (ev.kind === 'comment' && ev.postKey && ev.comment) {
       const inter = getPostInteraction(ev.postKey);
-      if (inter.comments.some(c => c.id === ev.comment.id)) {
+      const alreadyInState = inter.comments.some(c => c.id === ev.comment.id);
+      if (isRemoteMerge && alreadyInState) {
         return;
       }
-      inter.comments.push(stripDangerousProtoKeys(ev.comment));
+      if (!alreadyInState) {
+        inter.comments.push(stripDangerousProtoKeys(ev.comment));
+      }
       remaining.push(ev);
     } else if (ev.kind === 'reply' && ev.postKey && ev.commentId && ev.reply) {
       const inter = getPostInteraction(ev.postKey);
       const cmt = inter.comments.find(c => c.id === ev.commentId);
-      if (cmt) {
-        if (!Array.isArray(cmt.replies)) cmt.replies = [];
-        if (cmt.replies.some(r => r.id === ev.reply.id)) {
-          return;
-        }
-        cmt.replies.push(stripDangerousProtoKeys(ev.reply));
-      }
-      remaining.push(ev);
-    } else if (ev.kind === 'reaction' && ev.postKey) {
-      if (remoteTs && Number(ev._localTs || 0) <= remoteTs) {
+      const alreadyInState = !!(cmt && Array.isArray(cmt.replies) && cmt.replies.some(r => r.id === ev.reply.id));
+      if (isRemoteMerge && alreadyInState) {
         return;
       }
-      const inter = getPostInteraction(ev.postKey);
-      if (ev.reactionType === 'like') inter.likes = Math.max(0, (inter.likes || 0) + (ev.delta || 1));
-      if (ev.reactionType === 'heart') inter.hearts = Math.max(0, (inter.hearts || 0) + (ev.delta || 1));
+      if (cmt) {
+        if (!Array.isArray(cmt.replies)) cmt.replies = [];
+        if (!alreadyInState) cmt.replies.push(stripDangerousProtoKeys(ev.reply));
+      }
+      remaining.push(ev);
+    } else if (ev.kind === 'reaction' || ev.kind === 'comment_reaction' || ev.kind === 'story_reaction') {
+      if (isRemoteMerge) {
+        applySingleInteractionEventToState(ev, false);
+      }
+      remaining.push(ev);
+    } else if (ev.kind === 'comment_edit' || ev.kind === 'comment_delete') {
+      if (isRemoteMerge) {
+        applySingleInteractionEventToState(ev, false);
+      }
       remaining.push(ev);
     }
   });
-  savePendingVisitorInteractions(remaining);
+
+  if (isRemoteMerge) {
+    savePendingVisitorInteractions(remaining);
+  }
 }
 
 function loadState() {
@@ -7209,7 +7349,7 @@ function togglePostReaction(key, type) {
   if (!validateCurrentDeviceAdminAccess()) {
     const isAdded = (type === 'like' ? visitorProfile.likedPosts : visitorProfile.heartedPosts).includes(key);
     const logEntry = isAdded ? state.productInteractions[0] : null;
-    const reactEv = { kind: 'reaction', postKey: key, reactionType: type, delta: isAdded ? 1 : -1, logEntry };
+    const reactEv = { eventId: makeVisitorEventId(), kind: 'reaction', postKey: key, reactionType: type, delta: isAdded ? 1 : -1, logEntry };
     recordPendingVisitorInteraction(reactEv);
     sendInteractionToFirebaseInbox(reactEv);
   }
@@ -7242,7 +7382,7 @@ function addPostComment(postId) {
   };
   inter.comments.push(newCmtObj);
   if (!isOwner) {
-    const cmtEv = { kind: 'comment', postKey: key, comment: newCmtObj };
+    const cmtEv = { eventId: makeVisitorEventId(), kind: 'comment', postKey: key, comment: newCmtObj };
     recordPendingVisitorInteraction(cmtEv);
     sendInteractionToFirebaseInbox(cmtEv);
   }
@@ -7286,7 +7426,9 @@ function toggleCommentReaction(postId, commentId, replyId, type) {
   saveState();
   if (!validateCurrentDeviceAdminAccess()) {
     const isAdded = (type === 'like' ? visitorProfile.likedComments : visitorProfile.heartedComments).includes(reactKey);
-    sendInteractionToFirebaseInbox({ kind: 'comment_reaction', postKey: key, commentId, replyId: replyId || '', reactionType: type, delta: isAdded ? 1 : -1 });
+    const cmtReactEv = { eventId: makeVisitorEventId(), kind: 'comment_reaction', postKey: key, commentId, replyId: replyId || '', reactionType: type, delta: isAdded ? 1 : -1 };
+    recordPendingVisitorInteraction(cmtReactEv);
+    sendInteractionToFirebaseInbox(cmtReactEv);
   }
   renderFeed();
   renderAdminCommentsList();
@@ -7328,7 +7470,7 @@ function submitCommentReply(postId, commentId) {
   };
   cmt.replies.push(newRepObj);
   if (!isOwner) {
-    const repEv = { kind: 'reply', postKey: 'note_' + postId, commentId, reply: newRepObj };
+    const repEv = { eventId: makeVisitorEventId(), kind: 'reply', postKey: 'note_' + postId, commentId, reply: newRepObj };
     recordPendingVisitorInteraction(repEv);
     sendInteractionToFirebaseInbox(repEv);
   }
@@ -7377,6 +7519,11 @@ function saveInlineEditedComment(postId, commentId, replyId) {
     cmt.edited = true;
   }
 
+  if (!isOwner) {
+    const editEv = { eventId: makeVisitorEventId(), kind: 'comment_edit', postKey: 'note_' + postId, commentId, replyId: replyId || '', text: nextText, authorId: visitorProfile.id };
+    recordPendingVisitorInteraction(editEv);
+    sendInteractionToFirebaseInbox(editEv);
+  }
   editingCommentKey = null;
   saveState();
   renderFeed();
@@ -7397,6 +7544,11 @@ function editCommentOrReply(postId, commentId, replyId) {
     if (next && next.trim()) {
       rep.text = next.trim();
       rep.edited = true;
+      if (!isOwner) {
+        const editEv = { eventId: makeVisitorEventId(), kind: 'comment_edit', postKey: 'note_' + postId, commentId, replyId, text: rep.text, authorId: visitorProfile.id };
+        recordPendingVisitorInteraction(editEv);
+        sendInteractionToFirebaseInbox(editEv);
+      }
       saveState();
       renderFeed();
       renderAdminCommentsList();
@@ -7407,6 +7559,11 @@ function editCommentOrReply(postId, commentId, replyId) {
     if (next && next.trim()) {
       cmt.text = next.trim();
       cmt.edited = true;
+      if (!isOwner) {
+        const editEv = { eventId: makeVisitorEventId(), kind: 'comment_edit', postKey: 'note_' + postId, commentId, replyId: '', text: cmt.text, authorId: visitorProfile.id };
+        recordPendingVisitorInteraction(editEv);
+        sendInteractionToFirebaseInbox(editEv);
+      }
       saveState();
       renderFeed();
       renderAdminCommentsList();
@@ -7429,6 +7586,11 @@ function deleteCommentOrReply(postId, commentId, replyId) {
     const cmt = inter.comments[cmtIdx];
     if (!isOwner && cmt.authorId !== visitorProfile.id) return;
     inter.comments.splice(cmtIdx, 1);
+  }
+  if (!isOwner) {
+    const delEv = { eventId: makeVisitorEventId(), kind: 'comment_delete', postKey: 'note_' + postId, commentId, replyId: replyId || '', authorId: visitorProfile.id };
+    recordPendingVisitorInteraction(delEv);
+    sendInteractionToFirebaseInbox(delEv);
   }
   saveState(false, true);
   renderFeed();
@@ -10529,7 +10691,9 @@ function reactToStory(type) {
   saveState();
   if (!validateCurrentDeviceAdminAccess()) {
     const isAdded = (type === 'like' ? visitorProfile.likedStories : visitorProfile.heartedStories).includes(st.id);
-    sendInteractionToFirebaseInbox({ kind: 'story_reaction', storyId: st.id, reactionType: type, delta: isAdded ? 1 : -1 });
+    const stEv = { eventId: makeVisitorEventId(), kind: 'story_reaction', storyId: st.id, reactionType: type, delta: isAdded ? 1 : -1 };
+    recordPendingVisitorInteraction(stEv);
+    sendInteractionToFirebaseInbox(stEv);
   }
   document.getElementById('storyLikeCount').textContent = localizeDigits(st.likes || 0);
   document.getElementById('storyHeartCount').textContent = localizeDigits(st.hearts || 0);
@@ -11653,7 +11817,7 @@ function showFbExternalBrowserPromptIfNeeded() {
     state._remoteSyncedAt = 0;
   }
   ensureStateArrays();
-  applyPendingVisitorInteractionsToState(Number(state._remoteSyncedAt || 0));
+  applyPendingVisitorInteractionsToState(false);
   enforceDeviceAdminSecurity(true);
   applyDarkMode();
   applyThemeColors();
