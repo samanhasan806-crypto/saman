@@ -1,4 +1,5 @@
 ```html
+```html
 <!DOCTYPE html>
 <html lang="ku" dir="rtl">
 <head>
@@ -2850,6 +2851,7 @@ const VISITOR_KEY = 'qaladiza_visitor_profile_v19';
 const VISITOR_CART_KEY = 'qaladiza_visitor_cart_v1';
 const VISITOR_SAVED_KEY = 'qaladiza_visitor_saved_v1';
 const VISITOR_PENDING_INTERACTIONS_KEY = 'qaladiza_visitor_pending_interactions_v1';
+const VISITOR_DELETED_COMMENTS_KEY = 'qaladiza_visitor_deleted_comments_v1';
 const DEVICE_ID_KEY = 'qaladiza_trusted_device_id_v1';
 const LOCAL_ADMIN_EPOCH_KEY = 'qaladiza_local_admin_epoch_v1';
 const LOCAL_DARK_MODE_KEY = 'qaladiza_local_dark_mode_v1';
@@ -4657,6 +4659,7 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   state.dailyNewsItems = notDeleted(state.dailyNewsItems);
   state.stories = notDeleted(state.stories);
   ensureStateArrays();
+  filterDeletedCommentsFromState(!isTrustedOwner);
   sessionAppliedInboxKeys.clear();
   applyPendingVisitorInteractionsToState(true, safeRemote);
 
@@ -4740,6 +4743,7 @@ function applySingleInteractionEventToState(ev, isAdminMode) {
     return true;
   }
   if (ev.kind === 'comment' && ev.postKey && ev.comment) {
+    if (isCommentOrReplyDeleted(ev.comment.id, '')) return false;
     const inter = getPostInteraction(ev.postKey);
     if (!inter.comments.some(c => c.id === ev.comment.id)) {
       inter.comments.push(stripDangerousProtoKeys(ev.comment));
@@ -4748,6 +4752,7 @@ function applySingleInteractionEventToState(ev, isAdminMode) {
     return false;
   }
   if (ev.kind === 'reply' && ev.postKey && ev.commentId && ev.reply) {
+    if (isCommentOrReplyDeleted(ev.commentId, ev.reply.id)) return false;
     const inter = getPostInteraction(ev.postKey);
     const cmt = inter.comments.find(c => c.id === ev.commentId);
     if (cmt) {
@@ -4780,6 +4785,7 @@ function applySingleInteractionEventToState(ev, isAdminMode) {
     return false;
   }
   if (ev.kind === 'comment_reaction' && ev.postKey && ev.commentId) {
+    if (isCommentOrReplyDeleted(ev.commentId, ev.replyId || '')) return false;
     const inter = getPostInteraction(ev.postKey);
     const cmt = inter.comments.find(c => c.id === ev.commentId);
     const target = cmt ? (ev.replyId ? (cmt.replies || []).find(r => r.id === ev.replyId) : cmt) : null;
@@ -4791,11 +4797,12 @@ function applySingleInteractionEventToState(ev, isAdminMode) {
     return false;
   }
   if (ev.kind === 'comment_edit' && ev.postKey && ev.commentId && typeof ev.text === 'string') {
+    if (isCommentOrReplyDeleted(ev.commentId, ev.replyId || '')) return false;
     const inter = getPostInteraction(ev.postKey);
     const cmt = inter.comments.find(c => c.id === ev.commentId);
     const target = cmt ? (ev.replyId ? (cmt.replies || []).find(r => r.id === ev.replyId) : cmt) : null;
     if (target && (!ev.authorId || target.authorId === ev.authorId)) {
-      if (target.text !== ev.text) {
+      if (target.text !== ev.text || !target.edited) {
         target.text = ev.text;
         target.edited = true;
         return true;
@@ -4804,6 +4811,13 @@ function applySingleInteractionEventToState(ev, isAdminMode) {
     return false;
   }
   if (ev.kind === 'comment_delete' && ev.postKey && ev.commentId) {
+    const tombKey = ev.replyId ? ('rep_' + ev.replyId) : ('cmt_' + ev.commentId);
+    if (isAdminMode) {
+      if (!state.deletedTombstones || typeof state.deletedTombstones !== 'object') state.deletedTombstones = {};
+      state.deletedTombstones[tombKey] = Date.now();
+    } else {
+      markVisitorCommentDeleted(ev.replyId ? ev.replyId : ev.commentId);
+    }
     const inter = getPostInteraction(ev.postKey);
     const cmtIdx = inter.comments.findIndex(c => c.id === ev.commentId);
     if (cmtIdx === -1) return false;
@@ -4861,8 +4875,17 @@ async function pullInteractionsForVisitorReadOnly() {
     const remoteApplied = (state.appliedVisitorEventIds && typeof state.appliedVisitorEventIds === 'object') ? state.appliedVisitorEventIds : {};
     const pendingArr = getPendingVisitorInteractions();
     const pendingEventIds = new Set(pendingArr.map(p => p && p.eventId).filter(Boolean));
+    const sortedEntries = Object.entries(data).sort((a, b) => {
+      const tsDiff = Number((a[1] && a[1].ts) || 0) - Number((b[1] && b[1].ts) || 0);
+      return tsDiff !== 0 ? tsDiff : a[0].localeCompare(b[0]);
+    });
+    sortedEntries.forEach(([, ev]) => {
+      if (ev && ev.kind === 'comment_delete' && ev.commentId) {
+        markVisitorCommentDeleted(ev.replyId ? ev.replyId : ev.commentId);
+      }
+    });
     let changed = false;
-    Object.entries(data).forEach(([fbKey, ev]) => {
+    sortedEntries.forEach(([fbKey, ev]) => {
       if (!ev || typeof ev !== 'object') return;
       if (ev.kind === 'visit' || ev.kind === 'share') return;
       if (sessionAppliedInboxKeys.has(fbKey)) return;
@@ -4902,7 +4925,18 @@ async function pullInteractionsFromFirebaseInbox() {
     if (!state._appliedInboxIds || typeof state._appliedInboxIds !== 'object') state._appliedInboxIds = {};
     if (!state.appliedVisitorEventIds || typeof state.appliedVisitorEventIds !== 'object') state.appliedVisitorEventIds = {};
     const processedKeys = [];
-    Object.entries(data).forEach(([fbKey, ev]) => {
+    const sortedAdminEntries = Object.entries(data).sort((a, b) => {
+      const tsDiff = Number((a[1] && a[1].ts) || 0) - Number((b[1] && b[1].ts) || 0);
+      return tsDiff !== 0 ? tsDiff : a[0].localeCompare(b[0]);
+    });
+    if (!state.deletedTombstones || typeof state.deletedTombstones !== 'object') state.deletedTombstones = {};
+    sortedAdminEntries.forEach(([, ev]) => {
+      if (ev && ev.kind === 'comment_delete' && ev.commentId) {
+        const tombKey = ev.replyId ? ('rep_' + ev.replyId) : ('cmt_' + ev.commentId);
+        state.deletedTombstones[tombKey] = Date.now();
+      }
+    });
+    sortedAdminEntries.forEach(([fbKey, ev]) => {
       if (!ev) return;
       processedKeys.push(fbKey);
       if (state._appliedInboxIds[fbKey]) return;
@@ -6103,6 +6137,106 @@ function recordPendingVisitorInteraction(ev) {
   savePendingVisitorInteractions(arr);
 }
 
+function getVisitorDeletedCommentMap() {
+  try {
+    const raw = localStorage.getItem(VISITOR_DELETED_COMMENTS_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+    const now = Date.now();
+    const maxAgeMs = 30 * 24 * 60 * 60 * 1000;
+    const out = {};
+    Object.entries(obj).forEach(([k, ts]) => {
+      if (k && (now - Number(ts || 0)) <= maxAgeMs) out[k] = Number(ts || now);
+    });
+    return out;
+  } catch (e) {
+    return {};
+  }
+}
+
+function markVisitorCommentDeleted(targetId) {
+  if (!targetId) return;
+  try {
+    const map = getVisitorDeletedCommentMap();
+    map[String(targetId)] = Date.now();
+    const entries = Object.entries(map).sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0)).slice(0, 500);
+    const out = {};
+    entries.forEach(([k, v]) => { out[k] = v; });
+    localStorage.setItem(VISITOR_DELETED_COMMENTS_KEY, JSON.stringify(out));
+  } catch (e) {}
+}
+
+function isCommentOrReplyDeleted(commentId, replyId) {
+  const tombs = (state.deletedTombstones && typeof state.deletedTombstones === 'object') ? state.deletedTombstones : {};
+  if (commentId && tombs['cmt_' + commentId]) return true;
+  if (replyId && tombs['rep_' + replyId]) return true;
+  if (!validateCurrentDeviceAdminAccess()) {
+    const delMap = getVisitorDeletedCommentMap();
+    if (commentId && delMap[commentId]) return true;
+    if (replyId && delMap[replyId]) return true;
+  }
+  return false;
+}
+
+function filterDeletedCommentsFromState(includeVisitorDeleted = false) {
+  if (!state.postInteractions || typeof state.postInteractions !== 'object') return;
+  const tombs = (state.deletedTombstones && typeof state.deletedTombstones === 'object') ? state.deletedTombstones : {};
+  const delMap = includeVisitorDeleted ? getVisitorDeletedCommentMap() : {};
+  Object.keys(state.postInteractions).forEach(pk => {
+    const inter = state.postInteractions[pk];
+    if (!inter || !Array.isArray(inter.comments)) return;
+    inter.comments = inter.comments.filter(c => {
+      if (!c || !c.id) return false;
+      if (tombs['cmt_' + c.id] || (includeVisitorDeleted && delMap[c.id])) return false;
+      if (Array.isArray(c.replies)) {
+        c.replies = c.replies.filter(r => r && r.id && !tombs['rep_' + r.id] && !(includeVisitorDeleted && delMap[r.id]));
+      }
+      return true;
+    });
+  });
+}
+
+function updatePendingVisitorCommentEdit(postKey, commentId, replyId, nextText) {
+  if (validateCurrentDeviceAdminAccess()) return;
+  const arr = getPendingVisitorInteractions();
+  const filtered = [];
+  arr.forEach(ev => {
+    if (!ev) return;
+    if (!replyId && ev.kind === 'comment' && ev.comment && ev.comment.id === commentId) {
+      ev.comment = { ...ev.comment, text: nextText, edited: true };
+      filtered.push(ev);
+      return;
+    }
+    if (replyId && ev.kind === 'reply' && ev.commentId === commentId && ev.reply && ev.reply.id === replyId) {
+      ev.reply = { ...ev.reply, text: nextText, edited: true };
+      filtered.push(ev);
+      return;
+    }
+    if (ev.kind === 'comment_edit' && ev.postKey === postKey && ev.commentId === commentId && (ev.replyId || '') === (replyId || '')) {
+      return;
+    }
+    filtered.push(ev);
+  });
+  savePendingVisitorInteractions(filtered);
+}
+
+function removePendingVisitorCommentEvents(postKey, commentId, replyId) {
+  if (validateCurrentDeviceAdminAccess()) return;
+  const arr = getPendingVisitorInteractions();
+  const filtered = arr.filter(ev => {
+    if (!ev) return false;
+    if (!replyId) {
+      if (ev.kind === 'comment' && ev.comment && ev.comment.id === commentId) return false;
+      if (ev.commentId === commentId && (ev.kind === 'reply' || ev.kind === 'comment_edit' || ev.kind === 'comment_reaction')) return false;
+    } else {
+      if (ev.kind === 'reply' && ev.reply && ev.reply.id === replyId) return false;
+      if (ev.commentId === commentId && (ev.replyId || '') === replyId && (ev.kind === 'comment_edit' || ev.kind === 'comment_reaction')) return false;
+    }
+    return true;
+  });
+  savePendingVisitorInteractions(filtered);
+}
+
 function applyPendingVisitorInteractionsToState(isRemoteMerge = false, remoteObj = null) {
   if (validateCurrentDeviceAdminAccess()) return;
   const arr = getPendingVisitorInteractions();
@@ -6121,6 +6255,7 @@ function applyPendingVisitorInteractionsToState(isRemoteMerge = false, remoteObj
     }
 
     if (ev.kind === 'comment' && ev.postKey && ev.comment) {
+      if (isCommentOrReplyDeleted(ev.comment.id, '')) return;
       const inter = getPostInteraction(ev.postKey);
       const alreadyInState = inter.comments.some(c => c.id === ev.comment.id);
       if (isRemoteMerge && alreadyInState) {
@@ -6131,6 +6266,7 @@ function applyPendingVisitorInteractionsToState(isRemoteMerge = false, remoteObj
       }
       remaining.push(ev);
     } else if (ev.kind === 'reply' && ev.postKey && ev.commentId && ev.reply) {
+      if (isCommentOrReplyDeleted(ev.commentId, ev.reply.id)) return;
       const inter = getPostInteraction(ev.postKey);
       const cmt = inter.comments.find(c => c.id === ev.commentId);
       const alreadyInState = !!(cmt && Array.isArray(cmt.replies) && cmt.replies.some(r => r.id === ev.reply.id));
@@ -6142,15 +6278,23 @@ function applyPendingVisitorInteractionsToState(isRemoteMerge = false, remoteObj
         if (!alreadyInState) cmt.replies.push(stripDangerousProtoKeys(ev.reply));
       }
       remaining.push(ev);
-    } else if (ev.kind === 'reaction' || ev.kind === 'comment_reaction' || ev.kind === 'story_reaction') {
+    } else if (ev.kind === 'reaction' || ev.kind === 'story_reaction') {
       if (isRemoteMerge) {
         applySingleInteractionEventToState(ev, false);
       }
       remaining.push(ev);
-    } else if (ev.kind === 'comment_edit' || ev.kind === 'comment_delete') {
+    } else if (ev.kind === 'comment_reaction') {
+      if (isCommentOrReplyDeleted(ev.commentId, ev.replyId || '')) return;
       if (isRemoteMerge) {
         applySingleInteractionEventToState(ev, false);
       }
+      remaining.push(ev);
+    } else if (ev.kind === 'comment_edit') {
+      if (isCommentOrReplyDeleted(ev.commentId, ev.replyId || '')) return;
+      applySingleInteractionEventToState(ev, false);
+      remaining.push(ev);
+    } else if (ev.kind === 'comment_delete') {
+      applySingleInteractionEventToState(ev, false);
       remaining.push(ev);
     }
   });
@@ -7520,6 +7664,7 @@ function saveInlineEditedComment(postId, commentId, replyId) {
   }
 
   if (!isOwner) {
+    updatePendingVisitorCommentEdit('note_' + postId, commentId, replyId || '', nextText);
     const editEv = { eventId: makeVisitorEventId(), kind: 'comment_edit', postKey: 'note_' + postId, commentId, replyId: replyId || '', text: nextText, authorId: visitorProfile.id };
     recordPendingVisitorInteraction(editEv);
     sendInteractionToFirebaseInbox(editEv);
@@ -7545,6 +7690,7 @@ function editCommentOrReply(postId, commentId, replyId) {
       rep.text = next.trim();
       rep.edited = true;
       if (!isOwner) {
+        updatePendingVisitorCommentEdit('note_' + postId, commentId, replyId, rep.text);
         const editEv = { eventId: makeVisitorEventId(), kind: 'comment_edit', postKey: 'note_' + postId, commentId, replyId, text: rep.text, authorId: visitorProfile.id };
         recordPendingVisitorInteraction(editEv);
         sendInteractionToFirebaseInbox(editEv);
@@ -7560,6 +7706,7 @@ function editCommentOrReply(postId, commentId, replyId) {
       cmt.text = next.trim();
       cmt.edited = true;
       if (!isOwner) {
+        updatePendingVisitorCommentEdit('note_' + postId, commentId, '', cmt.text);
         const editEv = { eventId: makeVisitorEventId(), kind: 'comment_edit', postKey: 'note_' + postId, commentId, replyId: '', text: cmt.text, authorId: visitorProfile.id };
         recordPendingVisitorInteraction(editEv);
         sendInteractionToFirebaseInbox(editEv);
@@ -7588,9 +7735,14 @@ function deleteCommentOrReply(postId, commentId, replyId) {
     inter.comments.splice(cmtIdx, 1);
   }
   if (!isOwner) {
+    markVisitorCommentDeleted(replyId ? replyId : commentId);
+    removePendingVisitorCommentEvents('note_' + postId, commentId, replyId || '');
     const delEv = { eventId: makeVisitorEventId(), kind: 'comment_delete', postKey: 'note_' + postId, commentId, replyId: replyId || '', authorId: visitorProfile.id };
     recordPendingVisitorInteraction(delEv);
     sendInteractionToFirebaseInbox(delEv);
+  } else {
+    if (!state.deletedTombstones || typeof state.deletedTombstones !== 'object') state.deletedTombstones = {};
+    state.deletedTombstones[replyId ? ('rep_' + replyId) : ('cmt_' + commentId)] = Date.now();
   }
   saveState(false, true);
   renderFeed();
@@ -7600,8 +7752,19 @@ function deleteCommentOrReply(postId, commentId, replyId) {
 async function deleteAllCommentsGlobal() {
   if (!validateCurrentDeviceAdminAccess()) return;
   if (!(await openConfirmModal('دڵنیایت لە سڕینەوەی هەموو کۆمێنتەکان لە لای خۆت و ناو داتابەیس؟'))) return;
+  if (!state.deletedTombstones || typeof state.deletedTombstones !== 'object') state.deletedTombstones = {};
+  const delAllTs = Date.now();
   Object.keys(state.postInteractions).forEach(k => {
-    if (state.postInteractions[k]) state.postInteractions[k].comments = [];
+    const inter = state.postInteractions[k];
+    if (inter && Array.isArray(inter.comments)) {
+      inter.comments.forEach(c => {
+        if (c && c.id) state.deletedTombstones['cmt_' + c.id] = delAllTs;
+        if (c && Array.isArray(c.replies)) {
+          c.replies.forEach(r => { if (r && r.id) state.deletedTombstones['rep_' + r.id] = delAllTs; });
+        }
+      });
+      inter.comments = [];
+    }
   });
   deleteFromFirebaseInboxPath('interactions');
   saveState(false, true);
@@ -11817,6 +11980,7 @@ function showFbExternalBrowserPromptIfNeeded() {
     state._remoteSyncedAt = 0;
   }
   ensureStateArrays();
+  filterDeletedCommentsFromState(!validateCurrentDeviceAdminAccess());
   applyPendingVisitorInteractionsToState(false);
   enforceDeviceAdminSecurity(true);
   applyDarkMode();
