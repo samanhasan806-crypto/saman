@@ -1,5 +1,4 @@
 ```html
-```html
 <!DOCTYPE html>
 <html lang="ku" dir="rtl">
 <head>
@@ -1901,7 +1900,7 @@
         <div id="serverConnectionStatusAdmin" style="font-weight:800; font-size:12.5px; margin-bottom:8px;"></div>
         <div class="form-group">
           <label class="form-label">لینکی سێرڤەر (Server URL / Backend Endpoint)</label>
-          <input id="otpBackendUrlInput" class="form-input" placeholder="https://your-server.workers.dev">
+          <input id="otpBackendUrlInput" class="form-input" placeholder="https://script.google.com/macros/s/.../exec یان https://your-server.workers.dev">
         </div>
         <div class="form-group">
           <label class="form-label">کلیلی نهێنی سێرڤەر / Server Token (ئارەزوومەندانە)</label>
@@ -2957,6 +2956,34 @@ const TRUSTED_DEVICE_ID = getOrCreateDeviceId();
 
 let EMBEDDED_RUNTIME_DB_CONFIG = null;
 
+function isSafeHttpsEndpointUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s || /\s/.test(s)) return false;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:') return false;
+    if (u.username || u.password) return false;
+    const host = (u.hostname || '').toLowerCase();
+    if (!host || host === 'localhost' || host === '::1' || host === '[::1]' || host.endsWith('.local')) return false;
+    if (/^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host) || /^0\./.test(host)) return false;
+    if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host)) return false;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function isGoogleAppsScriptUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!isSafeHttpsEndpointUrl(s)) return false;
+  try {
+    const u = new URL(s);
+    return u.hostname.toLowerCase() === 'script.google.com' && /\/macros\/s\/[^/]+\/exec$/i.test(u.pathname);
+  } catch (e) {
+    return false;
+  }
+}
+
 function bootstrapSharedDbConfigFromUrlAndEmbedded() {
   try {
     // Security: URL parameters (?db=, ?dbkey=, ?otpapi=) are disabled to prevent remote database hijacking.
@@ -2979,11 +3006,8 @@ function bootstrapSharedDbConfigFromUrlAndEmbedded() {
             localStorage.setItem(FIREBASE_AUTOSYNC_KEY, 'true');
           } catch (storageErr) {}
         }
-        if (cfg.otpEndpoint && /^https:\/\//i.test(cfg.otpEndpoint)) {
-          try { localStorage.setItem(OTP_BACKEND_URL_KEY, cfg.otpEndpoint); } catch (storageErr) {}
-        }
-        if (cfg.serverApiKey) {
-          try { localStorage.setItem(SERVER_API_KEY_STORAGE, cfg.serverApiKey); } catch (storageErr) {}
+        if (cfg.otpEndpoint && isSafeHttpsEndpointUrl(cfg.otpEndpoint)) {
+          try { localStorage.setItem(OTP_BACKEND_URL_KEY, cfg.otpEndpoint.trim().replace(/\/+$/, '')); } catch (storageErr) {}
         }
       }
     }
@@ -4393,8 +4417,8 @@ function getAllUniversalDbConfig() {
   let node = emb.node || DEFAULT_DB_LINK_CONFIG.node;
   let providerType = emb.providerType || DEFAULT_DB_LINK_CONFIG.providerType;
   let apiKey = emb.apiKey || DEFAULT_DB_LINK_CONFIG.apiKey;
-  let otpEndpoint = emb.otpEndpoint || DEFAULT_DB_LINK_CONFIG.otpEndpoint;
-  let serverApiKey = emb.serverApiKey || '';
+  let otpEndpoint = (emb.otpEndpoint && isSafeHttpsEndpointUrl(emb.otpEndpoint)) ? emb.otpEndpoint : DEFAULT_DB_LINK_CONFIG.otpEndpoint;
+  let serverApiKey = '';
   let autoSync = DEFAULT_DB_LINK_CONFIG.autoSync;
 
   try {
@@ -4419,7 +4443,7 @@ function getAllUniversalDbConfig() {
     node: node.replace(/[^a-zA-Z0-9_-]/g, '') || 'qaladiza_spare_parts_main',
     providerType: providerType || 'auto',
     apiKey,
-    otpEndpoint: otpEndpoint.replace(/\/+$/, ''),
+    otpEndpoint: isSafeHttpsEndpointUrl(otpEndpoint) ? otpEndpoint.trim().replace(/\/+$/, '') : '', 
     serverApiKey,
     autoSync
   };
@@ -5189,8 +5213,9 @@ function saveServerSettings() {
   const serverUrl = (document.getElementById('otpBackendUrlInput')?.value || '').trim().replace(/\/+$/, '');
   const serverKey = (document.getElementById('serverApiKeyInput')?.value || '').trim();
   const statusEl = document.getElementById('serverActionStatus');
-  if (serverUrl && !/^https:\/\//i.test(serverUrl)) {
-    showToast('⚠️ لینکی سێرڤەر دەبێت بە https:// دەست پێبکات');
+  if (serverUrl && !isSafeHttpsEndpointUrl(serverUrl)) {
+    showToast('⚠️ لینکی سێرڤەر دەبێت بە https:// دەست پێبکات و لینکێکی دروست و پارێزراو بێت');
+    if (statusEl) statusEl.textContent = '⚠️ لینکی سێرڤەر دروست نییە یان پارێزراو نییە.';
     return;
   }
   try {
@@ -5212,17 +5237,32 @@ async function testServerConnection() {
   if (!validateCurrentDeviceAdminAccess()) return;
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('serverActionStatus');
-  if (!cfg.otpEndpoint) {
-    if (statusEl) statusEl.textContent = '⚠️ تکایە سەرەتا لینکی سێرڤەر بنووسە و پاشەکەوتی بکە.';
+  if (!cfg.otpEndpoint || !isSafeHttpsEndpointUrl(cfg.otpEndpoint)) {
+    if (statusEl) statusEl.textContent = '⚠️ تکایە سەرەتا لینکی دروستی سێرڤەر بنووسە و پاشەکەوتی بکە.';
     return;
   }
   if (statusEl) statusEl.textContent = '⏳ خەریکی پشکنینی پەیوەندی سێرڤەرە...';
   try {
-    const headers = { 'Accept': 'application/json' };
-    if (cfg.serverApiKey) headers['Authorization'] = 'Bearer ' + cfg.serverApiKey;
-    const resp = await fetch(cfg.otpEndpoint, { method: 'GET', headers, cache: 'no-store' });
+    let resp;
+    if (isGoogleAppsScriptUrl(cfg.otpEndpoint)) {
+      const pingUrl = cfg.otpEndpoint + (cfg.otpEndpoint.includes('?') ? '&' : '?') + 'action=ping';
+      resp = await fetch(pingUrl, { method: 'GET', cache: 'no-store', redirect: 'follow' });
+    } else {
+      const headers = { 'Accept': 'application/json' };
+      if (cfg.serverApiKey) headers['Authorization'] = 'Bearer ' + cfg.serverApiKey;
+      resp = await fetch(cfg.otpEndpoint, { method: 'GET', headers, cache: 'no-store' });
+    }
     if (resp.status >= 500) throw new Error('HTTP ' + resp.status);
-    if (statusEl) statusEl.textContent = '✅ سێرڤەر وەڵام دەداتەوە (HTTP ' + resp.status + ')';
+    let serverNote = '';
+    try {
+      const rawTxt = await resp.text();
+      const parsed = JSON.parse(rawTxt);
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.message) serverNote = ' — ' + String(parsed.message).slice(0, 80);
+        else if (parsed.error) serverNote = ' — ' + String(parsed.error).slice(0, 80);
+      }
+    } catch (parseErr) {}
+    if (statusEl) statusEl.textContent = '✅ سێرڤەر بەستراوەتەوە و وەڵام دەداتەوە (HTTP ' + resp.status + ')' + serverNote;
     showToast('✅ پەیوەندی سێرڤەر سەرکەوتووە');
   } catch (err) {
     if (statusEl) statusEl.textContent = '❌ پەیوەندی سێرڤەر شکستی هێنا: ' + (err.message || 'هەڵەی پەیوەندی');
@@ -5583,7 +5623,7 @@ function downloadSiteDataJsonToMobile() {
     const backupObj = {
       exportedAt: new Date().toISOString(),
       app: 'QaladizaSpareParts',
-      dbConfig: getAllUniversalDbConfig(),
+      dbConfig: (() => { const c = { ...getAllUniversalDbConfig() }; delete c.serverApiKey; delete c.apiKey; return c; })(),
       data: buildPublicShareableDbPayload()
     };
     const jsonStr = JSON.stringify(backupObj, null, 2);
@@ -5729,9 +5769,9 @@ function downloadSiteCodeAndDataHtmlToMobile() {
       url: cfg.url || '',
       node: cfg.node || 'qaladiza_spare_parts_main',
       providerType: cfg.providerType || 'auto',
-      apiKey: cfg.apiKey || '',
+      apiKey: '',
       otpEndpoint: cfg.otpEndpoint || '',
-      serverApiKey: cfg.serverApiKey || '',
+      serverApiKey: '',
       adminEmailHash: effHashes.emailHash || '',
       adminPassHash: effHashes.passHash || ''
     });
@@ -5804,11 +5844,8 @@ async function uploadFullSiteOrBackupFromMobile(e) {
             if (upCfg.apiKey) localStorage.setItem(DB_API_KEY_STORAGE, upCfg.apiKey);
             localStorage.setItem(FIREBASE_AUTOSYNC_KEY, 'true');
           }
-          if (upCfg.otpEndpoint && /^https:\/\//i.test(upCfg.otpEndpoint)) {
-            localStorage.setItem(OTP_BACKEND_URL_KEY, upCfg.otpEndpoint);
-          }
-          if (upCfg.serverApiKey) {
-            localStorage.setItem(SERVER_API_KEY_STORAGE, upCfg.serverApiKey);
+          if (upCfg.otpEndpoint && isSafeHttpsEndpointUrl(upCfg.otpEndpoint)) {
+            localStorage.setItem(OTP_BACKEND_URL_KEY, upCfg.otpEndpoint.trim().replace(/\/+$/, ''));
           }
         }
       } catch (cfgErr) {}
@@ -5856,9 +5893,9 @@ async function uploadFullSiteOrBackupFromMobile(e) {
         url: cfg.url || '',
         node: cfg.node || 'qaladiza_spare_parts_main',
         providerType: cfg.providerType || 'auto',
-        apiKey: cfg.apiKey || '',
+        apiKey: '',
         otpEndpoint: cfg.otpEndpoint || '',
-        serverApiKey: cfg.serverApiKey || '',
+        serverApiKey: '',
         adminEmailHash: effHashes.emailHash || '',
         adminPassHash: effHashes.passHash || ''
       }) + '</scr' + 'ipt>';
@@ -11129,23 +11166,47 @@ function updateForgotChannelPreview() {
   else targetInp.value = state.phone || '';
 }
 
+let otpFailCount = 0;
+
 async function dispatchRealBackendOtp(purpose, channel, target) {
   const cfg = getAllUniversalDbConfig();
-  if (!cfg.otpEndpoint) {
+  if (!cfg.otpEndpoint || !isSafeHttpsEndpointUrl(cfg.otpEndpoint)) {
     return {
       ok: false,
-      msg: '⚠️ سێرڤەری ڕاستەقینەی OTP نەبەستراوەتەوە. تکایە لە بەشی «داتابەیس» لینکی سێرڤەری OTP دابنێ تا کۆدی پشتڕاستکردنەوە بۆ ژمارە مۆبایل، واتسئاپ یان ئیمێڵ بنێردرێت.'
+      msg: '⚠️ سێرڤەری ڕاستەقینەی OTP نەبەستراوەتەوە. تکایە لە بەشی «داتابەیس و سێرڤەر» لینکی سێرڤەری OTP دابنێ تا کۆدی پشتڕاستکردنەوە بنێردرێت.'
     };
   }
   try {
-    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
-    if (cfg.serverApiKey) headers['Authorization'] = 'Bearer ' + cfg.serverApiKey;
-    const resp = await fetch(cfg.otpEndpoint + '/send', {
+    const isGas = isGoogleAppsScriptUrl(cfg.otpEndpoint);
+    const endpoint = isGas ? cfg.otpEndpoint : (cfg.otpEndpoint + '/send');
+    const payload = {
+      action: 'send',
+      purpose,
+      channel,
+      target,
+      email: channel === 'email' ? target : '',
+      deviceId: TRUSTED_DEVICE_ID
+    };
+    const headers = isGas
+      ? { 'Content-Type': 'text/plain;charset=utf-8' }
+      : { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    if (cfg.serverApiKey) {
+      if (isGas) payload.token = cfg.serverApiKey;
+      else headers['Authorization'] = 'Bearer ' + cfg.serverApiKey;
+    }
+    const resp = await fetch(endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ purpose, channel, target, deviceId: TRUSTED_DEVICE_ID })
+      redirect: 'follow',
+      body: JSON.stringify(payload)
     });
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const rawTxt = await resp.text();
+    let data = null;
+    try { data = JSON.parse(rawTxt); } catch (jsonErr) {}
+    if (!resp.ok || (data && (data.success === false || data.ok === false))) {
+      const errMsg = (data && (data.error || data.message)) ? String(data.error || data.message) : ('HTTP ' + resp.status);
+      return { ok: false, msg: '❌ ناردنی کۆد سەرکەوتوو نەبوو: ' + errMsg };
+    }
     return { ok: true, msg: '✅ کۆدی پشتڕاستکردنەوە لەلایەن سێرڤەرەوە نێردرا بۆ ' + target };
   } catch (e) {
     return { ok: false, msg: '❌ ناردنی کۆد لە سێرڤەرەوە سەرکەوتوو نەبوو: ' + (e.message || 'هەڵەی پەیوەندی') };
@@ -11154,18 +11215,36 @@ async function dispatchRealBackendOtp(purpose, channel, target) {
 
 async function verifyRealBackendOtp(purpose, channel, target, code) {
   const cfg = getAllUniversalDbConfig();
-  if (!cfg.otpEndpoint) return false;
+  if (!cfg.otpEndpoint || !isSafeHttpsEndpointUrl(cfg.otpEndpoint) || !code) return false;
   try {
-    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
-    if (cfg.serverApiKey) headers['Authorization'] = 'Bearer ' + cfg.serverApiKey;
-    const resp = await fetch(cfg.otpEndpoint + '/verify', {
+    const isGas = isGoogleAppsScriptUrl(cfg.otpEndpoint);
+    const endpoint = isGas ? cfg.otpEndpoint : (cfg.otpEndpoint + '/verify');
+    const payload = {
+      action: 'verify',
+      purpose,
+      channel,
+      target,
+      email: channel === 'email' ? target : '',
+      code: String(code).trim(),
+      deviceId: TRUSTED_DEVICE_ID
+    };
+    const headers = isGas
+      ? { 'Content-Type': 'text/plain;charset=utf-8' }
+      : { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    if (cfg.serverApiKey) {
+      if (isGas) payload.token = cfg.serverApiKey;
+      else headers['Authorization'] = 'Bearer ' + cfg.serverApiKey;
+    }
+    const resp = await fetch(endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ purpose, channel, target, code, deviceId: TRUSTED_DEVICE_ID })
+      redirect: 'follow',
+      body: JSON.stringify(payload)
     });
     if (!resp.ok) return false;
-    const data = await resp.json();
-    return !!(data && data.verified === true);
+    const rawTxt = await resp.text();
+    const data = JSON.parse(rawTxt);
+    return !!(data && data.verified === true && data.success !== false);
   } catch (e) {
     return false;
   }
@@ -11211,13 +11290,25 @@ async function confirmForgotPasswordReset() {
     return;
   }
 
-  const verified = await verifyRealBackendOtp('forgot_password', activeOtpFlow.forgot.channel, activeOtpFlow.forgot.target, code);
+  const flowForgot = activeOtpFlow.forgot;
+  if (!flowForgot || !flowForgot.target || !flowForgot.expiresAt || Date.now() > flowForgot.expiresAt) {
+    showToast('⚠️ کاتی کۆدی پشتڕاستکردنەوە بەسەرچووە، تکایە داوای کۆدێکی نوێ بکە');
+    return;
+  }
+  const verified = await verifyRealBackendOtp('forgot_password', flowForgot.channel, flowForgot.target, code);
   if (!verified) {
-    logSecurityEvent('هەوڵی گۆڕینی پاسۆرد بە کۆدی هەڵە', 'کەناڵ: ' + (activeOtpFlow.forgot.channel || 'نەزانراو'));
+    otpFailCount += 1;
+    if (otpFailCount >= 5) {
+      loginLockUntil = Date.now() + 5 * 60 * 1000;
+      otpFailCount = 0;
+    }
+    logSecurityEvent('هەوڵی گۆڕینی پاسۆرد بە کۆدی هەڵە', 'کەناڵ: ' + (flowForgot.channel || 'نەزانراو'));
     saveState();
     showToast('❌ کۆدی پشتڕاستکردنەوە هەڵەیە یان سێرڤەری OTP نەبەستراوەتەوە');
     return;
   }
+  otpFailCount = 0;
+  activeOtpFlow.forgot = { requestedAt: 0, expiresAt: 0, channel: '', target: '' };
 
   state.adminPassHash = await hashPasswordSalted(newPass);
   state.adminSessionEpoch = Number(state.adminSessionEpoch || 1) + 1;
@@ -11259,11 +11350,25 @@ async function confirmBurnSiteAction() {
     showToast('❌ ئیمێڵ یان پاسۆرد هەڵەیە');
     return;
   }
-  const verified = await verifyRealBackendOtp('burn_site', activeOtpFlow.burn.channel, activeOtpFlow.burn.target, code);
+  const flowBurn = activeOtpFlow.burn;
+  if (!flowBurn || !flowBurn.target || !flowBurn.expiresAt || Date.now() > flowBurn.expiresAt) {
+    showToast('⚠️ کاتی کۆدی پشتڕاستکردنەوە بەسەرچووە، تکایە داوای کۆدێکی نوێ بکە');
+    return;
+  }
+  const verified = await verifyRealBackendOtp('burn_site', flowBurn.channel, flowBurn.target, code);
   if (!verified) {
+    otpFailCount += 1;
+    if (otpFailCount >= 5) {
+      loginLockUntil = Date.now() + 5 * 60 * 1000;
+      otpFailCount = 0;
+    }
+    logSecurityEvent('هەوڵی سڕینەوەی سایت بە کۆدی هەڵە', 'کەناڵ: ' + (flowBurn.channel || 'نەزانراو'));
+    saveState();
     showToast('❌ کۆدی پشتڕاستکردنەوەی سێرڤەر هەڵەیە یان نەبەستراوەتەوە');
     return;
   }
+  otpFailCount = 0;
+  activeOtpFlow.burn = { requestedAt: 0, expiresAt: 0, channel: '', target: '' };
   state.siteBurned = true;
   state.sitePaused = true;
   state.products = [];
