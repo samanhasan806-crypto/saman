@@ -2183,6 +2183,7 @@
     </div>
     <div class="profile-header">
       <button id="adminCornerBtn" type="button" class="admin-secret-spot-btn" onclick="handleAdminCornerClick()" aria-label="Admin"></button>
+      <span id="profileCornerFlower" aria-hidden="true" style="position:absolute; top:72px; right:18px; font-size:28px; line-height:1; pointer-events:none; user-select:none;">🌸</span>
       <div class="story-avatar-shell" onclick="handleAvatarOrStoryTap()">
         <div id="avatarRing" class="avatar-ring-wrap">
           <div class="avatar-inner">
@@ -9441,44 +9442,89 @@ function clearAllVisitorHistoryOrders() {
   openVisitorOrderHistoryModal();
 }
 
+function moveVisitorHistoryOrderToCart(orderId) {
+  const ord = getVisitorOrderHistory().find(o => o.id === orderId);
+  if (!ord || !Array.isArray(ord.items)) return;
+  let moved = 0;
+  const now = Date.now();
+  ord.items.forEach(it => {
+    const prod = state.products.find(p => p.id === it.productId);
+    if (!prod || prod.available === false) return;
+    const qtyToAdd = Math.max(1, Number(it.qty || 1));
+    const existing = state.cart.find(c => c.id === prod.id);
+    if (existing) {
+      existing.qty += qtyToAdd;
+      existing.addedAt = now;
+    } else {
+      state.cart.push({ id: prod.id, qty: qtyToAdd, addedAt: now });
+    }
+    moved++;
+  });
+  if (!moved) {
+    const noneMsgs = {
+      ckb: '⚠️ ئەو کاڵایانە لە ئێستادا بەردەست نین',
+      kmr: '⚠️ ئەڤ کەلوپەلە ل نها دا بەردەست نینن',
+      ar: '⚠️ هذه المنتجات غير متوفرة حالياً',
+      en: '⚠️ Those items are currently unavailable'
+    };
+    showToast(noneMsgs[currentLang] || noneMsgs.ckb);
+    return;
+  }
+  saveState(true);
+  updateBadges();
+  closeModal('visitorOrderHistoryModal');
+  openCartModal();
+  const okMsgs = {
+    ckb: '🛒 کاڵاکان گواسترانەوە بۆ سەبەتەی کڕین (دەتوانیت دەستکارییان بکەیت)',
+    kmr: '🛒 کەلوپەل هاتنە ڤەگوهاستن بۆ سەبەتێ (دشێی دەستکاریێ بکەی)',
+    ar: '🛒 تم نقل المنتجات إلى سلة التسوق (يمكنك تعديلها الآن)',
+    en: '🛒 Items moved to cart (you can edit or reorder now)'
+  };
+  showToast(okMsgs[currentLang] || okMsgs.ckb);
+}
+
 function openVisitorOrderHistoryModal() {
   const labels = {
     ckb: {
       title: '📦 داواکارییە نێردراوەکانم',
-      note: '⏳ تا ١ ساڵ دەمێنێتەوە و دواتر خۆکار دەسڕێتەوە',
+      note: '⏳ تا ١ ساڵ دەمێنێتەوە و دواتر خۆکار دەسڕێتەوە (پەنجە بدە لە وێنە بۆ زوم)',
       clearAll: '🗑️ سڕینەوەی هەمووی',
       empty: 'هێشتا هیچ داواکارییەکت نەناردووە (٠)',
       delOne: '🗑️ سڕینەوە',
+      toCart: '🛒 گواستنەوە بۆ سەبەتە / دووبارە کڕین',
       total: 'کۆی گشتی',
       wa: '💬 واتسئاپ',
       msg: '⚡ مەسنجەر'
     },
     kmr: {
       title: '📦 داخوازیێن من یێن هنارتی',
-      note: '⏳ هەتا ١ سال دمینیت و پاشان ب خۆکار دهێتە ژێبرن',
+      note: '⏳ هەتا ١ سال دمینیت و پاشان ب خۆکار دهێتە ژێبرن (پەنجێ ل وێنەی بدە بۆ زوم)',
       clearAll: '🗑️ ژێبرنا هەمیێ',
       empty: 'هێشتا تە چ داخوازی نەهنارتینە (٠)',
       delOne: '🗑️ ژێبرن',
+      toCart: '🛒 ڤەگوهاستن بۆ سەبەتێ / دوبارە کرین',
       total: 'کۆما گشتی',
       wa: '💬 واتسئاپ',
       msg: '⚡ مەسنجەر'
     },
     ar: {
       title: '📦 طلباتي المرسلة',
-      note: '⏳ تبقى محفوظة لمدة سنة واحدة ثم تُحذف تلقائياً',
+      note: '⏳ تبقى محفوظة لمدة سنة واحدة ثم تُحذف تلقائياً (اضغط على الصورة للتكبير)',
       clearAll: '🗑️ حذف الكل',
       empty: 'لم تقم بإرسال أي طلبات بعد (0)',
       delOne: '🗑️ حذف',
+      toCart: '🛒 نقل إلى السلة / إعادة الشراء',
       total: 'المجموع الكلي',
       wa: '💬 واتساب',
       msg: '⚡ ماسنجر'
     },
     en: {
       title: '📦 My Sent Orders',
-      note: '⏳ Kept for 1 year, then automatically deleted',
+      note: '⏳ Kept for 1 year, then automatically deleted (tap photo to zoom)',
       clearAll: '🗑️ Delete All',
       empty: 'You have not sent any orders yet (0)',
       delOne: '🗑️ Delete',
+      toCart: '🛒 Move to Cart / Reorder',
       total: 'Total',
       wa: '💬 WhatsApp',
       msg: '⚡ Messenger'
@@ -9504,17 +9550,26 @@ function openVisitorOrderHistoryModal() {
     } else {
       box.innerHTML = list.map(o => {
         const chLabel = o.channel === 'messenger' ? L.msg : L.wa;
-        const itemsHtml = (o.items || []).map(it =>
-          '<div style="font-size:12.5px; color:var(--text);">• ' + escapeHtml(translateTextByLang(it.title, currentLang)) + ' × ' + localizeDigits(it.qty || 1) + '</div>'
-        ).join('');
-        return '<div class="box-card" style="padding:10px 12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px;">' +
+        const itemsHtml = (o.items || []).map(it => {
+          const liveProd = state.products.find(p => p.id === it.productId);
+          const thumb = it.thumbUrl || (liveProd ? getProductPrimaryThumb(liveProd) : DEFAULT_AVATAR);
+          return '<div style="display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px dashed var(--border);">' +
+            '<img src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" style="width:44px; height:44px; object-fit:cover; border-radius:8px; cursor:zoom-in; border:1px solid var(--border); flex-shrink:0;">' +
+            '<div style="flex:1; min-width:0; font-size:12.5px; color:var(--text);">' +
+              '<div style="font-weight:800;">' + escapeHtml(translateTextByLang(it.title, currentLang)) + '</div>' +
+              '<div style="font-size:11.5px; color:var(--muted);">× ' + localizeDigits(it.qty || 1) + ' — ' + formatCurrencyLocalized((Number(it.price || 0) * Number(it.qty || 1)), it.currency || 'IQD', currentLang) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        return '<div class="box-card" style="padding:10px 12px; margin-bottom:10px; border:1px solid var(--border); border-radius:10px;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">' +
             '<strong>' + escapeHtml(o.code || '') + ' · ' + chLabel + '</strong>' +
             '<button type="button" class="sm-btn red" onclick="deleteVisitorHistoryOrder(\'' + safeId(o.id) + '\')">' + L.delOne + '</button>' +
           '</div>' +
-          '<div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">🕒 ' + formatFullDateTimeDisplay(o.ts) + '</div>' +
+          '<div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">📅 ' + formatFullDateTimeDisplay(o.ts) + '</div>' +
           itemsHtml +
-          (o.grandStr ? '<div style="margin-top:6px; font-weight:800; color:#137333; font-size:13px;">' + L.total + ': ' + escapeHtml(o.grandStr) + '</div>' : '') +
+          (o.grandStr ? '<div style="margin-top:8px; font-weight:800; color:#137333; font-size:13px;">' + L.total + ': ' + escapeHtml(o.grandStr) + '</div>' : '') +
+          '<button type="button" class="btn-full" style="margin-top:8px; background:var(--primary); padding:8px; font-size:13px;" onclick="moveVisitorHistoryOrderToCart(\'' + safeId(o.id) + '\')">' + L.toCart + '</button>' +
         '</div>';
       }).join('');
     }
