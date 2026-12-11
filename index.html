@@ -1479,7 +1479,10 @@
     </div>
 
     <div id="tabOrders" class="box-card admin-tab-pane hidden">
-      <div class="box-title"><span>📦 لیستی داواکاری مشتەرییەکان (پەنجە بدە لە وێنەی کاڵاکان بۆ زومکردن)</span></div>
+      <div class="box-title">
+        <span>📦 لیستی داواکاری مشتەرییەکان (پەنجە بدە لە وێنەی کاڵاکان بۆ زومکردن)</span>
+        <button type="button" class="sm-btn blue" onclick="testAdminOrderBell()">🔔 تاقیکردنەوەی زەنگ</button>
+      </div>
       <input id="orderSearchQuery" class="search-box" style="margin-bottom:10px; width:100%;" placeholder="🔍 گەڕان بە کۆدی لیست (ORD-...)، ناو، ژمارەی کڕیار، یان ناونیشان..." oninput="renderAdminOrders()">
       <div id="adminOrdersList"></div>
     </div>
@@ -2918,6 +2921,9 @@ if (typeof document !== 'undefined') {
 
 function playWhatsAppLikeOrderTone() {
   try {
+    if (navigator.vibrate) navigator.vibrate([220, 100, 220]);
+  } catch (e) {}
+  try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     if (!_waAudioCtx) _waAudioCtx = new AudioCtx();
@@ -2927,16 +2933,18 @@ function playWhatsAppLikeOrderTone() {
     const ctx = _waAudioCtx;
     const now = ctx.currentTime;
     const notes = [
-      { freq: 1318.51, start: 0.00, dur: 0.14 }, // E6
-      { freq: 1760.00, start: 0.13, dur: 0.24 }  // A6
+      { freq: 1318.51, start: 0.00, dur: 0.15 }, // E6
+      { freq: 1760.00, start: 0.14, dur: 0.26 }, // A6
+      { freq: 1318.51, start: 0.48, dur: 0.15 }, // E6 (repeat chime)
+      { freq: 1760.00, start: 0.62, dur: 0.30 }  // A6
     ];
     notes.forEach(n => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
+      osc.type = 'triangle';
       osc.frequency.setValueAtTime(n.freq, now + n.start);
       gain.gain.setValueAtTime(0.0001, now + n.start);
-      gain.gain.exponentialRampToValueAtTime(0.28, now + n.start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.65, now + n.start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -2944,6 +2952,12 @@ function playWhatsAppLikeOrderTone() {
       osc.stop(now + n.start + n.dur + 0.02);
     });
   } catch (e) {}
+}
+
+function testAdminOrderBell() {
+  unlockNotificationAudio();
+  playWhatsAppLikeOrderTone();
+  showToast('🔔 زەنگی ئاگادارکردنەوەی داواکاری تاقیکرایەوە');
 }
 const VISITOR_PENDING_INTERACTIONS_KEY = 'qaladiza_visitor_pending_interactions_v1';
 const VISITOR_DELETED_COMMENTS_KEY = 'qaladiza_visitor_deleted_comments_v1';
@@ -5143,6 +5157,8 @@ async function pullOrdersFromFirebaseInbox() {
     const data = await resp.json();
     if (!data || typeof data !== 'object') return;
     let added = 0;
+    let addedFresh = 0;
+    const nowMs = Date.now();
     const tombs = state.deletedTombstones || {};
     Object.entries(data).forEach(([fbKey, o]) => {
       if (!o || !o.id) return;
@@ -5155,13 +5171,14 @@ async function pullOrdersFromFirebaseInbox() {
         cleanOrder._fbInboxKey = fbKey;
         state.orders.unshift(cleanOrder);
         added++;
+        if (cleanOrder.ts && (nowMs - Number(cleanOrder.ts)) < 300000) addedFresh++;
       }
     });
     if (added > 0) {
       state.orders.sort((a, b) => (b.ts || 0) - (a.ts || 0));
       saveState(true);
       renderAdminOrders();
-      if (_hasInitialOrderPullDone && validateCurrentDeviceAdminAccess()) {
+      if ((_hasInitialOrderPullDone || addedFresh > 0) && validateCurrentDeviceAdminAccess()) {
         playWhatsAppLikeOrderTone();
         showToast('🔔 داواکارییەکی نوێ هات! (' + localizeDigits(added) + ')');
       }
@@ -5710,7 +5727,10 @@ function startUniversalDbAutoSyncLoop() {
 
   startFirebaseSseStream(cfg);
   AUTO_DB_PUSH_CONF.pollTimer = setInterval(() => {
-    if (document.visibilityState === 'visible') pullStateFromUniversalDb(true);
+    if (document.visibilityState === 'visible') {
+      pullStateFromUniversalDb(true);
+      if (validateCurrentDeviceAdminAccess()) pullOrdersFromFirebaseInbox();
+    }
   }, AUTO_DB_PUSH_CONF.pollIntervalMs);
 }
 
