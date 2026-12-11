@@ -2583,6 +2583,27 @@
   </div>
 </div>
 
+<div id="messengerGuideModal" class="modal">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-head">
+      <strong>⚡ ناردنی داواکاری بۆ مەسنجەر</strong>
+      <button type="button" class="close-x" onclick="closeModal('messengerGuideModal')">✕</button>
+    </div>
+    <div style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:10px 12px; border-radius:10px; font-weight:700; margin-bottom:10px; font-size:14px;">
+      ✅ داواکارییەکەت تۆمارکرا و لیستی کاڵاکان کۆپی کرا!
+    </div>
+    <div style="font-size:13.5px; line-height:1.75; margin-bottom:10px;">
+      <div>١. پەنجە بنێ بە دوگمەی <strong>کردنەوەی مەسنجەری پەیج</strong> لە خوارەوە.</div>
+      <div>٢. لەناو چاتی مەسنجەردا، پەنجە بە خانەی نووسیندا بنێ و <strong>Paste (لصق)</strong> بکە، پاشان بینێرە.</div>
+    </div>
+    <textarea id="messengerOrderPreview" readonly rows="5" style="width:100%; box-sizing:border-box; padding:8px; border-radius:8px; border:1px solid var(--border, #cbd5e1); font-size:12.5px; background:var(--bg, #f8fafc); color:var(--text, #0f172a); margin-bottom:10px; resize:none;"></textarea>
+    <div style="display:grid; grid-template-columns:1fr; gap:8px;">
+      <button type="button" id="btnOpenMessengerNow" class="btn-full" style="background:var(--messenger); font-size:15px; padding:12px;" onclick="openMessengerAfterGuide()">⚡ کردنەوەی مەسنجەری پەیج</button>
+      <button type="button" class="btn-full" style="background:#475569;" onclick="copyMessengerOrderAgain()">📋 دووبارە کۆپیکردنەوەی لیست</button>
+    </div>
+  </div>
+</div>
+
 <div id="loginModal" class="modal">
   <div class="modal-box" style="max-width:400px;">
     <div class="modal-head">
@@ -3886,7 +3907,7 @@ const i18n = {
     delivery_time_lbl: 'کاتی گەیشتن',
     delivery_day_night_note: '⏰ تێبینی: کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو.',
     grand_total_lbl: 'کۆی گشتی',
-    send_wa: 'ناردن بۆ واتسئاپ', send_msg: 'ڕاستەوخۆ بۆ مەسنجەری پەیج',
+    send_wa: 'ناردن بۆ واتسئاپ (خۆکار)', send_msg: 'ڕاستەوخۆ بۆ مەسنجەری پەیج',
     order_channels_disabled: '⚠️ لە ئێستادا ناردنی لیستی کاڵا بۆ واتسئاپ و مەسنجەر لەلایەن بەڕێوەبەرەوە ڕاگیراوە.',
     comment_placeholder: 'کۆمێنتێک بنووسە...', reply_placeholder: 'وەڵامێک بنووسە...',
     reply_btn: 'وەڵامدانەوە', edit_btn: 'دەستکاری', delete_btn: 'سڕینەوە',
@@ -4069,7 +4090,7 @@ const i18n = {
     delivery_time_lbl: 'Delivery Time',
     delivery_day_night_note: '⏰ Note: Exact arrival time (day or night) is not fixed.',
     grand_total_lbl: 'Grand Total',
-    send_wa: 'Send to WhatsApp', send_msg: 'Direct to Page Messenger',
+    send_wa: 'Send to WhatsApp (Auto)', send_msg: 'Direct to Page Messenger',
     order_channels_disabled: '⚠️ Sending order lists to WhatsApp and Messenger is currently disabled by the admin.',
     comment_placeholder: 'Write a comment...', reply_placeholder: 'Write a reply...',
     reply_btn: 'Reply', edit_btn: 'Edit', delete_btn: 'Delete',
@@ -9535,23 +9556,68 @@ function submitOrder(channel) {
     openSafeExternalUrl('https://wa.me/' + cleanWa + '?text=' + encodeURIComponent(msgText));
   } else {
     const pageLink = formatMessengerPageUrl(state.messengerPageLink, state.fbPage);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(msgText).catch(() => {});
-    }
+    copyTextReliably(msgText);
     if (!pageLink || pageLink === '#') {
       showToast('⚠️ تکایە لە ژووری بەڕێوەبەر لینکی مەسنجەری پەیج دابنێ (لیستەکە کۆپی کرا)');
       return;
     }
     const cleanBase = pageLink.split('?')[0].split('#')[0].replace(/\/+$/, '');
-    const targetUrl = cleanBase;
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-    if (isMobile) {
-      window.location.href = targetUrl;
-    } else {
-      const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
-      if (!win) window.location.href = targetUrl;
-    }
-    showToast('⚡ مەسنجەری پەیج کرایەوە؛ لیستەکە کۆپی کراوە، تەنها Paste بکە');
+    window._pendingMessengerTargetUrl = cleanBase;
+    window._pendingMessengerOrderText = msgText;
+    const prevEl = document.getElementById('messengerOrderPreview');
+    if (prevEl) prevEl.value = msgText;
+    openModal('messengerGuideModal');
+    showToast('✅ لیستەکە کۆپی کرا');
+  }
+}
+
+
+function copyTextReliably(text) {
+  const val = String(text || '');
+  if (!val) return false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(val).catch(() => {});
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = val;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, val.length);
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function copyMessengerOrderAgain() {
+  const txt = window._pendingMessengerOrderText || (document.getElementById('messengerOrderPreview') && document.getElementById('messengerOrderPreview').value) || '';
+  copyTextReliably(txt);
+  showToast('📋 لیستی داواکاری دووبارە کۆپی کرا');
+}
+
+function openMessengerAfterGuide() {
+  const txt = window._pendingMessengerOrderText || '';
+  if (txt) copyTextReliably(txt);
+  const targetUrl = window._pendingMessengerTargetUrl || formatMessengerPageUrl(state.messengerPageLink, state.fbPage);
+  if (!targetUrl || targetUrl === '#') {
+    showToast('⚠️ لینکی مەسنجەری پەیج دیاری نەکراوە');
+    return;
+  }
+  closeModal('messengerGuideModal');
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (isMobile) {
+    window.location.href = targetUrl;
+  } else {
+    const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (!win) window.location.href = targetUrl;
   }
 }
 
