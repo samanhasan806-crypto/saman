@@ -2598,7 +2598,7 @@
     </div>
     <textarea id="messengerOrderPreview" readonly rows="5" style="width:100%; box-sizing:border-box; padding:8px; border-radius:8px; border:1px solid var(--border, #cbd5e1); font-size:12.5px; background:var(--bg, #f8fafc); color:var(--text, #0f172a); margin-bottom:10px; resize:none;"></textarea>
     <div style="display:grid; grid-template-columns:1fr; gap:8px;">
-      <a id="btnOpenMessengerNow" href="https://m.me/westay.salaja" target="_blank" rel="noopener noreferrer" class="btn-full" style="background:var(--messenger); font-size:15px; padding:12px; display:block; text-align:center; text-decoration:none; color:#fff; box-sizing:border-box;" onclick="openMessengerAfterGuide(event)" data-t="msg_guide_open_btn">⚡ کردنەوەی مەسنجەری پەیج</a>
+      <button type="button" id="btnOpenMessengerNow" class="btn-full" style="background:var(--messenger); font-size:15px; padding:12px;" onclick="openMessengerAfterGuide()" data-t="msg_guide_open_btn">⚡ کردنەوەی مەسنجەری پەیج</button>
       <button type="button" class="btn-full" style="background:#475569;" onclick="copyMessengerOrderAgain()" data-t="msg_guide_copy_btn">📋 دووبارە کۆپیکردنەوەی لیست</button>
     </div>
   </div>
@@ -9692,18 +9692,20 @@ function copyMessengerOrderAgain() {
   showToast(((i18n[currentLang] || i18n.ckb).msg_recopied_toast) || '📋 لیستی داواکاری دووبارە کۆپی کرا');
 }
 
-function openMessengerAfterGuide(ev) {
-  const txt = window._pendingMessengerOrderText || '';
-  if (txt) copyTextReliably(txt);
+function openMessengerAfterGuide() {
   const targetUrl = window._pendingMessengerTargetUrl || formatMessengerPageUrl(state.messengerPageLink, state.fbPage);
   if (!targetUrl || targetUrl === '#') {
-    if (ev && ev.preventDefault) ev.preventDefault();
     showToast('⚠️ لینکی مەسنجەری پەیج دیاری نەکراوە');
     return;
   }
-  const openAnchor = document.getElementById('btnOpenMessengerNow');
-  if (openAnchor) openAnchor.href = targetUrl;
-  setTimeout(() => closeModal('messengerGuideModal'), 250);
+  closeModal('messengerGuideModal');
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (isMobile) {
+    window.location.href = targetUrl;
+  } else {
+    const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (!win) window.location.href = targetUrl;
+  }
 }
 
 function updateUnreadOrdersBadges() {
