@@ -2919,9 +2919,22 @@ if (typeof document !== 'undefined') {
   });
 }
 
+function showAdminOrderSystemNotification(addedCount) {
+  try {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification('📦 داواکاری نوێ هات! (' + localizeDigits(addedCount) + ')', {
+        body: 'کڕیارێک لیستی داواکاری ناردووە — پەنجە بدە بۆ بینینی لە ژووری بەڕێوەبەر.',
+        vibrate: [300, 120, 300, 120, 300],
+        requireInteraction: true,
+        tag: 'qaladiza-new-order'
+      });
+    }
+  } catch (e) {}
+}
+
 function playWhatsAppLikeOrderTone() {
   try {
-    if (navigator.vibrate) navigator.vibrate([220, 100, 220]);
+    if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 300]);
   } catch (e) {}
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -2957,6 +2970,13 @@ function playWhatsAppLikeOrderTone() {
 function testAdminOrderBell() {
   unlockNotificationAudio();
   playWhatsAppLikeOrderTone();
+  if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+    Notification.requestPermission().then(perm => {
+      if (perm === 'granted') showAdminOrderSystemNotification(1);
+    }).catch(() => {});
+  } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    showAdminOrderSystemNotification(1);
+  }
   showToast('🔔 زەنگی ئاگادارکردنەوەی داواکاری تاقیکرایەوە');
 }
 const VISITOR_PENDING_INTERACTIONS_KEY = 'qaladiza_visitor_pending_interactions_v1';
@@ -5180,6 +5200,7 @@ async function pullOrdersFromFirebaseInbox() {
       renderAdminOrders();
       if ((_hasInitialOrderPullDone || addedFresh > 0) && validateCurrentDeviceAdminAccess()) {
         playWhatsAppLikeOrderTone();
+        showAdminOrderSystemNotification(added);
         showToast('🔔 داواکارییەکی نوێ هات! (' + localizeDigits(added) + ')');
       }
     }
@@ -5729,7 +5750,9 @@ function startUniversalDbAutoSyncLoop() {
   AUTO_DB_PUSH_CONF.pollTimer = setInterval(() => {
     if (document.visibilityState === 'visible') {
       pullStateFromUniversalDb(true);
-      if (validateCurrentDeviceAdminAccess()) pullOrdersFromFirebaseInbox();
+    }
+    if (validateCurrentDeviceAdminAccess()) {
+      pullOrdersFromFirebaseInbox();
     }
   }, AUTO_DB_PUSH_CONF.pollIntervalMs);
 }
