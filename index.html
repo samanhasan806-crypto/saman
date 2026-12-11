@@ -1367,29 +1367,69 @@
   }
   .delivery-items-col { flex: 1; min-width: 0; }
   .delivery-track-col {
-    width: 122px; flex-shrink: 0;
+    width: 158px; flex-shrink: 0;
     background: var(--soft-surface); border: 1px solid var(--border);
-    border-radius: 10px; padding: 8px 6px;
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    border-radius: 10px; padding: 8px 8px;
+    display: flex; flex-direction: column; align-items: stretch; justify-content: space-between;
     text-align: center;
   }
   .delivery-node {
     font-size: 10.5px; font-weight: 800; line-height: 1.3; color: var(--text);
   }
+  .delivery-route-map {
+    position: relative; display: flex; gap: 6px; align-items: stretch;
+    margin: 8px 0; min-height: 150px;
+  }
   .delivery-track-rail {
-    position: relative; width: 8px; height: 118px; margin: 8px 0;
-    background: #cbd5e1; border-radius: 99px; overflow: visible;
+    position: relative; width: 24px; flex-shrink: 0; margin: 4px 2px;
+    background: rgba(100, 116, 139, 0.34);
+    border-left: 2px solid rgba(148, 163, 184, 0.55);
+    border-right: 2px solid rgba(148, 163, 184, 0.55);
+    border-radius: 8px; overflow: visible;
+  }
+  .delivery-track-rail::after {
+    content: '';
+    position: absolute; top: 4px; bottom: 4px; left: 50%; transform: translateX(-50%);
+    width: 2px;
+    background: repeating-linear-gradient(180deg, rgba(255,255,255,0.45) 0 6px, transparent 6px 12px);
+    z-index: 1; pointer-events: none;
+  }
+  .delivery-stops-list {
+    flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+    text-align: start; font-size: 10px; font-weight: 700; line-height: 1.25; gap: 4px;
+  }
+  .delivery-stop-item {
+    display: flex; align-items: center; gap: 4px; color: var(--muted);
+  }
+  .delivery-stop-item.passed {
+    color: #15803d; font-weight: 900;
+  }
+  .delivery-stop-item.current {
+    color: #0369a1; font-weight: 900;
   }
   .delivery-track-fill {
-    position: absolute; top: 0; left: 0; right: 0;
-    background: linear-gradient(180deg, #0ea5e9, #16a34a);
-    border-radius: 99px; transition: height 0.4s ease;
+    position: absolute; top: 0; left: -2px; right: -2px;
+    background: #1e293b;
+    border-left: 2px solid #22c55e;
+    border-right: 2px solid #22c55e;
+    border-radius: 8px 8px 2px 2px;
+    transition: height 0.4s ease;
+    z-index: 2;
+    overflow: hidden;
+  }
+  .delivery-track-fill::after {
+    content: '';
+    position: absolute; top: 4px; bottom: 2px; left: 50%; transform: translateX(-50%);
+    width: 2.5px;
+    background: repeating-linear-gradient(180deg, #facc15 0 6px, transparent 6px 12px);
   }
   .delivery-track-car {
     position: absolute; left: 50%; transform: translate(-50%, -50%);
-    font-size: 20px; line-height: 1; z-index: 3;
-    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.28));
+    width: 22px; height: 30px; z-index: 4;
+    display: flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
     transition: top 0.4s ease;
+    pointer-events: none;
   }
   .delivery-track-meta {
     font-size: 10px; font-weight: 800; color: var(--muted); line-height: 1.35; margin-top: 4px;
@@ -9485,29 +9525,144 @@ function inferGovKeyFromRegion(govKey, regionStr) {
   return 'sulaymaniyah';
 }
 
-function getDeliveryDurationMsForRegion(govKey, regionStr) {
+function getDeliveryScheduleForRegion(govKey, regionStr) {
   const g = inferGovKeyFromRegion(govKey, regionStr);
+  const kurdMs = 15 * 60 * 60 * 1000; // 15 hours fast leg inside Kurdistan
   if (['sulaymaniyah', 'erbil', 'duhok', 'halabja'].includes(g)) {
-    return 15 * 60 * 60 * 1000; // 15 hours inside Kurdistan
+    return { govKey: g, isKurdistan: true, kurdMs, arabMs: 0, totalMs: kurdMs };
   }
-  if (['kirkuk', 'diyala', 'salahaddin', 'nineveh'].includes(g)) {
-    return 3 * 24 * 60 * 60 * 1000; // 3 days nearest Arab/Iraqi regions
+  let arabDays = 4;
+  if (['kirkuk', 'diyala', 'salahaddin', 'nineveh'].includes(g)) arabDays = 3;
+  else if (['baghdad', 'anbar', 'babil', 'karbala', 'wasit', 'najaf'].includes(g)) arabDays = 3.5;
+  else arabDays = 4;
+  const arabMs = arabDays * 24 * 60 * 60 * 1000;
+  return { govKey: g, isKurdistan: false, kurdMs, arabMs, totalMs: kurdMs + arabMs };
+}
+
+function getDeliveryDurationMsForRegion(govKey, regionStr) {
+  return getDeliveryScheduleForRegion(govKey, regionStr).totalMs;
+}
+
+function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
+  const L = lang || 'ckb';
+  const g = inferGovKeyFromRegion(govKey, regionStr);
+  const names = {
+    qaladiza: { ckb: 'قەڵادزێ', kmr: 'قەلادزێ', ar: 'قلعة دزة', en: 'Qaladiza' },
+    sangasar: { ckb: 'سەنگەسەر', kmr: 'سەنگەسەر', ar: 'سنكسر', en: 'Sangasar' },
+    ranya: { ckb: 'ڕانیە', kmr: 'رانیە', ar: 'رانية', en: 'Ranya' },
+    chwarqurna: { ckb: 'چوارقوڕنە', kmr: 'جوارقورنە', ar: 'جوارقورنة', en: 'Chwarqurna' },
+    dukan: { ckb: 'دوکان', kmr: 'دوکان', ar: 'دوكان', en: 'Dukan' },
+    sulaymaniyah: { ckb: 'سلێمانی', kmr: 'سلێمانی', ar: 'السليمانية', en: 'Sulaymaniyah' },
+    koya: { ckb: 'کۆیە', kmr: 'کۆیە', ar: 'كويسنجق', en: 'Koya' },
+    erbil: { ckb: 'هەولێر', kmr: 'هەولێر', ar: 'أربيل', en: 'Erbil' },
+    akre: { ckb: 'ئاکرێ', kmr: 'ئاکرێ', ar: 'عقرة', en: 'Akre' },
+    duhok: { ckb: 'دهۆک', kmr: 'دهۆک', ar: 'دهوك', en: 'Duhok' },
+    saidsadiq: { ckb: 'سەیدسادق', kmr: 'سەیدسادق', ar: 'سيد صادق', en: 'Said Sadiq' },
+    halabja: { ckb: 'هەڵەبجە', kmr: 'هەلەبجە', ar: 'حلبجة', en: 'Halabja' },
+    chamchamal: { ckb: 'چەمچەماڵ (سنوور)', kmr: 'چەمچەمال (سنوور)', ar: 'جمجمال (الحدود)', en: 'Chamchamal (Border)' },
+    darbandikhan: { ckb: 'دەربەندیخان', kmr: 'دەربەندیخان', ar: 'دربنديخان', en: 'Darbandikhan' },
+    kalar: { ckb: 'کەلار (سنوور)', kmr: 'کەلار (سنوور)', ar: 'كلار (الحدود)', en: 'Kalar (Border)' },
+    khabat: { ckb: 'خەبات (سنوور)', kmr: 'خەبات (سنوور)', ar: 'خبات (الحدود)', en: 'Khabat (Border)' },
+    kirkuk: { ckb: 'کەرکوک', kmr: 'کەرکوک', ar: 'كركوك', en: 'Kirkuk' },
+    tuz: { ckb: 'توزخورماتوو', kmr: 'توزخورماتوو', ar: 'طوزخورماتو', en: 'Tuz Khurmatu' },
+    diyala: { ckb: 'دیالە (بعقوبە)', kmr: 'دیالە', ar: 'ديالى (بعقوبة)', en: 'Diyala' },
+    salahaddin: { ckb: 'سەلاحەدین (تکریت)', kmr: 'سەلاحەدین', ar: 'صلاح الدين (تكريت)', en: 'Salahaddin' },
+    nineveh: { ckb: 'نەینەوا (موسڵ)', kmr: 'نەینەوا (موسل)', ar: 'نينوى (الموصل)', en: 'Nineveh (Mosul)' },
+    baghdad: { ckb: 'بەغدا', kmr: 'بەغدا', ar: 'بغداد', en: 'Baghdad' },
+    babil: { ckb: 'بابل (حلە)', kmr: 'بابل', ar: 'بابل (الحلة)', en: 'Babil' }
+  };
+  const lbl = k => (names[k] && (names[k][L] || names[k].ckb)) || k;
+
+  let keys = [];
+  let borderIdx = -1; // index of last Kurdistan / border stop
+
+  if (g === 'sulaymaniyah') {
+    if (['q_pshdar', 'n_hero', 'n_halsho', 'n_zharawa'].includes(qazaId) || ['n_hero', 'n_halsho', 'n_zharawa'].includes(nahyaId)) {
+      keys = ['qaladiza'];
+    } else if (['q_ranya', 'n_sangasar', 'n_hajiawa', 'n_chwarqurna', 'n_sarkapkan', 'n_betwata'].includes(qazaId) || ['n_sangasar', 'n_hajiawa', 'n_chwarqurna', 'n_sarkapkan', 'n_betwata'].includes(nahyaId)) {
+      keys = ['qaladiza', 'sangasar', 'ranya'];
+    } else {
+      keys = ['qaladiza', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah'];
+    }
+  } else if (g === 'halabja') {
+    keys = ['qaladiza', 'ranya', 'dukan', 'sulaymaniyah', 'saidsadiq', 'halabja'];
+  } else if (g === 'erbil') {
+    keys = ['qaladiza', 'sangasar', 'ranya', 'chwarqurna', 'koya', 'erbil'];
+  } else if (g === 'duhok') {
+    keys = ['qaladiza', 'ranya', 'koya', 'erbil', 'akre', 'duhok'];
+  } else if (g === 'kirkuk') {
+    keys = ['qaladiza', 'ranya', 'dukan', 'chamchamal', 'kirkuk'];
+    borderIdx = 3;
+  } else if (g === 'diyala') {
+    keys = ['qaladiza', 'sulaymaniyah', 'darbandikhan', 'kalar', 'diyala'];
+    borderIdx = 3;
+  } else if (g === 'salahaddin') {
+    keys = ['qaladiza', 'dukan', 'chamchamal', 'kirkuk', 'tuz', 'salahaddin'];
+    borderIdx = 2;
+  } else if (g === 'nineveh') {
+    keys = ['qaladiza', 'ranya', 'erbil', 'khabat', 'nineveh'];
+    borderIdx = 3;
+  } else if (g === 'baghdad') {
+    keys = ['qaladiza', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'tuz', 'baghdad'];
+    borderIdx = 2;
+  } else if (['anbar', 'babil', 'karbala', 'wasit', 'najaf'].includes(g)) {
+    keys = ['qaladiza', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'baghdad'];
+    borderIdx = 2;
+  } else {
+    keys = ['qaladiza', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'baghdad', 'babil'];
+    borderIdx = 2;
   }
-  if (['baghdad', 'anbar', 'babil', 'karbala', 'wasit', 'najaf'].includes(g)) {
-    return 4 * 24 * 60 * 60 * 1000; // 4 days mid-distance regions
+
+  const stops = keys.map(lbl);
+
+  // Append destination governorate if not already last
+  const regObj = REGIONS_DATA[g];
+  if (regObj && !['sulaymaniyah', 'erbil', 'duhok', 'halabja', 'kirkuk', 'diyala', 'salahaddin', 'nineveh', 'baghdad'].includes(g)) {
+    stops.push(regObj.name[L] || regObj.name.ckb);
   }
-  return 5 * 24 * 60 * 60 * 1000; // 5 days furthest southern regions
+
+  // Append customer's chosen Qaza or Nahya as final stop
+  if (regObj) {
+    let subLabel = '';
+    if (qazaId && Array.isArray(regObj.qazas)) {
+      const q = regObj.qazas.find(x => x.id === qazaId);
+      if (q) subLabel = q.name[L] || q.name.ckb;
+    }
+    if (!subLabel && nahyaId && Array.isArray(regObj.nahyas)) {
+      const n = regObj.nahyas.find(x => x.id === nahyaId);
+      if (n) subLabel = n.name[L] || n.name.ckb;
+    }
+    if (subLabel && !stops.some(s => s === subLabel)) {
+      stops.push(subLabel);
+    }
+  } else if (regionStr) {
+    const parts = String(regionStr).split(' - ').map(x => x.trim()).filter(Boolean);
+    const lastPart = parts[parts.length - 1];
+    if (lastPart && !stops.includes(lastPart)) stops.push(lastPart);
+  }
+
+  if (stops.length < 2 && regObj) {
+    stops.push(regObj.name[L] || regObj.name.ckb);
+  }
+
+  const borderFrac = (borderIdx > 0 && stops.length > 1)
+    ? Math.min(0.7, Math.max(0.25, borderIdx / (stops.length - 1)))
+    : 1;
+
+  return { stops, borderFrac };
 }
 
 function getOrderTrackingRecord(orderId, govKey, regionStr) {
   if (!state.orderTrackings || typeof state.orderTrackings !== 'object') state.orderTrackings = {};
   const existing = state.orderTrackings[orderId];
-  const dur = getDeliveryDurationMsForRegion(govKey, regionStr);
+  const sched = getDeliveryScheduleForRegion(govKey, regionStr);
   if (!existing || typeof existing !== 'object') {
     return {
       status: 'review',
       transitStartedAt: 0,
-      durationMs: dur,
+      durationMs: sched.totalMs,
+      kurdMs: sched.kurdMs,
+      arabMs: sched.arabMs,
       paused: false,
       pausedProgress: 0,
       updatedAt: 0
@@ -9516,14 +9671,16 @@ function getOrderTrackingRecord(orderId, govKey, regionStr) {
   return {
     status: existing.status || 'review',
     transitStartedAt: Number(existing.transitStartedAt || 0),
-    durationMs: Number(existing.durationMs || dur),
+    durationMs: Number(existing.durationMs || sched.totalMs),
+    kurdMs: Number(existing.kurdMs || sched.kurdMs),
+    arabMs: Number(existing.arabMs != null ? existing.arabMs : sched.arabMs),
     paused: !!existing.paused,
     pausedProgress: Math.max(0, Math.min(1, Number(existing.pausedProgress || 0))),
     updatedAt: Number(existing.updatedAt || 0)
   };
 }
 
-function computeOrderTrackingState(tr) {
+function computeOrderTrackingState(tr, borderFrac) {
   if (!tr || tr.status === 'review') {
     return { status: 'review', pct: 0, paused: false, remainingMs: tr ? tr.durationMs : 0 };
   }
@@ -9531,15 +9688,40 @@ function computeOrderTrackingState(tr) {
     return { status: 'delivered', pct: 100, paused: false, remainingMs: 0 };
   }
   const dur = Math.max(1, Number(tr.durationMs || 54000000));
+  const kurdMs = Math.max(1, Number(tr.kurdMs || dur));
+  const arabMs = Math.max(0, Number(tr.arabMs || 0));
+  const bf = (arabMs > 0 && borderFrac > 0 && borderFrac < 1) ? borderFrac : 1;
+
   let prog = 0;
+  let remainingMs = 0;
   if (tr.paused) {
     prog = Math.max(0, Math.min(1, Number(tr.pausedProgress || 0)));
+    if (arabMs > 0 && bf < 1) {
+      if (prog <= bf) {
+        remainingMs = Math.round(((bf - prog) / bf) * kurdMs + arabMs);
+      } else {
+        remainingMs = Math.round(((1 - prog) / (1 - bf)) * arabMs);
+      }
+    } else {
+      remainingMs = Math.round((1 - prog) * dur);
+    }
   } else {
     const elapsed = Math.max(0, Date.now() - Number(tr.transitStartedAt || Date.now()));
-    prog = Math.max(0, Math.min(1, elapsed / dur));
+    if (arabMs > 0 && bf < 1) {
+      if (elapsed <= kurdMs) {
+        prog = (elapsed / kurdMs) * bf;
+        remainingMs = Math.round((kurdMs - elapsed) + arabMs);
+      } else {
+        const arabElapsed = elapsed - kurdMs;
+        prog = Math.min(1, bf + (arabElapsed / arabMs) * (1 - bf));
+        remainingMs = Math.max(0, Math.round(arabMs - arabElapsed));
+      }
+    } else {
+      prog = Math.min(1, elapsed / dur);
+      remainingMs = Math.max(0, Math.round(dur - elapsed));
+    }
   }
-  const pct = Math.round(prog * 100);
-  const remainingMs = Math.max(0, Math.round((1 - prog) * dur));
+  const pct = Math.round(Math.max(0, Math.min(1, prog)) * 100);
   const effStatus = (prog >= 1) ? 'delivered' : 'transit';
   return { status: effStatus, pct, paused: !!tr.paused, remainingMs };
 }
@@ -9562,9 +9744,10 @@ function formatRemainingTimeLabel(ms, lang) {
   return parts.join(' ') + ' ' + L.left;
 }
 
-function renderVerticalDeliveryTrackHtml(orderId, govKey, regionStr, lang) {
+function renderVerticalDeliveryTrackHtml(orderId, govKey, qazaId, nahyaId, regionStr, lang) {
+  const route = buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang);
   const tr = getOrderTrackingRecord(orderId, govKey, regionStr);
-  const st = computeOrderTrackingState(tr);
+  const st = computeOrderTrackingState(tr, route.borderFrac);
   const T = {
     ckb: {
       review: '🔍 جارێ لە هەڵسەنگاندندایە',
@@ -9598,34 +9781,51 @@ function renderVerticalDeliveryTrackHtml(orderId, govKey, regionStr, lang) {
 
   const topLabel = st.status === 'review' ? T.review : (st.status === 'delivered' ? T.delivered : T.transit);
   const carTopPct = Math.max(4, Math.min(96, st.pct));
-  const carIcon = st.status === 'delivered' ? '📦' : '🚚';
+  const carIcon = st.status === 'delivered'
+    ? '<span style="font-size:18px; line-height:1;">📦</span>'
+    : '<svg width="20" height="28" viewBox="0 0 24 34" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="2" width="18" height="29" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/><rect x="5" y="4" width="14" height="14" rx="2.5" fill="#e2e8f0"/><path d="M6 20 H18 L17 26 H7 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="1"/><rect x="5.5" y="29" width="4" height="2" rx="1" fill="#facc15"/><rect x="14.5" y="29" width="4" height="2" rx="1" fill="#facc15"/></svg>';
   const metaHtml = st.status === 'review'
     ? localizeDigits(0) + '%'
     : (st.status === 'delivered'
         ? '100% ✅'
-        : localizeDigits(st.pct) + '%<br>' + formatRemainingTimeLabel(st.remainingMs, lang));
+        : localizeDigits(st.pct) + '% · ' + formatRemainingTimeLabel(st.remainingMs, lang));
+
+  const stopsCount = route.stops.length;
+  const stopsHtml = route.stops.map((stopName, idx) => {
+    const stopPct = stopsCount > 1 ? Math.round((idx / (stopsCount - 1)) * 100) : 0;
+    const isPassed = st.status === 'delivered' || (st.status === 'transit' && st.pct >= stopPct);
+    const nextStopPct = stopsCount > 1 ? Math.round(((idx + 1) / (stopsCount - 1)) * 100) : 100;
+    const isCurrent = st.status === 'transit' && st.pct >= stopPct && st.pct < nextStopPct;
+    const cls = isCurrent ? 'current' : (isPassed ? 'passed' : '');
+    const icon = isCurrent ? '🚚' : (isPassed ? '✓' : '○');
+    return '<div class="delivery-stop-item ' + cls + '"><span>' + icon + '</span><span>' + escapeHtml(stopName) + '</span></div>';
+  }).join('');
 
   return '<div class="delivery-track-col">' +
     '<div class="delivery-node" style="color:' + (st.status === 'review' ? '#b45309' : (st.status === 'delivered' ? '#15803d' : '#0369a1')) + ';">' + topLabel + '</div>' +
     (st.paused && st.status === 'transit' ? '<div class="delivery-paused-pill">' + T.paused + '</div>' : '') +
-    '<div class="delivery-track-rail">' +
-      '<div class="delivery-track-fill" style="height:' + st.pct + '%;"></div>' +
-      '<div class="delivery-track-car" style="top:' + carTopPct + '%;">' + carIcon + '</div>' +
+    '<div class="delivery-route-map">' +
+      '<div class="delivery-track-rail">' +
+        '<div class="delivery-track-fill" style="height:' + st.pct + '%;"></div>' +
+        '<div class="delivery-track-car" style="top:' + carTopPct + '%;">' + carIcon + '</div>' +
+      '</div>' +
+      '<div class="delivery-stops-list">' + stopsHtml + '</div>' +
     '</div>' +
     '<div class="delivery-track-meta">' + metaHtml + '</div>' +
     '<div class="delivery-node" style="margin-top:4px; color:' + (st.status === 'delivered' ? '#15803d' : 'var(--muted)') + ';">' + T.end + '</div>' +
   '</div>';
 }
-
 function adminStartOrderTransit(orderId) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ord = state.orders.find(o => o.id === orderId);
   if (!ord) return;
-  const dur = getDeliveryDurationMsForRegion(ord.govKey, ord.region);
+  const sched = getDeliveryScheduleForRegion(ord.govKey, ord.region);
   state.orderTrackings[orderId] = {
     status: 'transit',
     transitStartedAt: Date.now(),
-    durationMs: dur,
+    durationMs: sched.totalMs,
+    kurdMs: sched.kurdMs,
+    arabMs: sched.arabMs,
     paused: false,
     pausedProgress: 0,
     updatedAt: Date.now()
@@ -9640,7 +9840,7 @@ function adminToggleOrderPause(orderId) {
   const ord = state.orders.find(o => o.id === orderId);
   if (!ord) return;
   const tr = getOrderTrackingRecord(orderId, ord.govKey, ord.region);
-  const st = computeOrderTrackingState(tr);
+  const st = computeOrderTrackingState(tr, buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb').borderFrac);
   if (tr.status !== 'transit') return;
   if (tr.paused) {
     const dur = Math.max(1, tr.durationMs);
@@ -9663,7 +9863,7 @@ function adminAdjustOrderCar(orderId, deltaPct) {
   const ord = state.orders.find(o => o.id === orderId);
   if (!ord) return;
   const tr = getOrderTrackingRecord(orderId, ord.govKey, ord.region);
-  const st = computeOrderTrackingState(tr);
+  const st = computeOrderTrackingState(tr, buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb').borderFrac);
   const dur = Math.max(1, tr.durationMs);
   let nextProg = (st.pct / 100) + deltaPct;
   if (nextProg <= 0) {
@@ -9745,6 +9945,8 @@ function addOrderToVisitorHistory(orderObj, grandStr) {
     customerName: orderObj.customerName,
     customerPhone: orderObj.customerPhone,
     govKey: orderObj.govKey,
+    qazaId: orderObj.qazaId || '',
+    nahyaId: orderObj.nahyaId || '',
     region: orderObj.region,
     address: orderObj.address,
     items: Array.isArray(orderObj.items) ? orderObj.items : [],
@@ -9892,7 +10094,7 @@ function openVisitorOrderHistoryModal() {
             '</div>' +
           '</div>';
         }).join('');
-        const trackHtml = renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.region, currentLang);
+        const trackHtml = renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.qazaId, o.nahyaId, o.region, currentLang);
         return '<div class="box-card" style="padding:10px 12px; margin-bottom:10px; border:1px solid var(--border); border-radius:10px;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">' +
             '<strong>' + escapeHtml(o.code || '') + ' · ' + chLabel + '</strong>' +
@@ -10232,6 +10434,8 @@ function submitOrder(channel) {
     customerName: name,
     customerPhone: phone,
     govKey: totals.deliv.govKey,
+    qazaId: totals.deliv.qazaId || '',
+    nahyaId: totals.deliv.nahyaId || '',
     region: totals.deliv.fullRegionLabel,
     address: addr,
     items: itemsDetail,
@@ -10566,11 +10770,11 @@ function renderAdminOrders() {
       '<div class="order-thumbs-strip">' + thumbsHtml + '</div>' +
       '<div class="delivery-split-wrap">' +
         '<div class="delivery-items-col">' + itemsRows + '</div>' +
-        renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.region, 'ckb') +
+        renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.qazaId, o.nahyaId, o.region, 'ckb') +
       '</div>' +
       (() => {
         const tr = getOrderTrackingRecord(o.id, o.govKey, o.region);
-        const st = computeOrderTrackingState(tr);
+        const st = computeOrderTrackingState(tr, buildDeliveryRouteWaypoints(o.govKey, o.qazaId, o.nahyaId, o.region, 'ckb').borderFrac);
         let btns = '<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:8px; padding:6px; background:var(--soft-surface); border-radius:8px; border:1px solid var(--border);">';
         if (st.status === 'review') {
           btns += '<button type="button" class="sm-btn blue" onclick="adminStartOrderTransit(\'' + oid + '\')">🚚 ناردن بۆ گواستنەوە</button>';
