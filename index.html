@@ -2583,23 +2583,23 @@
   </div>
 </div>
 
-<div id="messengerGuideModal" class="modal">
+<div id="messengerGuideModal" class="modal" style="z-index:1650;">
   <div class="modal-box" style="max-width:440px;">
     <div class="modal-head">
-      <strong>⚡ ناردنی داواکاری بۆ مەسنجەر</strong>
+      <strong data-t="msg_guide_title">⚡ ناردنی داواکاری بۆ مەسنجەر</strong>
       <button type="button" class="close-x" onclick="closeModal('messengerGuideModal')">✕</button>
     </div>
-    <div style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:10px 12px; border-radius:10px; font-weight:700; margin-bottom:10px; font-size:14px;">
+    <div data-t="msg_guide_badge" style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:10px 12px; border-radius:10px; font-weight:700; margin-bottom:10px; font-size:14px;">
       ✅ داواکارییەکەت تۆمارکرا و لیستی کاڵاکان کۆپی کرا!
     </div>
     <div style="font-size:13.5px; line-height:1.75; margin-bottom:10px;">
-      <div>١. پەنجە بنێ بە دوگمەی <strong>کردنەوەی مەسنجەری پەیج</strong> لە خوارەوە.</div>
-      <div>٢. لەناو چاتی مەسنجەردا، پەنجە بە خانەی نووسیندا بنێ و <strong>Paste (لصق)</strong> بکە، پاشان بینێرە.</div>
+      <div data-t="msg_guide_step1">١. پەنجە بنێ بە دوگمەی «کردنەوەی مەسنجەری پەیج» لە خوارەوە.</div>
+      <div data-t="msg_guide_step2">٢. لەناو چاتی مەسنجەردا، پەنجە بە خانەی نووسیندا بنێ و Paste (لصق) بکە، پاشان بینێرە.</div>
     </div>
     <textarea id="messengerOrderPreview" readonly rows="5" style="width:100%; box-sizing:border-box; padding:8px; border-radius:8px; border:1px solid var(--border, #cbd5e1); font-size:12.5px; background:var(--bg, #f8fafc); color:var(--text, #0f172a); margin-bottom:10px; resize:none;"></textarea>
     <div style="display:grid; grid-template-columns:1fr; gap:8px;">
-      <button type="button" id="btnOpenMessengerNow" class="btn-full" style="background:var(--messenger); font-size:15px; padding:12px;" onclick="openMessengerAfterGuide()">⚡ کردنەوەی مەسنجەری پەیج</button>
-      <button type="button" class="btn-full" style="background:#475569;" onclick="copyMessengerOrderAgain()">📋 دووبارە کۆپیکردنەوەی لیست</button>
+      <button type="button" id="btnOpenMessengerNow" class="btn-full" style="background:var(--messenger); font-size:15px; padding:12px;" onclick="openMessengerAfterGuide()" data-t="msg_guide_open_btn">⚡ کردنەوەی مەسنجەری پەیج</button>
+      <button type="button" class="btn-full" style="background:#475569;" onclick="copyMessengerOrderAgain()" data-t="msg_guide_copy_btn">📋 دووبارە کۆپیکردنەوەی لیست</button>
     </div>
   </div>
 </div>
@@ -3908,6 +3908,14 @@ const i18n = {
     delivery_day_night_note: '⏰ تێبینی: کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو.',
     grand_total_lbl: 'کۆی گشتی',
     send_wa: 'ناردن بۆ واتسئاپ (خۆکار)', send_msg: 'ڕاستەوخۆ بۆ مەسنجەری پەیج',
+    msg_guide_title: '⚡ ناردنی داواکاری بۆ مەسنجەر',
+    msg_guide_badge: '✅ داواکارییەکەت تۆمارکرا و لیستی کاڵاکان کۆپی کرا!',
+    msg_guide_step1: '١. پەنجە بنێ بە دوگمەی «کردنەوەی مەسنجەری پەیج» لە خوارەوە.',
+    msg_guide_step2: '٢. لەناو چاتی مەسنجەردا، پەنجە بە خانەی نووسیندا بنێ و Paste (لصق) بکە، پاشان بینێرە.',
+    msg_guide_open_btn: '⚡ کردنەوەی مەسنجەری پەیج',
+    msg_guide_copy_btn: '📋 دووبارە کۆپیکردنەوەی لیست',
+    msg_copied_toast: '✅ لیستەکە کۆپی کرا',
+    msg_recopied_toast: '📋 لیستی داواکاری دووبارە کۆپی کرا',
     order_channels_disabled: '⚠️ لە ئێستادا ناردنی لیستی کاڵا بۆ واتسئاپ و مەسنجەر لەلایەن بەڕێوەبەرەوە ڕاگیراوە.',
     comment_placeholder: 'کۆمێنتێک بنووسە...', reply_placeholder: 'وەڵامێک بنووسە...',
     reply_btn: 'وەڵامدانەوە', edit_btn: 'دەستکاری', delete_btn: 'سڕینەوە',
@@ -3968,7 +3976,15 @@ const i18n = {
     delivery_time_lbl: 'دەمێ گەهشتنێ',
     delivery_day_night_note: '⏰ تێبینی: دەمێ گەهشتنێ دیارکری نینە کو ب رۆژ دگەهیت یان ب شەڤ.',
     grand_total_lbl: 'کۆما گشتی',
-    send_wa: 'هنارتن بۆ واتسئاپی', send_msg: 'راستەوخۆ بۆ مەسنجەرێ پەیجی',
+    send_wa: 'هنارتن بۆ واتسئاپی (ئۆتۆماتیکی)', send_msg: 'راستەوخۆ بۆ مەسنجەرێ پەیجی',
+    msg_guide_title: '⚡ هنارتنا داخوازیێ بۆ مەسنجەری',
+    msg_guide_badge: '✅ داخوازییا تە هاتە تۆمارکرن و لیستا کەلوپەلان هاتە کۆپیکرن!',
+    msg_guide_step1: '١. ل خوارێ پەنجێ ل دوگمەیا «ڤەکرنا مەسنجەرێ پەیجی» بدە.',
+    msg_guide_step2: '٢. د ناڤ چاتێ مەسنجەری دا، پەنجێ ل جهێ نڤیسینێ بدە و Paste (لصق) بکە، پاشان بهنێرە.',
+    msg_guide_open_btn: '⚡ ڤەکرنا مەسنجەرێ پەیجی',
+    msg_guide_copy_btn: '📋 دوبارە کۆپیکرنا لیستێ',
+    msg_copied_toast: '✅ لیست هاتە کۆپیکرن',
+    msg_recopied_toast: '📋 لیستا داخوازیێ دوبارە هاتە کۆپیکرن',
     order_channels_disabled: '⚠️ ل نها دا هنارتنا لیستا داخوازیێ بۆ واتسئاپ و مەسنجەری ژ لایێ رێڤەبەری ڤە هاتییە راوەستاندن.',
     comment_placeholder: 'کۆمێنتەکێ بنڤیسە...', reply_placeholder: 'بەرسڤەکێ بنڤیسە...',
     reply_btn: 'بەرسڤدان', edit_btn: 'دەستکاری', delete_btn: 'ژێبرن',
@@ -4029,7 +4045,15 @@ const i18n = {
     delivery_time_lbl: 'مدة الوصول',
     delivery_day_night_note: '⏰ ملاحظة: وقت الوصول غير محدد سواء كان نهاراً أو ليلاً.',
     grand_total_lbl: 'المجموع الكلي',
-    send_wa: 'إرسال إلى واتساب', send_msg: 'إرسال مباشر إلى ماسنجر الصفحة',
+    send_wa: 'إرسال إلى واتساب (تلقائي)', send_msg: 'إرسال مباشر إلى ماسنجر الصفحة',
+    msg_guide_title: '⚡ إرسال الطلب إلى ماسنجر',
+    msg_guide_badge: '✅ تم تسجيل طلبك ونسخ قائمة المنتجات!',
+    msg_guide_step1: '١. اضغط على زر «فتح ماسنجر الصفحة» في الأسفل.',
+    msg_guide_step2: '٢. داخل محادثة ماسنجر، اضغط مطولاً في خانة الكتابة واختر لصق (Paste) ثم أرسل.',
+    msg_guide_open_btn: '⚡ فتح ماسنجر الصفحة',
+    msg_guide_copy_btn: '📋 إعادة نسخ القائمة',
+    msg_copied_toast: '✅ تم نسخ القائمة',
+    msg_recopied_toast: '📋 تم إعادة نسخ قائمة الطلب',
     order_channels_disabled: '⚠️ تم إيقاف إرسال قائمة الطلب إلى واتساب وماسنجر من قِبل المدير حالياً.',
     comment_placeholder: 'اكتب تعليقاً...', reply_placeholder: 'اكتب رداً...',
     reply_btn: 'رد', edit_btn: 'تعديل', delete_btn: 'حذف',
@@ -4091,6 +4115,14 @@ const i18n = {
     delivery_day_night_note: '⏰ Note: Exact arrival time (day or night) is not fixed.',
     grand_total_lbl: 'Grand Total',
     send_wa: 'Send to WhatsApp (Auto)', send_msg: 'Direct to Page Messenger',
+    msg_guide_title: '⚡ Send Order to Messenger',
+    msg_guide_badge: '✅ Your order is saved and the item list has been copied!',
+    msg_guide_step1: '1. Tap the "Open Page Messenger" button below.',
+    msg_guide_step2: '2. Inside the Messenger chat, tap the message box, choose Paste, and send.',
+    msg_guide_open_btn: '⚡ Open Page Messenger',
+    msg_guide_copy_btn: '📋 Copy List Again',
+    msg_copied_toast: '✅ Order list copied',
+    msg_recopied_toast: '📋 Order list copied again',
     order_channels_disabled: '⚠️ Sending order lists to WhatsApp and Messenger is currently disabled by the admin.',
     comment_placeholder: 'Write a comment...', reply_placeholder: 'Write a reply...',
     reply_btn: 'Reply', edit_btn: 'Edit', delete_btn: 'Delete',
@@ -9566,8 +9598,8 @@ function submitOrder(channel) {
     window._pendingMessengerOrderText = msgText;
     const prevEl = document.getElementById('messengerOrderPreview');
     if (prevEl) prevEl.value = msgText;
-    openModal('messengerGuideModal');
-    showToast('✅ لیستەکە کۆپی کرا');
+    const mgModal = document.getElementById('messengerGuideModal'); if (mgModal) mgModal.classList.add('open');
+    showToast(((i18n[currentLang] || i18n.ckb).msg_copied_toast) || '✅ لیستەکە کۆپی کرا');
   }
 }
 
@@ -9600,7 +9632,7 @@ function copyTextReliably(text) {
 function copyMessengerOrderAgain() {
   const txt = window._pendingMessengerOrderText || (document.getElementById('messengerOrderPreview') && document.getElementById('messengerOrderPreview').value) || '';
   copyTextReliably(txt);
-  showToast('📋 لیستی داواکاری دووبارە کۆپی کرا');
+  showToast(((i18n[currentLang] || i18n.ckb).msg_recopied_toast) || '📋 لیستی داواکاری دووبارە کۆپی کرا');
 }
 
 function openMessengerAfterGuide() {
