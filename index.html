@@ -3346,8 +3346,8 @@ const defaultState = {
   phone: '',
   whatsapp: '',
   viber: '',
-  fbPage: '',
-  messengerPageLink: '',
+  fbPage: 'https://www.facebook.com/westay.salaja',
+  messengerPageLink: 'https://m.me/westay.salaja',
   instagramLink: '',
   tiktokLink: '',
   telegramLink: '',
@@ -7237,12 +7237,14 @@ function normalizeIraqPhoneForSocial(raw) {
 }
 
 function extractFbOrMessengerHandle(raw) {
-  const s = String(raw || '').trim();
+  let s = String(raw || '').trim();
   if (!s) return '';
+  const nestedUrl = s.match(/https?:\/\/(?:www\.)?(?:m\.me|messenger\.com|facebook\.com)\/[^\s)\]>"']+/i);
+  if (nestedUrl && nestedUrl[0]) s = nestedUrl[0];
   if (/^https?:\/\/[^/]*facebook\.com\/share\//i.test(s) || /^https?:\/\/fb\.me\//i.test(s)) {
     return '';
   }
-  const mMe = s.match(/^(?:https?:\/\/)?(?:www\.)?m\.me\/([^/?#]+)/i);
+  const mMe = s.match(/^(?:https?:\/\/)?(?:www\.)?m\.me\/([^/?#)\]]+)/i);
   if (mMe && mMe[1]) return mMe[1];
 
   const msgT = s.match(/^(?:https?:\/\/)?(?:www\.|m\.|web\.)?(?:messenger\.com|facebook\.com)\/(?:messages\/)?t\/([^/?#]+)/i);
@@ -9541,7 +9543,7 @@ function submitOrder(channel) {
       return;
     }
     const cleanBase = pageLink.split('?')[0].split('#')[0].replace(/\/+$/, '');
-    const targetUrl = cleanBase + '?text=' + encodeURIComponent(msgText);
+    const targetUrl = cleanBase;
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     if (isMobile) {
       window.location.href = targetUrl;
@@ -9549,7 +9551,7 @@ function submitOrder(channel) {
       const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
       if (!win) window.location.href = targetUrl;
     }
-    showToast('⚡ مەسنجەری پەیج کرایەوە و لیستی داواکاری ڕاستەوخۆ نێردرا');
+    showToast('⚡ مەسنجەری پەیج کرایەوە؛ لیستەکە کۆپی کراوە، تەنها Paste بکە');
   }
 }
 
