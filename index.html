@@ -1387,13 +1387,16 @@
   </div>
 
   <div class="top-actions">
+    <button type="button" id="topDarkModeBtn" class="icon-btn" onclick="toggleDarkMode()" title="Dark Mode" aria-label="Dark Mode">🌙</button>
     <select id="langSelect" class="lang-select" onchange="changeLang(this.value)">
       <option value="ckb">کوردی (سۆرانی)</option>
       <option value="kmr">کوردی (بادینی)</option>
       <option value="ar">العربية (العراق)</option>
       <option value="en">English</option>
     </select>
-    <button type="button" id="topDarkModeBtn" class="icon-btn" onclick="toggleDarkMode()" title="Dark Mode" aria-label="Dark Mode">🌙</button>
+    <button type="button" id="topOrderHistoryBtn" class="icon-btn" onclick="openVisitorOrderHistoryModal()" title="Sent Orders" aria-label="Sent Orders">
+      📦 <span class="badge" id="visitorOrderHistoryBadge">0</span>
+    </button>
     <button type="button" class="icon-btn" onclick="openSavedModal()" title="Saved" aria-label="Saved">
       🔖 <span class="badge" id="savedBadge">0</span>
     </button>
@@ -2583,6 +2586,20 @@
   </div>
 </div>
 
+<div id="visitorOrderHistoryModal" class="modal">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-head">
+      <strong id="visitorOrderHistoryTitle">📦 داواکارییە نێردراوەکانم (<span id="visitorOrderHistoryModalCount">0</span>)</strong>
+      <button type="button" class="close-x" onclick="closeModal('visitorOrderHistoryModal')">✕</button>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+      <div id="visitorOrderHistoryRetentionNote" style="font-size:12px; color:var(--muted);">⏳ تا ١ ساڵ دەمێنێتەوە و دواتر خۆکار دەسڕێتەوە</div>
+      <button type="button" id="btnClearAllVisitorHistory" class="sm-btn red" onclick="clearAllVisitorHistoryOrders()">🗑️ سڕینەوەی هەمووی</button>
+    </div>
+    <div id="visitorOrderHistoryContainer"></div>
+  </div>
+</div>
+
 <div id="messengerGuideModal" class="modal" style="z-index:1650;">
   <div class="modal-box" style="max-width:440px;">
     <div class="modal-head">
@@ -2870,6 +2887,63 @@ const OLD_STORE_KEYS = ['qaladiza_spare_parts_v57', 'qaladiza_spare_parts_v56', 
 const VISITOR_KEY = 'qaladiza_visitor_profile_v19';
 const VISITOR_CART_KEY = 'qaladiza_visitor_cart_v1';
 const VISITOR_SAVED_KEY = 'qaladiza_visitor_saved_v1';
+const VISITOR_SAVED_META_KEY = 'qaladiza_visitor_saved_meta_v1';
+const VISITOR_LAST_ORDER_KEY = 'qaladiza_visitor_last_order_v1';
+const VISITOR_ORDER_HISTORY_KEY = 'qaladiza_visitor_order_history_v1';
+const VISITOR_ORDER_HISTORY_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year
+const ADMIN_STAY_LOGGED_KEY = 'qaladiza_admin_stay_logged_v1';
+const VISITOR_CART_TTL_MS = 30 * 24 * 60 * 60 * 1000;   // 1 month
+const VISITOR_SAVED_TTL_MS = 150 * 24 * 60 * 60 * 1000; // 5 months
+
+let _waAudioCtx = null;
+let _hasInitialOrderPullDone = false;
+
+function unlockNotificationAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!_waAudioCtx) _waAudioCtx = new AudioCtx();
+    if (_waAudioCtx.state === 'suspended') {
+      _waAudioCtx.resume().catch(() => {});
+    }
+  } catch (e) {}
+}
+
+if (typeof document !== 'undefined') {
+  ['pointerdown', 'touchstart', 'keydown'].forEach(evName => {
+    document.addEventListener(evName, unlockNotificationAudio, { passive: true });
+  });
+}
+
+function playWhatsAppLikeOrderTone() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!_waAudioCtx) _waAudioCtx = new AudioCtx();
+    if (_waAudioCtx.state === 'suspended') {
+      _waAudioCtx.resume().catch(() => {});
+    }
+    const ctx = _waAudioCtx;
+    const now = ctx.currentTime;
+    const notes = [
+      { freq: 1318.51, start: 0.00, dur: 0.14 }, // E6
+      { freq: 1760.00, start: 0.13, dur: 0.24 }  // A6
+    ];
+    notes.forEach(n => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.freq, now + n.start);
+      gain.gain.setValueAtTime(0.0001, now + n.start);
+      gain.gain.exponentialRampToValueAtTime(0.28, now + n.start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + n.start);
+      osc.stop(now + n.start + n.dur + 0.02);
+    });
+  } catch (e) {}
+}
 const VISITOR_PENDING_INTERACTIONS_KEY = 'qaladiza_visitor_pending_interactions_v1';
 const VISITOR_DELETED_COMMENTS_KEY = 'qaladiza_visitor_deleted_comments_v1';
 const DEVICE_ID_KEY = 'qaladiza_trusted_device_id_v1';
@@ -5086,7 +5160,12 @@ async function pullOrdersFromFirebaseInbox() {
       state.orders.sort((a, b) => (b.ts || 0) - (a.ts || 0));
       saveState(true);
       renderAdminOrders();
+      if (_hasInitialOrderPullDone && validateCurrentDeviceAdminAccess()) {
+        playWhatsAppLikeOrderTone();
+        showToast('🔔 داواکارییەکی نوێ هات! (' + localizeDigits(added) + ')');
+      }
     }
+    _hasInitialOrderPullDone = true;
   } catch (e) {} finally {
     isOrdersPullInFlight = false;
   }
@@ -6076,6 +6155,7 @@ function validateCurrentDeviceAdminAccess() {
 function enforceDeviceAdminSecurity(shouldPersist = true) {
   if (state.isAdminLoggedIn && !validateCurrentDeviceAdminAccess()) {
     state.isAdminLoggedIn = false;
+    try { localStorage.removeItem(ADMIN_STAY_LOGGED_KEY); } catch (e) {}
     if (shouldPersist) {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
     }
@@ -6192,10 +6272,60 @@ function ensureStateArrays() {
 }
 
 
+function getSavedMetaMap() {
+  try {
+    const raw = localStorage.getItem(VISITOR_SAVED_META_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function pruneExpiredVisitorData(targetState) {
+  const s = targetState || state;
+  const now = Date.now();
+  if (Array.isArray(s.cart)) {
+    s.cart = s.cart
+      .filter(c => c && c.id && (!c.addedAt || (now - Number(c.addedAt)) <= VISITOR_CART_TTL_MS))
+      .map(c => ({ ...c, addedAt: Number(c.addedAt || now) }));
+  } else {
+    s.cart = [];
+  }
+  const meta = getSavedMetaMap();
+  if (Array.isArray(s.saved)) {
+    s.saved = s.saved.filter(id => {
+      if (!id) return false;
+      const ts = Number(meta[id] || 0);
+      if (!ts) {
+        meta[id] = now;
+        return true;
+      }
+      if ((now - ts) > VISITOR_SAVED_TTL_MS) {
+        delete meta[id];
+        return false;
+      }
+      return true;
+    });
+  } else {
+    s.saved = [];
+  }
+  if (s.lastSentOrder && s.lastSentOrder.ts && (now - Number(s.lastSentOrder.ts)) > VISITOR_CART_TTL_MS) {
+    s.lastSentOrder = null;
+  }
+  try { localStorage.setItem(VISITOR_SAVED_META_KEY, JSON.stringify(meta)); } catch (e) {}
+}
+
 function persistVisitorLocalData() {
   try {
+    pruneExpiredVisitorData(state);
     localStorage.setItem(VISITOR_CART_KEY, JSON.stringify(Array.isArray(state.cart) ? state.cart : []));
     localStorage.setItem(VISITOR_SAVED_KEY, JSON.stringify(Array.isArray(state.saved) ? state.saved : []));
+    if (state.lastSentOrder) {
+      localStorage.setItem(VISITOR_LAST_ORDER_KEY, JSON.stringify(state.lastSentOrder));
+    } else {
+      localStorage.removeItem(VISITOR_LAST_ORDER_KEY);
+    }
   } catch (e) {}
 }
 
@@ -6425,7 +6555,16 @@ function loadState() {
               const parsedSaved = JSON.parse(rawSaved);
               if (Array.isArray(parsedSaved)) merged.saved = parsedSaved;
             }
+            const rawLast = localStorage.getItem(VISITOR_LAST_ORDER_KEY);
+            if (rawLast) {
+              const parsedLast = JSON.parse(rawLast);
+              if (parsedLast && parsedLast.ts) merged.lastSentOrder = parsedLast;
+            }
+            if (localStorage.getItem(ADMIN_STAY_LOGGED_KEY) === '1') {
+              merged.isAdminLoggedIn = true;
+            }
           } catch (eCart) {}
+          pruneExpiredVisitorData(merged);
           return merged;
         }
       }
@@ -6452,7 +6591,16 @@ function loadState() {
       const parsedSaved = JSON.parse(rawSaved);
       if (Array.isArray(parsedSaved)) fallbackState.saved = parsedSaved;
     }
+    const rawLast = localStorage.getItem(VISITOR_LAST_ORDER_KEY);
+    if (rawLast) {
+      const parsedLast = JSON.parse(rawLast);
+      if (parsedLast && parsedLast.ts) fallbackState.lastSentOrder = parsedLast;
+    }
+    if (localStorage.getItem(ADMIN_STAY_LOGGED_KEY) === '1') {
+      fallbackState.isAdminLoggedIn = true;
+    }
   } catch (eCart) {}
+  pruneExpiredVisitorData(fallbackState);
   return fallbackState;
 }
 
@@ -9227,15 +9375,168 @@ function shareToChannel(channel) {
   closeModal('shareModal');
 }
 
+
+function getVisitorOrderHistory() {
+  const now = Date.now();
+  try {
+    const raw = localStorage.getItem(VISITOR_ORDER_HISTORY_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) return [];
+    const valid = arr.filter(o => o && o.id && (!o.ts || (now - Number(o.ts)) <= VISITOR_ORDER_HISTORY_TTL_MS));
+    if (valid.length !== arr.length) {
+      localStorage.setItem(VISITOR_ORDER_HISTORY_KEY, JSON.stringify(valid));
+    }
+    return valid;
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveVisitorOrderHistory(arr) {
+  const now = Date.now();
+  const valid = (Array.isArray(arr) ? arr : [])
+    .filter(o => o && o.id && (!o.ts || (now - Number(o.ts)) <= VISITOR_ORDER_HISTORY_TTL_MS))
+    .slice(0, 200);
+  try {
+    localStorage.setItem(VISITOR_ORDER_HISTORY_KEY, JSON.stringify(valid));
+  } catch (e) {}
+  updateBadges();
+}
+
+function addOrderToVisitorHistory(orderObj, grandStr) {
+  if (!orderObj || !orderObj.id) return;
+  const arr = getVisitorOrderHistory();
+  arr.unshift({
+    id: orderObj.id,
+    code: orderObj.code,
+    ts: Number(orderObj.ts || Date.now()),
+    channel: orderObj.channel,
+    customerName: orderObj.customerName,
+    customerPhone: orderObj.customerPhone,
+    region: orderObj.region,
+    address: orderObj.address,
+    items: Array.isArray(orderObj.items) ? orderObj.items : [],
+    grandStr: grandStr || ''
+  });
+  saveVisitorOrderHistory(arr);
+}
+
+function deleteVisitorHistoryOrder(orderId) {
+  const arr = getVisitorOrderHistory().filter(o => o.id !== orderId);
+  saveVisitorOrderHistory(arr);
+  openVisitorOrderHistoryModal();
+}
+
+function clearAllVisitorHistoryOrders() {
+  const arr = getVisitorOrderHistory();
+  if (!arr.length) return;
+  const confirmMsgs = {
+    ckb: 'دڵنیایت دەتەوێت هەموو داواکارییە تۆمارکراوەکانت بسڕیتەوە؟',
+    kmr: 'تو پشتراستی کو دڤێت هەمی داخوازیێن خۆ یێن تۆمارکری ژێببەی؟',
+    ar: 'هل أنت متأكد من حذف جميع طلباتك المحفوظة؟',
+    en: 'Are you sure you want to delete all your saved order history?'
+  };
+  if (!confirm(confirmMsgs[currentLang] || confirmMsgs.ckb)) return;
+  saveVisitorOrderHistory([]);
+  openVisitorOrderHistoryModal();
+}
+
+function openVisitorOrderHistoryModal() {
+  const labels = {
+    ckb: {
+      title: '📦 داواکارییە نێردراوەکانم',
+      note: '⏳ تا ١ ساڵ دەمێنێتەوە و دواتر خۆکار دەسڕێتەوە',
+      clearAll: '🗑️ سڕینەوەی هەمووی',
+      empty: 'هێشتا هیچ داواکارییەکت نەناردووە (٠)',
+      delOne: '🗑️ سڕینەوە',
+      total: 'کۆی گشتی',
+      wa: '💬 واتسئاپ',
+      msg: '⚡ مەسنجەر'
+    },
+    kmr: {
+      title: '📦 داخوازیێن من یێن هنارتی',
+      note: '⏳ هەتا ١ سال دمینیت و پاشان ب خۆکار دهێتە ژێبرن',
+      clearAll: '🗑️ ژێبرنا هەمیێ',
+      empty: 'هێشتا تە چ داخوازی نەهنارتینە (٠)',
+      delOne: '🗑️ ژێبرن',
+      total: 'کۆما گشتی',
+      wa: '💬 واتسئاپ',
+      msg: '⚡ مەسنجەر'
+    },
+    ar: {
+      title: '📦 طلباتي المرسلة',
+      note: '⏳ تبقى محفوظة لمدة سنة واحدة ثم تُحذف تلقائياً',
+      clearAll: '🗑️ حذف الكل',
+      empty: 'لم تقم بإرسال أي طلبات بعد (0)',
+      delOne: '🗑️ حذف',
+      total: 'المجموع الكلي',
+      wa: '💬 واتساب',
+      msg: '⚡ ماسنجر'
+    },
+    en: {
+      title: '📦 My Sent Orders',
+      note: '⏳ Kept for 1 year, then automatically deleted',
+      clearAll: '🗑️ Delete All',
+      empty: 'You have not sent any orders yet (0)',
+      delOne: '🗑️ Delete',
+      total: 'Total',
+      wa: '💬 WhatsApp',
+      msg: '⚡ Messenger'
+    }
+  };
+  const L = labels[currentLang] || labels.ckb;
+  const list = getVisitorOrderHistory();
+
+  const titleEl = document.getElementById('visitorOrderHistoryTitle');
+  if (titleEl) titleEl.innerHTML = L.title + ' (<span id="visitorOrderHistoryModalCount">' + localizeDigits(list.length) + '</span>)';
+  const noteEl = document.getElementById('visitorOrderHistoryRetentionNote');
+  if (noteEl) noteEl.textContent = L.note;
+  const clearBtn = document.getElementById('btnClearAllVisitorHistory');
+  if (clearBtn) {
+    clearBtn.textContent = L.clearAll;
+    clearBtn.classList.toggle('hidden', list.length === 0);
+  }
+
+  const box = document.getElementById('visitorOrderHistoryContainer');
+  if (box) {
+    if (!list.length) {
+      box.innerHTML = '<p style="text-align:center; color:var(--muted); padding:20px;">' + L.empty + '</p>';
+    } else {
+      box.innerHTML = list.map(o => {
+        const chLabel = o.channel === 'messenger' ? L.msg : L.wa;
+        const itemsHtml = (o.items || []).map(it =>
+          '<div style="font-size:12.5px; color:var(--text);">• ' + escapeHtml(translateTextByLang(it.title, currentLang)) + ' × ' + localizeDigits(it.qty || 1) + '</div>'
+        ).join('');
+        return '<div class="box-card" style="padding:10px 12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">' +
+            '<strong>' + escapeHtml(o.code || '') + ' · ' + chLabel + '</strong>' +
+            '<button type="button" class="sm-btn red" onclick="deleteVisitorHistoryOrder(\'' + safeId(o.id) + '\')">' + L.delOne + '</button>' +
+          '</div>' +
+          '<div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">🕒 ' + formatFullDateTimeDisplay(o.ts) + '</div>' +
+          itemsHtml +
+          (o.grandStr ? '<div style="margin-top:6px; font-weight:800; color:#137333; font-size:13px;">' + L.total + ': ' + escapeHtml(o.grandStr) + '</div>' : '') +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  const modalEl = document.getElementById('visitorOrderHistoryModal');
+  if (modalEl) modalEl.classList.add('open');
+}
+
 function toggleSave(prodId) {
   const idx = state.saved.indexOf(prodId);
+  const meta = getSavedMetaMap();
   if (idx === -1) {
     state.saved.push(prodId);
-    showToast('🔖 کاڵاکە پاشەکەوت کرا');
+    meta[prodId] = Date.now();
+    showToast('🔖 کاڵاکە پاشەکەوت کرا (بۆ ٥ مانگ دەمێنێتەوە)');
   } else {
     state.saved.splice(idx, 1);
+    delete meta[prodId];
     showToast('🗑️ لە پاشەکەوت لابرا');
   }
+  try { localStorage.setItem(VISITOR_SAVED_META_KEY, JSON.stringify(meta)); } catch (e) {}
   saveState(true);
   updateBadges();
   renderFeed();
@@ -9249,8 +9550,12 @@ function addToCart(prodId) {
     return;
   }
   const existing = state.cart.find(c => c.id === prodId);
-  if (existing) existing.qty += 1;
-  else state.cart.push({ id: prodId, qty: 1 });
+  if (existing) {
+    existing.qty += 1;
+    existing.addedAt = Date.now();
+  } else {
+    state.cart.push({ id: prodId, qty: 1, addedAt: Date.now() });
+  }
   saveState(true);
   updateBadges();
   showToast('🛒 زیاد کرا بۆ سەبەتەی کڕین');
@@ -9259,10 +9564,13 @@ function addToCart(prodId) {
 function updateBadges() {
   const savedCount = state.saved.filter(id => state.products.some(p => p.id === id)).length;
   const cartCount = state.cart.reduce((s, c) => s + (Number(c.qty) || 0), 0);
+  const histCount = getVisitorOrderHistory().length;
   const sBadge = document.getElementById('savedBadge');
   const cBadge = document.getElementById('cartBadge');
+  const hBadge = document.getElementById('visitorOrderHistoryBadge');
   if (sBadge) sBadge.textContent = localizeDigits(savedCount);
   if (cBadge) cBadge.textContent = localizeDigits(cartCount);
+  if (hBadge) hBadge.textContent = localizeDigits(histCount);
 }
 
 function openSavedModal() {
@@ -9538,6 +9846,7 @@ function submitOrder(channel) {
 
   state.orders.unshift(orderObj);
   sendOrderToFirebaseInbox(orderObj);
+  addOrderToVisitorHistory(orderObj, totals.grandStr);
   state.lastSentOrder = { code: orderCode, ts: now };
 
   const phoneKey = normalizePhoneKey(phone);
@@ -11232,6 +11541,7 @@ async function attemptAdminLogin() {
     state.adminPassHash = await hashPasswordSalted(pass);
     state.adminEmailHint = email;
     state.isAdminLoggedIn = true;
+    try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); } catch (e) {}
     state.adminSessionEpoch = Number(state.adminSessionEpoch || 1);
     setLocalAdminEpoch(state.adminSessionEpoch);
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
@@ -11258,6 +11568,7 @@ async function attemptAdminLogin() {
       upgradedHash = true;
     }
     state.isAdminLoggedIn = true;
+    try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); } catch (e) {}
     setLocalAdminEpoch(Number(state.adminSessionEpoch || 1));
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
     state.failedLoginAttempts = 0;
@@ -11469,6 +11780,7 @@ async function confirmForgotPasswordReset() {
   state.adminSessionEpoch = Number(state.adminSessionEpoch || 1) + 1;
   setLocalAdminEpoch(state.adminSessionEpoch);
   state.isAdminLoggedIn = true;
+  try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); } catch (e) {}
   state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
   saveState();
   closeModal('forgotPasswordModal');
@@ -11586,7 +11898,9 @@ function refreshSiteAndKickOthers() {
 }
 
 function adminLogout() {
+  if (!confirm('دڵنیایت دەتەوێت لە هەژماری بەڕێوەبەر بچیتە دەرەوە؟')) return;
   state.isAdminLoggedIn = false;
+  try { localStorage.removeItem(ADMIN_STAY_LOGGED_KEY); } catch (e) {}
   ['loginEmail', 'loginPass', 'setAdminPass'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
