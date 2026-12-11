@@ -2598,7 +2598,7 @@
     </div>
     <textarea id="messengerOrderPreview" readonly rows="5" style="width:100%; box-sizing:border-box; padding:8px; border-radius:8px; border:1px solid var(--border, #cbd5e1); font-size:12.5px; background:var(--bg, #f8fafc); color:var(--text, #0f172a); margin-bottom:10px; resize:none;"></textarea>
     <div style="display:grid; grid-template-columns:1fr; gap:8px;">
-      <button type="button" id="btnOpenMessengerNow" class="btn-full" style="background:var(--messenger); font-size:15px; padding:12px;" onclick="openMessengerAfterGuide()" data-t="msg_guide_open_btn">⚡ کردنەوەی مەسنجەری پەیج</button>
+      <a id="btnOpenMessengerNow" href="https://m.me/westay.salaja" target="_blank" rel="noopener noreferrer" class="btn-full" style="background:var(--messenger); font-size:15px; padding:12px; display:block; text-align:center; text-decoration:none; color:#fff; box-sizing:border-box;" onclick="openMessengerAfterGuide(event)" data-t="msg_guide_open_btn">⚡ کردنەوەی مەسنجەری پەیج</a>
       <button type="button" class="btn-full" style="background:#475569;" onclick="copyMessengerOrderAgain()" data-t="msg_guide_copy_btn">📋 دووبارە کۆپیکردنەوەی لیست</button>
     </div>
   </div>
@@ -3898,7 +3898,7 @@ const i18n = {
     more_apps: 'سۆشیال میدیا', copy_link: 'کۆپیکردنی لینک',
     zoom_hint: 'بە دوو پەنجە زوم بکە • بە یەک پەنجە بجوڵێنە • دوو جار پەنجە بدە بۆ زوم',
     cart_title: '🛒 سەبەتەی کڕین و لیستی داواکاری (پەنجە بدە لە وێنە بۆ زوم)', saved_title: '🔖 کاڵا پاشەکەوتکراوەکان (پەنجە بدە لە وێنە بۆ زوم)',
-    clear_sent_list: '🗑️ ڕەشکردنەوەی هەموو لیست', cust_name: 'ناوی کڕیار', cust_phone: '',
+    clear_sent_list: '🗑️ ڕەشکردنەوەی هەموو لیست', cust_name: 'ناوی کڕیار', cust_phone: 'ژمارە مۆبایل', cust_phone_ph: 'ژمارە مۆبایل بنووسە',
     select_region: '١. پارێزگا هەڵبژێرە',
     select_qaza: '٢. قەزا هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان ناحیەیت هەڵیمەبژێرە)',
     select_nahya: '٣. ناحیە هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان قەزایت هەڵیمەبژێرە)',
@@ -3967,7 +3967,7 @@ const i18n = {
     more_apps: 'سۆشیال میدیا', copy_link: 'کۆپیکرنا لینکێ',
     zoom_hint: 'ب دوو تبلان زوم بکە • ب ئێک تبلێ بلڤینە • دوو جاران پەنجێ بدە بۆ زومێ',
     cart_title: '🛒 سەبەتا کرینێ و لیستا داخوازیێ', saved_title: '🔖 کەلوپەلێن پاراستی',
-    clear_sent_list: '🗑️ پاقژکرنا هەمی لیستێ', cust_name: 'ناڤێ کریاڕی', cust_phone: '',
+    clear_sent_list: '🗑️ پاقژکرنا هەمی لیستێ', cust_name: 'ناڤێ کریاڕی', cust_phone: 'ژمارا موبایلێ', cust_phone_ph: 'ژمارا موبایلێ بنڤیسە',
     select_region: '١. پارێزگەهێ هەلبژێرە',
     select_qaza: '٢. قەزایێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان ناحیێ بی هەلنەبژێرە)',
     select_nahya: '٣. ناحیێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان قەزایێ بی هەلنەبژێرە)',
@@ -4036,7 +4036,7 @@ const i18n = {
     more_apps: 'تطبيقات أخرى', copy_link: 'نسخ الرابط',
     zoom_hint: 'قرّب بإصبعين • اسحب بإصبع واحد • انقر مرتين للتكبير',
     cart_title: '🛒 سلة الشراء وقائمة الطلب', saved_title: '🔖 المواد المحفوظة',
-    clear_sent_list: '🗑️ مسح القائمة بالكامل', cust_name: 'اسم الزبون', cust_phone: '',
+    clear_sent_list: '🗑️ مسح القائمة بالكامل', cust_name: 'اسم الزبون', cust_phone: 'رقم الهاتف', cust_phone_ph: 'أدخل رقم الهاتف',
     select_region: '١. اختر المحافظة',
     select_qaza: '٢. اختر القضاء (اتركه فارغاً إذا كنت من مركز المحافظة أو ناحية)',
     select_nahya: '٣. اختر الناحية (اتركه فارغاً إذا كنت من مركز المحافظة أو قضاء)',
@@ -4105,7 +4105,7 @@ const i18n = {
     more_apps: 'More Apps', copy_link: 'Copy Link',
     zoom_hint: 'Pinch with 2 fingers • Drag with 1 finger • Double-tap to zoom',
     cart_title: '🛒 Shopping Cart & Order List', saved_title: '🔖 Saved Items',
-    clear_sent_list: '🗑️ Clear Entire List', cust_name: 'Customer Name', cust_phone: '',
+    clear_sent_list: '🗑️ Clear Entire List', cust_name: 'Customer Name', cust_phone: 'Phone Number', cust_phone_ph: 'Enter phone number',
     select_region: '1. Select Governorate',
     select_qaza: '2. Select District / Qaza (Leave empty if Governorate Center or Subdistrict)',
     select_nahya: '3. Select Subdistrict / Nahya (Leave empty if Governorate Center or District)',
@@ -7512,6 +7512,8 @@ function changeLang(lang) {
     if (t[k]) el.textContent = t[k];
   });
   document.getElementById('searchInput').placeholder = t.search_placeholder;
+  const cpEl = document.getElementById('custPhone');
+  if (cpEl) cpEl.placeholder = t.cust_phone_ph || t.cust_phone || '';
   const hubDesc = document.getElementById('searchHubDesc');
   if (hubDesc) hubDesc.textContent = t.search_hub_desc;
 
@@ -9566,22 +9568,75 @@ function submitOrder(channel) {
   renderRepeatCustomers();
   openCartModal();
 
+  const msgLang = currentLang || 'ckb';
+  const msgLabelsMap = {
+    ckb: {
+      title: '📦 داواکاری نوێ',
+      name: '👤 ناو:',
+      phone: '📞 مۆبایل:',
+      addr: '📍 ناونیشان:',
+      items: '🛒 کاڵاکان:',
+      usd: '💵 کۆی دۆلار:',
+      iqd: '💰 کۆی دینار:',
+      deliv: '🚚 گەیاندن:',
+      note: '⏰ تێبینی: کاتی گەیشتن دیاریکراو نییە بە ڕۆژ یان بە شەو.',
+      grand: '💵 کۆی گشتی:'
+    },
+    kmr: {
+      title: '📦 داخوازییا نوی',
+      name: '👤 ناڤ:',
+      phone: '📞 موبایل:',
+      addr: '📍 ناڤونیشان:',
+      items: '🛒 کەلوپەل:',
+      usd: '💵 کۆما دۆلاری:',
+      iqd: '💰 کۆما دیناری:',
+      deliv: '🚚 گەهاندن:',
+      note: '⏰ تێبینی: دەمێ گەهشتنێ دیارکری نینە ب رۆژ یان ب شەڤ.',
+      grand: '💵 کۆما گشتی:'
+    },
+    ar: {
+      title: '📦 طلب جديد',
+      name: '👤 الاسم:',
+      phone: '📞 الهاتف:',
+      addr: '📍 العنوان:',
+      items: '🛒 المنتجات:',
+      usd: '💵 المجموع بالدولار:',
+      iqd: '💰 المجموع بالدينار:',
+      deliv: '🚚 التوصيل:',
+      note: '⏰ ملاحظة: وقت الوصول غير محدد نهاراً أو ليلاً.',
+      grand: '💵 المجموع الكلي:'
+    },
+    en: {
+      title: '📦 New Order',
+      name: '👤 Name:',
+      phone: '📞 Phone:',
+      addr: '📍 Address:',
+      items: '🛒 Items:',
+      usd: '💵 USD Subtotal:',
+      iqd: '💰 IQD Subtotal:',
+      deliv: '🚚 Delivery:',
+      note: '⏰ Note: Arrival time (day or night) is not fixed.',
+      grand: '💵 Grand Total:'
+    }
+  };
+  const ml = msgLabelsMap[msgLang] || msgLabelsMap.ckb;
+
   const linesText = itemsDetail.map((it, i) =>
     (i + 1) + '. ' + it.title + (it.model ? ' [' + it.model + ']' : '') +
-    ' × ' + it.qty + ' = ' + formatCurrencyLocalized(it.price * it.qty, it.currency, 'ckb')
+    ' × ' + it.qty + ' = ' + formatCurrencyLocalized(it.price * it.qty, it.currency, msgLang)
   ).join('\n');
 
   const msgText =
-    '📦 داواکاری نوێ (' + orderCode + ')\n' +
-    '👤 ناو: ' + name + '\n' +
-    '📞 مۆبایل: ' + phone + '\n' +
-    '📍 ناونیشان: ' + totals.deliv.fullRegionLabel + (addr ? ' - ' + addr : '') + '\n' +
-    '🛒 کاڵاکان:\n' + linesText + '\n' +
-    (totals.usdSubtotal > 0 ? '💵 کۆی دۆلار: ' + formatCurrencyLocalized(totals.usdSubtotal, 'USD', 'ckb') + '\n' : '') +
-    (totals.iqdSubtotal > 0 ? '💰 کۆی دینار: ' + formatCurrencyLocalized(totals.iqdSubtotal, 'IQD', 'ckb') + '\n' : '') +
-    '🚚 گەیاندن: ' + formatCurrencyLocalized(totals.shippingFee, 'IQD', 'ckb') + ' (' + totals.deliv.daysText + ')\n' +
-    '⏰ تێبینی: کاتی گەیشتن دیاریکراو نییە بە ڕۆژ یان بە شەو.\n' +
-    '💵 کۆی گشتی: ' + totals.grandStr;
+    ml.title + ' (' + orderCode + ')\n' +
+    ml.name + ' ' + name + '\n' +
+    ml.phone + ' ' + phone + '\n' +
+    ml.addr + ' ' + totals.deliv.fullRegionLabel + (addr ? ' - ' + addr : '') + '\n' +
+    ml.items + '\n' + linesText + '\n' +
+    (totals.usdSubtotal > 0 ? ml.usd + ' ' + formatCurrencyLocalized(totals.usdSubtotal, 'USD', msgLang) + '\n' : '') +
+    (totals.iqdSubtotal > 0 ? ml.iqd + ' ' + formatCurrencyLocalized(totals.iqdSubtotal, 'IQD', msgLang) + '\n' : '') +
+    ml.deliv + ' ' + formatCurrencyLocalized(totals.shippingFee, 'IQD', msgLang) + ' (' + totals.deliv.daysText + ')\n' +
+    ml.note + '\n' +
+    ml.grand + ' ' + totals.grandStr;
 
   if (channel === 'whatsapp') {
     const cleanWa = (state.whatsapp || '').replace(/[^\d]/g, '');
@@ -9598,6 +9653,8 @@ function submitOrder(channel) {
     window._pendingMessengerOrderText = msgText;
     const prevEl = document.getElementById('messengerOrderPreview');
     if (prevEl) prevEl.value = msgText;
+    const openAnchor = document.getElementById('btnOpenMessengerNow');
+    if (openAnchor) openAnchor.href = cleanBase;
     const mgModal = document.getElementById('messengerGuideModal'); if (mgModal) mgModal.classList.add('open');
     showToast(((i18n[currentLang] || i18n.ckb).msg_copied_toast) || '✅ لیستەکە کۆپی کرا');
   }
@@ -9635,22 +9692,18 @@ function copyMessengerOrderAgain() {
   showToast(((i18n[currentLang] || i18n.ckb).msg_recopied_toast) || '📋 لیستی داواکاری دووبارە کۆپی کرا');
 }
 
-function openMessengerAfterGuide() {
+function openMessengerAfterGuide(ev) {
   const txt = window._pendingMessengerOrderText || '';
   if (txt) copyTextReliably(txt);
   const targetUrl = window._pendingMessengerTargetUrl || formatMessengerPageUrl(state.messengerPageLink, state.fbPage);
   if (!targetUrl || targetUrl === '#') {
+    if (ev && ev.preventDefault) ev.preventDefault();
     showToast('⚠️ لینکی مەسنجەری پەیج دیاری نەکراوە');
     return;
   }
-  closeModal('messengerGuideModal');
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-  if (isMobile) {
-    window.location.href = targetUrl;
-  } else {
-    const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    if (!win) window.location.href = targetUrl;
-  }
+  const openAnchor = document.getElementById('btnOpenMessengerNow');
+  if (openAnchor) openAnchor.href = targetUrl;
+  setTimeout(() => closeModal('messengerGuideModal'), 250);
 }
 
 function updateUnreadOrdersBadges() {
