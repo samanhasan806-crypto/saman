@@ -72,7 +72,7 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
   html, body { width: 100%; max-width: 100%; min-height: 100vh; overflow-x: clip; }
-  body { background: var(--bg); color: var(--text); line-height: 1.5; padding-top: 58px; padding-bottom: 74px; transition: background-color 0.15s, color 0.15s; }
+  body { background: var(--bg); color: var(--text); line-height: 1.5; padding-top: 76px; padding-bottom: 74px; transition: background-color 0.15s, color 0.15s; }
   button, input, select, textarea { font-family: inherit; }
   button { cursor: pointer; border: none; outline: none; transition: 0.12s; }
   button:active { transform: scale(0.97); }
@@ -193,14 +193,28 @@
     font-size: 18px; color: var(--text); overflow: visible;
   }
   .icon-btn:hover { filter: brightness(0.95); border-color: var(--primary); }
+  .top-action-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 2px; cursor: pointer; flex-shrink: 0;
+  }
+  .top-icon-label {
+    font-size: 8.5px; font-weight: 700; line-height: 1.15;
+    color: var(--muted); text-align: center;
+    max-width: 62px; white-space: normal; word-break: break-word;
+    user-select: none;
+  }
+  body.dark-mode .top-icon-label { color: #cbd5e1; }
   @media (max-width: 480px) {
-    .topbar { padding: 6px 8px; gap: 6px; }
-    .top-right-brand-group { flex-shrink: 0; }
-    .brand-mini .logo-dot { width: 32px; height: 32px; font-size: 16px; }
-    .top-actions { gap: 5px; flex: 1 1 auto; justify-content: flex-end; min-width: 0; flex-shrink: 1; }
-    .icon-btn { width: 34px; height: 34px; font-size: 15px; flex-shrink: 0; }
-    .lang-select { padding: 4px 6px; font-size: 11px; max-width: 98px; min-width: 0; flex-shrink: 1; }
-    .badge { min-width: 17px; height: 17px; font-size: 10px; top: -4px; right: -4px; padding: 0 4px; }
+    body { padding-top: 78px; }
+    .topbar { padding: 5px 6px; gap: 4px; align-items: flex-start; }
+    .top-right-brand-group { flex-shrink: 0; margin-top: 4px; }
+    .brand-mini .logo-dot { width: 28px; height: 28px; font-size: 14px; }
+    .top-actions { gap: 4px; flex: 1 1 auto; justify-content: flex-end; align-items: flex-start; min-width: 0; flex-shrink: 1; }
+    .icon-btn { width: 38px; height: 38px; font-size: 17px; flex-shrink: 0; }
+    #topDarkModeBtn.icon-btn { width: 28px; height: 28px; font-size: 13px; margin-top: 5px; }
+    .lang-select { padding: 4px 5px; font-size: 10px; max-width: 78px; min-width: 0; flex-shrink: 1; margin-top: 5px; }
+    .top-icon-label { font-size: 7.5px; max-width: 52px; line-height: 1.12; }
+    .badge { min-width: 17px; height: 17px; font-size: 9.5px; top: -4px; right: -4px; padding: 0 4px; }
   }
   .badge {
     position: absolute; top: -5px; right: -5px; z-index: 15;
@@ -1562,15 +1576,24 @@
       <option value="ar">العربية (العراق)</option>
       <option value="en">English</option>
     </select>
-    <button type="button" id="topOrderHistoryBtn" class="icon-btn" onclick="openVisitorOrderHistoryModal()" title="Sent Orders" aria-label="Sent Orders">
-      📦 <span class="badge" id="visitorOrderHistoryBadge">0</span>
-    </button>
-    <button type="button" class="icon-btn" onclick="openSavedModal()" title="Saved" aria-label="Saved">
-      🔖 <span class="badge" id="savedBadge">0</span>
-    </button>
-    <button type="button" class="icon-btn" onclick="openCartModal()" title="Cart" aria-label="Cart">
-      🛒 <span class="badge" id="cartBadge">0</span>
-    </button>
+    <div class="top-action-item" onclick="openVisitorOrderHistoryModal()">
+      <button type="button" id="topOrderHistoryBtn" class="icon-btn" title="Sent Orders" aria-label="Sent Orders">
+        📦 <span class="badge" id="visitorOrderHistoryBadge">0</span>
+      </button>
+      <span class="top-icon-label" data-t="top_lbl_orders">چاودێری گواستنەوەی کاڵا</span>
+    </div>
+    <div class="top-action-item" onclick="openSavedModal()">
+      <button type="button" class="icon-btn" title="Saved" aria-label="Saved">
+        🔖 <span class="badge" id="savedBadge">0</span>
+      </button>
+      <span class="top-icon-label" data-t="top_lbl_saved">کاڵا پاشەکەوت کراوەکان</span>
+    </div>
+    <div class="top-action-item" onclick="openCartModal()">
+      <button type="button" class="icon-btn" title="Cart" aria-label="Cart">
+        🛒 <span class="badge" id="cartBadge">0</span>
+      </button>
+      <span class="top-icon-label" data-t="top_lbl_cart">کاڵا ئامادە کراوەکان بۆ کڕین</span>
+    </div>
   </div>
 </header>
 
@@ -4261,6 +4284,7 @@ async function forceCheckMaintenanceStatus() {
 
 const i18n = {
   ckb: {
+    top_lbl_saved: 'کاڵا پاشەکەوت کراوەکان', top_lbl_cart: 'کاڵا ئامادە کراوەکان بۆ کڕین', top_lbl_orders: 'چاودێری گواستنەوەی کاڵا',
     similar_items_lbl: '🔗 کاڵا هاوشێوەکان (بۆ لای ڕاست و چەپ ڕایبکێشە)',
     shop_sub: 'فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر',
     gps: 'نەخشە (GPS)', call: 'پەیوەندی', whatsapp: '', messenger: 'مەسنجەر',
@@ -4330,6 +4354,7 @@ const i18n = {
     empty_saved: 'هیچ کاڵایەک پاشەکەوت نەکراوە'
   },
   kmr: {
+    top_lbl_saved: 'کەلوپەلێن پاشەکەوتکری', top_lbl_cart: 'کەلوپەلێن ئامادە بۆ کڕینێ', top_lbl_orders: 'چاڤدێریا ڤەگوهاستنا کاڵای',
     similar_items_lbl: '🔗 کەلوپەلێن هەڤشێوە (بۆ راست و چەپ بکێشە)',
     shop_sub: 'فروشتنا هەمی جورێن پارچەیێن یەدەگ یێن سەلاجە، سپلیت، جلشۆر و قاپشۆران',
     gps: 'نەخشە (GPS)', call: 'پەیوەندی', whatsapp: '', messenger: 'مەسنجەر',
@@ -4399,6 +4424,7 @@ const i18n = {
     empty_saved: 'چ کەلوپەل نەهاتنە پاراستن'
   },
   ar: {
+    top_lbl_saved: 'القطع المحفوظة', top_lbl_cart: 'قطع جاهزة للشراء', top_lbl_orders: 'تتبع شحن الطلب',
     similar_items_lbl: '🔗 قطع مشابهة (اسحب يميناً ويساراً)',
     shop_sub: 'بيع جميع قطع غيار الثلاجات والسبلت والغسالات والجلايات',
     gps: 'الخريطة (GPS)', call: 'اتصال', whatsapp: '', messenger: 'ماسنجر',
@@ -4468,6 +4494,7 @@ const i18n = {
     empty_saved: 'لا توجد مواد محفوظة'
   },
   en: {
+    top_lbl_saved: 'Saved items', top_lbl_cart: 'Ready to buy', top_lbl_orders: 'Track delivery',
     similar_items_lbl: '🔗 Similar Items (Swipe left or right)',
     shop_sub: 'Spare parts for refrigerators, split ACs, washing machines & dishwashers',
     gps: 'Map (GPS)', call: 'Call', whatsapp: '', messenger: 'Messenger',
