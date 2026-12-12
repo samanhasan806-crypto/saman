@@ -10216,16 +10216,30 @@ function adminStartOrderTransit(orderId) {
   showToast('🚚 داواکاری خرایە قۆناغی گواستنەوە و سەیارە بەڕێکەوت');
 }
 
+function computeElapsedMsForProgress(prog, tr, borderFrac) {
+  const p = Math.max(0, Math.min(1, Number(prog || 0)));
+  const dur = Math.max(1, Number(tr.durationMs || 54000000));
+  const kurdMs = Math.max(1, Number(tr.kurdMs || dur));
+  const arabMs = Math.max(0, Number(tr.arabMs || 0));
+  const bf = (arabMs > 0 && borderFrac > 0 && borderFrac < 1) ? borderFrac : 1;
+  if (arabMs > 0 && bf < 1) {
+    if (p <= bf) return Math.round((p / bf) * kurdMs);
+    return Math.round(kurdMs + ((p - bf) / (1 - bf)) * arabMs);
+  }
+  return Math.round(p * dur);
+}
+
 function adminToggleOrderPause(orderId) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ord = state.orders.find(o => o.id === orderId);
   if (!ord) return;
+  const bf = buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb').borderFrac;
   const tr = getOrderTrackingRecord(orderId, ord.govKey, ord.region);
-  const st = computeOrderTrackingState(tr, buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb').borderFrac);
+  const st = computeOrderTrackingState(tr, bf);
   if (tr.status !== 'transit') return;
   if (tr.paused) {
-    const dur = Math.max(1, tr.durationMs);
-    tr.transitStartedAt = Date.now() - (tr.pausedProgress * dur);
+    const elapsed = computeElapsedMsForProgress(tr.pausedProgress, tr, bf);
+    tr.transitStartedAt = Date.now() - elapsed;
     tr.paused = false;
     showToast('▶️ سەیارە دەستی بە ڕۆیشتن کردەوە');
   } else {
@@ -10243,9 +10257,9 @@ function adminAdjustOrderCar(orderId, deltaPct) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ord = state.orders.find(o => o.id === orderId);
   if (!ord) return;
+  const bf = buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb').borderFrac;
   const tr = getOrderTrackingRecord(orderId, ord.govKey, ord.region);
-  const st = computeOrderTrackingState(tr, buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb').borderFrac);
-  const dur = Math.max(1, tr.durationMs);
+  const st = computeOrderTrackingState(tr, bf);
   let nextProg = (st.pct / 100) + deltaPct;
   if (nextProg <= 0) {
     tr.status = 'review';
@@ -10261,7 +10275,7 @@ function adminAdjustOrderCar(orderId, deltaPct) {
   } else {
     tr.status = 'transit';
     tr.pausedProgress = nextProg;
-    tr.transitStartedAt = Date.now() - (nextProg * dur);
+    tr.transitStartedAt = Date.now() - computeElapsedMsForProgress(nextProg, tr, bf);
     showToast(deltaPct > 0 ? '⏩ سەیارە پێشخرا' : '⏪ سەیارە گەڕێنرایەوە دواوە');
   }
   tr.updatedAt = Date.now();
