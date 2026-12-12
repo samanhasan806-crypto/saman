@@ -3074,6 +3074,23 @@ const VISITOR_LAST_ORDER_KEY = 'qaladiza_visitor_last_order_v1';
 const VISITOR_ORDER_HISTORY_KEY = 'qaladiza_visitor_order_history_v1';
 const VISITOR_ORDER_HISTORY_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year
 const ADMIN_STAY_LOGGED_KEY = 'qaladiza_admin_stay_logged_v1';
+const ADMIN_EXPLICIT_LOGOUT_KEY = 'qaladiza_admin_logged_out_v1';
+const DELETED_ORDERS_LOCAL_KEY = 'qaladiza_deleted_orders_local_v1';
+function getLocalDeletedOrderIds() {
+  try {
+    const raw = localStorage.getItem(DELETED_ORDERS_LOCAL_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+  } catch (e) { return {}; }
+}
+function markLocalDeletedOrderId(orderId) {
+  if (!orderId) return;
+  try {
+    const obj = getLocalDeletedOrderIds();
+    obj[orderId] = Date.now();
+    localStorage.setItem(DELETED_ORDERS_LOCAL_KEY, JSON.stringify(obj));
+  } catch (e) {}
+}
 const VISITOR_CART_TTL_MS = 30 * 24 * 60 * 60 * 1000;   // 1 month
 const VISITOR_SAVED_TTL_MS = 150 * 24 * 60 * 60 * 1000; // 5 months
 
@@ -5019,10 +5036,22 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
     const itemTs = Number(item.updatedAt || item.createdAt || 0);
     return itemTs > delTs;
   });
+  const locDelOrdMap = getLocalDeletedOrderIds();
+  Object.keys(locDelOrdMap).forEach(k => {
+    mergedTombs[k] = Math.max(Number(mergedTombs[k] || 0), Number(locDelOrdMap[k] || 0));
+  });
+  state.deletedTombstones = mergedTombs;
   state.products = notDeleted(state.products);
   state.textPosts = notDeleted(state.textPosts);
   state.dailyNewsItems = notDeleted(state.dailyNewsItems);
   state.stories = notDeleted(state.stories);
+  state.orders = (Array.isArray(state.orders) ? state.orders : []).filter(o => {
+    if (!o || !o.id) return false;
+    const delTs = Number(mergedTombs[o.id] || 0);
+    if (!delTs) return true;
+    const oTs = Number(o.updatedAt || o.ts || 0);
+    return oTs > delTs;
+  });
   ensureStateArrays();
   filterDeletedCommentsFromState(!isTrustedOwner);
   sessionAppliedInboxKeys.clear();
@@ -5358,7 +5387,7 @@ async function pullOrdersFromFirebaseInbox() {
     let added = 0;
     let addedFresh = 0;
     const nowMs = Date.now();
-    const tombs = state.deletedTombstones || {};
+    const tombs = { ...(state.deletedTombstones || {}), ...getLocalDeletedOrderIds() };
     Object.entries(data).forEach(([fbKey, o]) => {
       if (!o || !o.id) return;
       if (tombs[o.id]) {
@@ -6361,6 +6390,7 @@ function isAdminCredentialConfigured() {
 }
 
 function validateCurrentDeviceAdminAccess() {
+  try { if (localStorage.getItem(ADMIN_EXPLICIT_LOGOUT_KEY) === '1') return false; } catch (e) {}
   if (!state.isAdminLoggedIn) return false;
   if (!isAdminCredentialConfigured()) return false;
   const remoteEpoch = Number(state.adminSessionEpoch || 1);
@@ -6784,8 +6814,14 @@ function loadState() {
               const parsedLast = JSON.parse(rawLast);
               if (parsedLast && parsedLast.ts) merged.lastSentOrder = parsedLast;
             }
-            if (localStorage.getItem(ADMIN_STAY_LOGGED_KEY) === '1') {
+            if (localStorage.getItem(ADMIN_EXPLICIT_LOGOUT_KEY) === '1') {
+              merged.isAdminLoggedIn = false;
+            } else if (localStorage.getItem(ADMIN_STAY_LOGGED_KEY) === '1') {
               merged.isAdminLoggedIn = true;
+            }
+            const locDelOrd = getLocalDeletedOrderIds();
+            if (Array.isArray(merged.orders)) {
+              merged.orders = merged.orders.filter(o => o && o.id && !locDelOrd[o.id] && !(merged.deletedTombstones && merged.deletedTombstones[o.id]));
             }
           } catch (eCart) {}
           pruneExpiredVisitorData(merged);
@@ -6820,8 +6856,14 @@ function loadState() {
       const parsedLast = JSON.parse(rawLast);
       if (parsedLast && parsedLast.ts) fallbackState.lastSentOrder = parsedLast;
     }
-    if (localStorage.getItem(ADMIN_STAY_LOGGED_KEY) === '1') {
+    if (localStorage.getItem(ADMIN_EXPLICIT_LOGOUT_KEY) === '1') {
+      fallbackState.isAdminLoggedIn = false;
+    } else if (localStorage.getItem(ADMIN_STAY_LOGGED_KEY) === '1') {
       fallbackState.isAdminLoggedIn = true;
+    }
+    const locDelOrd2 = getLocalDeletedOrderIds();
+    if (Array.isArray(fallbackState.orders)) {
+      fallbackState.orders = fallbackState.orders.filter(o => o && o.id && !locDelOrd2[o.id]);
     }
   } catch (eCart) {}
   pruneExpiredVisitorData(fallbackState);
@@ -11205,15 +11247,19 @@ async function deleteSelectedAdminOrders() {
   }
   if (!(await openConfirmModal('دڵنیایت دەتەوێت ' + localizeDigits(ids.length) + ' داواکاری دیاریکراو لە لای خۆت و لە داتابەیس بسڕیتەوە؟'))) return;
   const idSet = new Set(ids);
+  const delPromises = [];
   state.orders.forEach(o => {
     if (idSet.has(o.id)) {
       recordDeletedTombstone(o.id);
-      if (o._fbInboxKey) deleteFromFirebaseInboxPath('orders/' + o._fbInboxKey);
+      markLocalDeletedOrderId(o.id);
+      if (o._fbInboxKey) delPromises.push(deleteFromFirebaseInboxPath('orders/' + o._fbInboxKey));
     }
   });
   state.orders = state.orders.filter(o => !idSet.has(o.id));
   window._selectedAdminOrderIds.clear();
   saveState(false, true);
+  if (delPromises.length) await Promise.allSettled(delPromises);
+  pushStateToUniversalDb(true);
   renderAdminOrders();
   showToast('🗑️ ' + localizeDigits(ids.length) + ' داواکاری بە سەرکەوتوویی سڕانەوە');
 }
@@ -11222,11 +11268,13 @@ async function deleteAdminOrder(orderId) {
   if (!(await openConfirmModal('ئەم داواکارییە لە لای خۆت و لە ناو داتابەیس بسڕدرێتەوە؟'))) return;
   const target = state.orders.find(o => o.id === orderId);
   recordDeletedTombstone(orderId);
+  markLocalDeletedOrderId(orderId);
   if (target && target._fbInboxKey) {
-    deleteFromFirebaseInboxPath('orders/' + target._fbInboxKey);
+    await deleteFromFirebaseInboxPath('orders/' + target._fbInboxKey);
   }
   state.orders = state.orders.filter(o => o.id !== orderId);
   saveState(false, true);
+  pushStateToUniversalDb(true);
   renderAdminOrders();
   showToast('🗑️ داواکارییەکە لە لای خۆت و داتابەیس سڕایەوە');
 }
@@ -12552,7 +12600,7 @@ async function attemptAdminLogin() {
     state.adminPassHash = await hashPasswordSalted(pass);
     state.adminEmailHint = email;
     state.isAdminLoggedIn = true;
-    try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); } catch (e) {}
+    try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); localStorage.removeItem(ADMIN_EXPLICIT_LOGOUT_KEY); } catch (e) {}
     state.adminSessionEpoch = Number(state.adminSessionEpoch || 1);
     setLocalAdminEpoch(state.adminSessionEpoch);
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
@@ -12579,7 +12627,7 @@ async function attemptAdminLogin() {
       upgradedHash = true;
     }
     state.isAdminLoggedIn = true;
-    try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); } catch (e) {}
+    try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); localStorage.removeItem(ADMIN_EXPLICIT_LOGOUT_KEY); } catch (e) {}
     setLocalAdminEpoch(Number(state.adminSessionEpoch || 1));
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
     state.failedLoginAttempts = 0;
@@ -12791,7 +12839,7 @@ async function confirmForgotPasswordReset() {
   state.adminSessionEpoch = Number(state.adminSessionEpoch || 1) + 1;
   setLocalAdminEpoch(state.adminSessionEpoch);
   state.isAdminLoggedIn = true;
-  try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); } catch (e) {}
+  try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); localStorage.removeItem(ADMIN_EXPLICIT_LOGOUT_KEY); } catch (e) {}
   state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
   saveState();
   closeModal('forgotPasswordModal');
@@ -12911,7 +12959,11 @@ function refreshSiteAndKickOthers() {
 function adminLogout() {
   if (!confirm('دڵنیایت دەتەوێت لە هەژماری بەڕێوەبەر بچیتە دەرەوە؟')) return;
   state.isAdminLoggedIn = false;
-  try { localStorage.removeItem(ADMIN_STAY_LOGGED_KEY); } catch (e) {}
+  try {
+    localStorage.removeItem(ADMIN_STAY_LOGGED_KEY);
+    localStorage.setItem(ADMIN_EXPLICIT_LOGOUT_KEY, '1');
+  } catch (e) {}
+  setLocalAdminEpoch(0);
   ['loginEmail', 'loginPass', 'setAdminPass'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
