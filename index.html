@@ -1161,45 +1161,60 @@
   }
   #adminOrdersList {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     align-items: start;
+  }
+  @media (min-width: 768px) {
+    #adminOrdersList {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
   }
   #adminOrdersList > p {
     grid-column: 1 / -1;
   }
   .order-card {
     border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--subtle-surface);
-    min-width: 0; word-break: break-word;
+    min-width: 0; overflow-wrap: break-word; word-break: normal;
   }
   #adminOrdersList .order-card {
     margin-bottom: 0;
-    padding: 6px;
-    font-size: 10.5px;
+    padding: 8px;
+    font-size: 11.5px;
   }
   #adminOrdersList .order-card .order-thumbs-strip {
     display: none;
   }
   #adminOrdersList .order-card .order-item-editor-row {
+    display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 5px;
-    padding: 5px;
-    margin-bottom: 5px;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    margin-bottom: 6px;
   }
   #adminOrdersList .order-card .order-item-thumb {
-    width: 34px; height: 34px;
+    width: 38px; height: 38px; flex-shrink: 0;
   }
-  #adminOrdersList .order-card .order-item-editor-row > div {
-    flex: 1 1 calc(100% - 42px);
-    min-width: 0;
-    font-size: 10.5px !important;
-    line-height: 1.35;
-  }
-  #adminOrdersList .order-card .order-item-editor-row > .sm-btn {
+  #adminOrdersList .order-card .order-item-info-col {
     flex: 1 1 0;
-    padding: 3px 4px;
-    font-size: 10px;
+    min-width: 0;
+    font-size: 11px !important;
+    line-height: 1.4;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  #adminOrdersList .order-card .order-item-qty-btns {
+    flex: 0 0 100%;
+    display: flex;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  #adminOrdersList .order-card .order-item-qty-btns > .sm-btn {
+    flex: 1 1 0;
+    padding: 4px 6px;
+    font-size: 11px;
     text-align: center;
   }
   #adminOrdersList .order-card .delivery-split-wrap {
@@ -11023,14 +11038,16 @@ function renderAdminOrders() {
       const curr = it.currency || (prodObj ? getProductCurrency(prodObj) : 'IQD');
       return '<div class="order-item-editor-row">' +
         '<img class="order-item-thumb" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="پەنجە بدە بۆ زومکردن">' +
-        '<div style="flex:1; min-width:0; font-size:12.5px;">' +
+        '<div class="order-item-info-col" style="flex:1; min-width:0; font-size:12.5px;">' +
           '<strong>' + escapeHtml(it.title) + '</strong>' +
           (it.model ? ' <span style="color:var(--muted);">[' + escapeHtml(it.model) + ']</span>' : '') +
           '<div>' + formatCurrencyLocalized(it.price, curr, 'ckb') + ' × ' + localizeDigits(it.qty) + '</div>' +
         '</div>' +
-        '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', -1)">-</button>' +
-        '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', 1)">+</button>' +
-        '<button type="button" class="sm-btn red" onclick="adminRemoveOrderItem(\'' + safeId(o.id) + '\', ' + idx + ')">✕</button>' +
+        '<div class="order-item-qty-btns">' +
+          '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', -1)">-</button>' +
+          '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', 1)">+</button>' +
+          '<button type="button" class="sm-btn red" onclick="adminRemoveOrderItem(\'' + safeId(o.id) + '\', ' + idx + ')">✕</button>' +
+        '</div>' +
       '</div>';
     }).join('');
 
