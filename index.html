@@ -38,6 +38,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="پارچەی یەدەگی سەلاجە | قەڵادزێ">
 <meta name="twitter:description" content="فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
   :root {
     --bg: #f0f2f5;
@@ -191,6 +193,15 @@
     font-size: 18px; color: var(--text); overflow: visible;
   }
   .icon-btn:hover { filter: brightness(0.95); border-color: var(--primary); }
+  @media (max-width: 480px) {
+    .topbar { padding: 6px 8px; gap: 6px; }
+    .top-right-brand-group { flex-shrink: 0; }
+    .brand-mini .logo-dot { width: 32px; height: 32px; font-size: 16px; }
+    .top-actions { gap: 5px; flex: 1 1 auto; justify-content: flex-end; min-width: 0; flex-shrink: 1; }
+    .icon-btn { width: 34px; height: 34px; font-size: 15px; flex-shrink: 0; }
+    .lang-select { padding: 4px 6px; font-size: 11px; max-width: 98px; min-width: 0; flex-shrink: 1; }
+    .badge { min-width: 17px; height: 17px; font-size: 10px; top: -4px; right: -4px; padding: 0 4px; }
+  }
   .badge {
     position: absolute; top: -5px; right: -5px; z-index: 15;
     background: var(--danger); color: #ffffff;
@@ -1157,8 +1168,88 @@
     position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
     background: var(--danger); color: #fff; font-size: 11px; font-weight: 900;
   }
+  #adminOrdersList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+  }
+  @media (min-width: 768px) {
+    #adminOrdersList {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+  }
+  #adminOrdersList > p {
+    grid-column: 1 / -1;
+  }
   .order-card {
     border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--subtle-surface);
+    min-width: 0; overflow-wrap: break-word; word-break: normal;
+  }
+  #adminOrdersList .order-card {
+    margin-bottom: 0;
+    padding: 8px;
+    font-size: 11.5px;
+  }
+  #adminOrdersList .order-card .order-thumbs-strip {
+    display: none;
+  }
+  #adminOrdersList .order-card .order-item-editor-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    margin-bottom: 6px;
+  }
+  #adminOrdersList .order-card .order-item-thumb {
+    width: 38px; height: 38px; flex-shrink: 0;
+  }
+  #adminOrdersList .order-card .order-item-info-col {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 11px !important;
+    line-height: 1.4;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  #adminOrdersList .order-card .order-item-qty-btns {
+    flex: 0 0 100%;
+    display: flex;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  #adminOrdersList .order-card .order-item-qty-btns > .sm-btn {
+    flex: 1 1 0;
+    padding: 4px 6px;
+    font-size: 11px;
+    text-align: center;
+  }
+  #adminOrdersList .order-card .delivery-split-wrap {
+    flex-direction: column;
+    gap: 6px;
+  }
+  #adminOrdersList .order-card .delivery-track-col {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 4px;
+  }
+  #adminOrdersList .order-card .delivery-route-map {
+    min-height: 115px;
+    gap: 4px;
+  }
+  #adminOrdersList .order-card .delivery-track-rail {
+    width: 16px;
+  }
+  #adminOrdersList .order-card .delivery-stops-list {
+    font-size: 9px;
+  }
+  #adminOrdersList .order-card .sm-btn {
+    font-size: 9.5px; padding: 4px 5px;
+  }
+  #adminOrdersList .order-card .tag-chip {
+    font-size: 9px; padding: 2px 4px;
   }
   .order-item-editor-row {
     display: flex; align-items: center; gap: 8px; padding: 7px;
@@ -1361,6 +1452,83 @@
     object-fit: contain;
     display: block;
   }
+
+  .delivery-split-wrap {
+    display: flex; gap: 10px; align-items: stretch; margin-top: 6px;
+  }
+  .delivery-items-col { flex: 1; min-width: 0; }
+  .delivery-track-col {
+    width: 158px; flex-shrink: 0;
+    background: var(--soft-surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 8px;
+    display: flex; flex-direction: column; align-items: stretch; justify-content: space-between;
+    text-align: center;
+  }
+  .delivery-node {
+    font-size: 10.5px; font-weight: 800; line-height: 1.3; color: var(--text);
+  }
+  .delivery-route-map {
+    position: relative; display: flex; gap: 6px; align-items: stretch;
+    margin: 8px 0; min-height: 150px;
+  }
+  .delivery-track-rail {
+    position: relative; width: 24px; flex-shrink: 0; margin: 4px 2px;
+    background: rgba(100, 116, 139, 0.34);
+    border-left: 2px solid rgba(148, 163, 184, 0.55);
+    border-right: 2px solid rgba(148, 163, 184, 0.55);
+    border-radius: 8px; overflow: visible;
+  }
+  .delivery-track-rail::after {
+    content: '';
+    position: absolute; top: 4px; bottom: 4px; left: 50%; transform: translateX(-50%);
+    width: 2px;
+    background: repeating-linear-gradient(180deg, rgba(255,255,255,0.45) 0 6px, transparent 6px 12px);
+    z-index: 1; pointer-events: none;
+  }
+  .delivery-stops-list {
+    flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+    text-align: start; font-size: 10px; font-weight: 700; line-height: 1.25; gap: 4px;
+  }
+  .delivery-stop-item {
+    display: flex; align-items: center; gap: 4px; color: var(--muted);
+  }
+  .delivery-stop-item.passed {
+    color: #15803d; font-weight: 900;
+  }
+  .delivery-stop-item.current {
+    color: #0369a1; font-weight: 900;
+  }
+  .delivery-track-fill {
+    position: absolute; top: 0; left: -2px; right: -2px;
+    background: #1e293b;
+    border-left: 2px solid #22c55e;
+    border-right: 2px solid #22c55e;
+    border-radius: 8px 8px 2px 2px;
+    transition: height 0.4s ease;
+    z-index: 2;
+    overflow: hidden;
+  }
+  .delivery-track-fill::after {
+    content: '';
+    position: absolute; top: 4px; bottom: 2px; left: 50%; transform: translateX(-50%);
+    width: 2.5px;
+    background: repeating-linear-gradient(180deg, #facc15 0 6px, transparent 6px 12px);
+  }
+  .delivery-track-car {
+    position: absolute; left: 50%; transform: translate(-50%, -50%);
+    width: 22px; height: 30px; z-index: 4;
+    display: flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+    transition: top 0.4s ease;
+    pointer-events: none;
+  }
+  .delivery-track-meta {
+    font-size: 10px; font-weight: 800; color: var(--muted); line-height: 1.35; margin-top: 4px;
+  }
+  .delivery-paused-pill {
+    display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
+    border-radius: 99px; padding: 1px 6px; font-size: 9.5px; font-weight: 900; margin-top: 3px;
+  }
 </style>
 <script id="embedded-db-config" type="application/json">{"url":"https://saman-qladze-default-rtdb.europe-west1.firebasedatabase.app","node":"saman-qladze","providerType":"auto","apiKey":"","otpEndpoint":"","serverApiKey":""}</script>
 <script id="embedded-site-snapshot" type="application/json">{}</script>
@@ -1387,13 +1555,16 @@
   </div>
 
   <div class="top-actions">
+    <button type="button" id="topDarkModeBtn" class="icon-btn" onclick="toggleDarkMode()" title="Dark Mode" aria-label="Dark Mode">🌙</button>
     <select id="langSelect" class="lang-select" onchange="changeLang(this.value)">
       <option value="ckb">کوردی (سۆرانی)</option>
       <option value="kmr">کوردی (بادینی)</option>
       <option value="ar">العربية (العراق)</option>
       <option value="en">English</option>
     </select>
-    <button type="button" id="topDarkModeBtn" class="icon-btn" onclick="toggleDarkMode()" title="Dark Mode" aria-label="Dark Mode">🌙</button>
+    <button type="button" id="topOrderHistoryBtn" class="icon-btn" onclick="openVisitorOrderHistoryModal()" title="Sent Orders" aria-label="Sent Orders">
+      📦 <span class="badge" id="visitorOrderHistoryBadge">0</span>
+    </button>
     <button type="button" class="icon-btn" onclick="openSavedModal()" title="Saved" aria-label="Saved">
       🔖 <span class="badge" id="savedBadge">0</span>
     </button>
@@ -1476,8 +1647,21 @@
     </div>
 
     <div id="tabOrders" class="box-card admin-tab-pane hidden">
-      <div class="box-title"><span>📦 لیستی داواکاری مشتەرییەکان (پەنجە بدە لە وێنەی کاڵاکان بۆ زومکردن)</span></div>
-      <input id="orderSearchQuery" class="search-box" style="margin-bottom:10px; width:100%;" placeholder="🔍 گەڕان بە کۆدی لیست (ORD-...)، ناو، ژمارەی کڕیار، یان ناونیشان..." oninput="renderAdminOrders()">
+      <div class="box-title">
+        <span>📦 لیستی داواکاری مشتەرییەکان (پەنجە بدە لە وێنەی کاڵاکان بۆ زومکردن)</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="btnToggleVisitorDeliveryMap" class="sm-btn green" onclick="toggleVisitorDeliveryMapSetting()">🗺️ نەخشە لای کڕیار: چالاکە ✅</button>
+          <button type="button" class="sm-btn blue" onclick="testAdminOrderBell()">🔔 تاقیکردنەوەی زەنگ</button>
+        </div>
+      </div>
+      <input id="orderSearchQuery" class="search-box" style="margin-bottom:8px; width:100%;" placeholder="🔍 گەڕان بە کۆدی لیست (ORD-...)، ناو، ژمارەی کڕیار، یان ناونیشان..." oninput="renderAdminOrders()">
+      <div id="adminOrdersBulkBar" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:7px 10px; margin-bottom:10px; border-radius:9px; background:var(--soft-surface); border:1px solid var(--border);">
+        <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; cursor:pointer; margin:0;">
+          <input type="checkbox" id="adminOrdersSelectAllCb" onchange="toggleSelectAllAdminOrders(this.checked)" style="width:17px; height:17px; cursor:pointer;">
+          <span>هەڵبژاردنی هەمووی (<span id="adminSelectedOrdersCount">0</span>)</span>
+        </label>
+        <button type="button" id="btnDeleteSelectedAdminOrders" class="sm-btn red hidden" onclick="deleteSelectedAdminOrders()">🗑️ سڕینەوەی دیاریکراوەکان (<span id="adminSelectedOrdersBtnCount">0</span>)</button>
+      </div>
       <div id="adminOrdersList"></div>
     </div>
 
@@ -2198,6 +2382,7 @@
     </div>
     <div class="profile-header">
       <button id="adminCornerBtn" type="button" class="admin-secret-spot-btn" onclick="handleAdminCornerClick()" aria-label="Admin"></button>
+      <span id="profileCornerFlower" aria-hidden="true" style="position:absolute; top:72px; right:18px; font-size:28px; line-height:1; pointer-events:none; user-select:none;">🌸</span>
       <div class="story-avatar-shell" onclick="handleAvatarOrStoryTap()">
         <div id="avatarRing" class="avatar-ring-wrap">
           <div class="avatar-inner">
@@ -2601,6 +2786,53 @@
   </div>
 </div>
 
+<div id="visitorOrderHistoryModal" class="modal">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-head">
+      <strong id="visitorOrderHistoryTitle">📦 داواکارییە نێردراوەکانم (<span id="visitorOrderHistoryModalCount">0</span>)</strong>
+      <button type="button" class="close-x" onclick="closeModal('visitorOrderHistoryModal')">✕</button>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+      <div id="visitorOrderHistoryRetentionNote" style="font-size:12px; color:var(--muted);">⏳ تا ١ ساڵ دەمێنێتەوە و دواتر خۆکار دەسڕێتەوە</div>
+      <button type="button" id="btnClearAllVisitorHistory" class="sm-btn red" onclick="clearAllVisitorHistoryOrders()">🗑️ سڕینەوەی هەمووی</button>
+    </div>
+    <div id="visitorOrderHistoryContainer"></div>
+  </div>
+</div>
+
+<div id="gpsRouteMapModal" class="modal" style="z-index:1750;">
+  <div class="modal-box" style="max-width:620px; padding:12px;">
+    <div class="modal-head">
+      <strong id="gpsMapModalTitle">🗺️ نەخشەی ڕێگای گەیاندن (GPS)</strong>
+      <button type="button" class="close-x" onclick="closeModal('gpsRouteMapModal')">✕</button>
+    </div>
+    <div id="gpsMapStatusBar" style="font-size:12.5px; font-weight:800; padding:8px 10px; border-radius:8px; background:var(--soft-surface); border:1px solid var(--border); margin-bottom:8px;"></div>
+    <div id="gpsLeafletMapBox" style="width:100%; height:340px; border-radius:10px; border:1px solid var(--border); overflow:hidden; background:#e2e8f0;"></div>
+    <div id="gpsMapRouteLegend" style="font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.5;"></div>
+  </div>
+</div>
+
+<div id="messengerGuideModal" class="modal" style="z-index:1650;">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-head">
+      <strong data-t="msg_guide_title">⚡ ناردنی داواکاری بۆ مەسنجەر</strong>
+      <button type="button" class="close-x" onclick="closeModal('messengerGuideModal')">✕</button>
+    </div>
+    <div data-t="msg_guide_badge" style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:10px 12px; border-radius:10px; font-weight:700; margin-bottom:10px; font-size:14px;">
+      ✅ داواکارییەکەت تۆمارکرا و لیستی کاڵاکان کۆپی کرا!
+    </div>
+    <div style="font-size:13.5px; line-height:1.75; margin-bottom:10px;">
+      <div data-t="msg_guide_step1">١. پەنجە بنێ بە دوگمەی «کردنەوەی مەسنجەری پەیج» لە خوارەوە.</div>
+      <div data-t="msg_guide_step2">٢. لەناو چاتی مەسنجەردا، پەنجە بە خانەی نووسیندا بنێ و Paste (لصق) بکە، پاشان بینێرە.</div>
+    </div>
+    <textarea id="messengerOrderPreview" readonly rows="5" style="width:100%; box-sizing:border-box; padding:8px; border-radius:8px; border:1px solid var(--border, #cbd5e1); font-size:12.5px; background:var(--bg, #f8fafc); color:var(--text, #0f172a); margin-bottom:10px; resize:none;"></textarea>
+    <div style="display:grid; grid-template-columns:1fr; gap:8px;">
+      <button type="button" id="btnOpenMessengerNow" class="btn-full" style="background:var(--messenger); font-size:15px; padding:12px;" onclick="openMessengerAfterGuide()" data-t="msg_guide_open_btn">⚡ کردنەوەی مەسنجەری پەیج</button>
+      <button type="button" class="btn-full" style="background:#475569;" onclick="copyMessengerOrderAgain()" data-t="msg_guide_copy_btn">📋 دووبارە کۆپیکردنەوەی لیست</button>
+    </div>
+  </div>
+</div>
+
 <div id="loginModal" class="modal">
   <div class="modal-box" style="max-width:400px;">
     <div class="modal-head">
@@ -2796,10 +3028,10 @@
     <div id="mqImageSection" class="form-group hidden">
       <label class="form-label">🖼️ کوالێتی وێنە</label>
       <select id="mqImgQuality" class="form-input">
-        <option value="low">🟢 کەم — زۆر بچووک (خێراترین کردنەوە • 480px)</option>
-        <option value="medium" selected>🔵 مامناوەند — هاوسەنگ و پێشنیارکراو (720px)</option>
-        <option value="high">🟣 بەرز — ڕوونتر (1024px)</option>
-        <option value="original">⚪ کوالێتی بەرز — پاراستنی لیمیتی داتابەیس (1280px)</option>
+        <option value="low">🟢 کەم — زۆر بچووک (خێراترین کردنەوە • 640px)</option>
+        <option value="medium" selected>🔵 مامناوەند — هاوسەنگ و پێشنیارکراو (960px)</option>
+        <option value="high">🟣 بەرز — ڕوونتر (1280px)</option>
+        <option value="original">⚪ ڕەسەن — بێ گۆڕانکاری (قەبارەی خۆی)</option>
       </select>
     </div>
     <div id="mqVideoSection" class="form-group hidden">
@@ -2867,6 +3099,111 @@ const OLD_STORE_KEYS = ['qaladiza_spare_parts_v57', 'qaladiza_spare_parts_v56', 
 const VISITOR_KEY = 'qaladiza_visitor_profile_v19';
 const VISITOR_CART_KEY = 'qaladiza_visitor_cart_v1';
 const VISITOR_SAVED_KEY = 'qaladiza_visitor_saved_v1';
+const VISITOR_SAVED_META_KEY = 'qaladiza_visitor_saved_meta_v1';
+const VISITOR_LAST_ORDER_KEY = 'qaladiza_visitor_last_order_v1';
+const VISITOR_ORDER_HISTORY_KEY = 'qaladiza_visitor_order_history_v1';
+const VISITOR_ORDER_HISTORY_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year
+const ADMIN_STAY_LOGGED_KEY = 'qaladiza_admin_stay_logged_v1';
+const ADMIN_EXPLICIT_LOGOUT_KEY = 'qaladiza_admin_logged_out_v1';
+const DELETED_ORDERS_LOCAL_KEY = 'qaladiza_deleted_orders_local_v1';
+function getLocalDeletedOrderIds() {
+  try {
+    const raw = localStorage.getItem(DELETED_ORDERS_LOCAL_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+  } catch (e) { return {}; }
+}
+function markLocalDeletedOrderId(orderId) {
+  if (!orderId) return;
+  try {
+    const obj = getLocalDeletedOrderIds();
+    obj[orderId] = Date.now();
+    localStorage.setItem(DELETED_ORDERS_LOCAL_KEY, JSON.stringify(obj));
+  } catch (e) {}
+}
+const VISITOR_CART_TTL_MS = 30 * 24 * 60 * 60 * 1000;   // 1 month
+const VISITOR_SAVED_TTL_MS = 150 * 24 * 60 * 60 * 1000; // 5 months
+
+let _waAudioCtx = null;
+let _hasInitialOrderPullDone = false;
+
+function unlockNotificationAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!_waAudioCtx) _waAudioCtx = new AudioCtx();
+    if (_waAudioCtx.state === 'suspended') {
+      _waAudioCtx.resume().catch(() => {});
+    }
+  } catch (e) {}
+}
+
+if (typeof document !== 'undefined') {
+  ['pointerdown', 'touchstart', 'keydown'].forEach(evName => {
+    document.addEventListener(evName, unlockNotificationAudio, { passive: true });
+  });
+}
+
+function showAdminOrderSystemNotification(addedCount) {
+  try {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification('📦 داواکاری نوێ هات! (' + localizeDigits(addedCount) + ')', {
+        body: 'کڕیارێک لیستی داواکاری ناردووە — پەنجە بدە بۆ بینینی لە ژووری بەڕێوەبەر.',
+        vibrate: [300, 120, 300, 120, 300],
+        requireInteraction: true,
+        tag: 'qaladiza-new-order'
+      });
+    }
+  } catch (e) {}
+}
+
+function playWhatsAppLikeOrderTone() {
+  try {
+    if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 300]);
+  } catch (e) {}
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!_waAudioCtx) _waAudioCtx = new AudioCtx();
+    if (_waAudioCtx.state === 'suspended') {
+      _waAudioCtx.resume().catch(() => {});
+    }
+    const ctx = _waAudioCtx;
+    const now = ctx.currentTime;
+    const notes = [
+      { freq: 1318.51, start: 0.00, dur: 0.15 }, // E6
+      { freq: 1760.00, start: 0.14, dur: 0.26 }, // A6
+      { freq: 1318.51, start: 0.48, dur: 0.15 }, // E6 (repeat chime)
+      { freq: 1760.00, start: 0.62, dur: 0.30 }  // A6
+    ];
+    notes.forEach(n => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(n.freq, now + n.start);
+      gain.gain.setValueAtTime(0.0001, now + n.start);
+      gain.gain.exponentialRampToValueAtTime(0.65, now + n.start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + n.start);
+      osc.stop(now + n.start + n.dur + 0.02);
+    });
+  } catch (e) {}
+}
+
+function testAdminOrderBell() {
+  unlockNotificationAudio();
+  playWhatsAppLikeOrderTone();
+  if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+    Notification.requestPermission().then(perm => {
+      if (perm === 'granted') showAdminOrderSystemNotification(1);
+    }).catch(() => {});
+  } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    showAdminOrderSystemNotification(1);
+  }
+  showToast('🔔 زەنگی ئاگادارکردنەوەی داواکاری تاقیکرایەوە');
+}
 const VISITOR_PENDING_INTERACTIONS_KEY = 'qaladiza_visitor_pending_interactions_v1';
 const VISITOR_DELETED_COMMENTS_KEY = 'qaladiza_visitor_deleted_comments_v1';
 const DEVICE_ID_KEY = 'qaladiza_trusted_device_id_v1';
@@ -3429,8 +3766,8 @@ const defaultState = {
   phone: '',
   whatsapp: '',
   viber: '',
-  fbPage: '',
-  messengerPageLink: '',
+  fbPage: 'https://www.facebook.com/westay.salaja',
+  messengerPageLink: 'https://m.me/westay.salaja',
   instagramLink: '',
   tiktokLink: '',
   telegramLink: '',
@@ -3466,6 +3803,8 @@ const defaultState = {
   stories: [],
   productInteractions: [],
   orders: [],
+  orderTrackings: {},
+  showVisitorDeliveryMap: true,
   repeatCustomers: [],
   archivedRestorePool: [],
   previousDataVault: [],
@@ -3539,6 +3878,7 @@ let prevStabilityFrame = null;
 const AUTO_DB_PUSH_CONF = {
   debounceMs: 300,
   pollIntervalMs: DEFAULT_DB_LINK_CONFIG.autoPullIntervalMs || 30000,
+  adminOrderPollTimer: null,
   pushTimer: null,
   pollTimer: null
 };
@@ -3960,7 +4300,7 @@ const i18n = {
     more_apps: 'سۆشیال میدیا', copy_link: 'کۆپیکردنی لینک',
     zoom_hint: 'بە دوو پەنجە زوم بکە • بە یەک پەنجە بجوڵێنە • دوو جار پەنجە بدە بۆ زوم',
     cart_title: '🛒 سەبەتەی کڕین و لیستی داواکاری (پەنجە بدە لە وێنە بۆ زوم)', saved_title: '🔖 کاڵا پاشەکەوتکراوەکان (پەنجە بدە لە وێنە بۆ زوم)',
-    clear_sent_list: '🗑️ ڕەشکردنەوەی هەموو لیست', cust_name: 'ناوی کڕیار', cust_phone: '',
+    clear_sent_list: '🗑️ ڕەشکردنەوەی هەموو لیست', cust_name: 'ناوی کڕیار', cust_phone: 'ژمارە مۆبایل', cust_phone_ph: 'ژمارە مۆبایل بنووسە',
     select_region: '١. پارێزگا هەڵبژێرە',
     select_qaza: '٢. قەزا هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان ناحیەیت هەڵیمەبژێرە)',
     select_nahya: '٣. ناحیە هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان قەزایت هەڵیمەبژێرە)',
@@ -3969,7 +4309,15 @@ const i18n = {
     delivery_time_lbl: 'کاتی گەیشتن',
     delivery_day_night_note: '⏰ تێبینی: کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو.',
     grand_total_lbl: 'کۆی گشتی',
-    send_wa: 'ناردن بۆ واتسئاپ', send_msg: 'ڕاستەوخۆ بۆ مەسنجەری پەیج',
+    send_wa: 'ناردن بۆ واتسئاپ (خۆکار)', send_msg: 'ڕاستەوخۆ بۆ مەسنجەری پەیج',
+    msg_guide_title: '⚡ ناردنی داواکاری بۆ مەسنجەر',
+    msg_guide_badge: '✅ داواکارییەکەت تۆمارکرا و لیستی کاڵاکان کۆپی کرا!',
+    msg_guide_step1: '١. پەنجە بنێ بە دوگمەی «کردنەوەی مەسنجەری پەیج» لە خوارەوە.',
+    msg_guide_step2: '٢. لەناو چاتی مەسنجەردا، پەنجە بە خانەی نووسیندا بنێ و Paste (لصق) بکە، پاشان بینێرە.',
+    msg_guide_open_btn: '⚡ کردنەوەی مەسنجەری پەیج',
+    msg_guide_copy_btn: '📋 دووبارە کۆپیکردنەوەی لیست',
+    msg_copied_toast: '✅ لیستەکە کۆپی کرا',
+    msg_recopied_toast: '📋 لیستی داواکاری دووبارە کۆپی کرا',
     order_channels_disabled: '⚠️ لە ئێستادا ناردنی لیستی کاڵا بۆ واتسئاپ و مەسنجەر لەلایەن بەڕێوەبەرەوە ڕاگیراوە.',
     comment_placeholder: 'کۆمێنتێک بنووسە...', reply_placeholder: 'وەڵامێک بنووسە...',
     reply_btn: 'وەڵامدانەوە', edit_btn: 'دەستکاری', delete_btn: 'سڕینەوە',
@@ -4021,7 +4369,7 @@ const i18n = {
     more_apps: 'سۆشیال میدیا', copy_link: 'کۆپیکرنا لینکێ',
     zoom_hint: 'ب دوو تبلان زوم بکە • ب ئێک تبلێ بلڤینە • دوو جاران پەنجێ بدە بۆ زومێ',
     cart_title: '🛒 سەبەتا کرینێ و لیستا داخوازیێ', saved_title: '🔖 کەلوپەلێن پاراستی',
-    clear_sent_list: '🗑️ پاقژکرنا هەمی لیستێ', cust_name: 'ناڤێ کریاڕی', cust_phone: '',
+    clear_sent_list: '🗑️ پاقژکرنا هەمی لیستێ', cust_name: 'ناڤێ کریاڕی', cust_phone: 'ژمارا موبایلێ', cust_phone_ph: 'ژمارا موبایلێ بنڤیسە',
     select_region: '١. پارێزگەهێ هەلبژێرە',
     select_qaza: '٢. قەزایێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان ناحیێ بی هەلنەبژێرە)',
     select_nahya: '٣. ناحیێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان قەزایێ بی هەلنەبژێرە)',
@@ -4030,7 +4378,15 @@ const i18n = {
     delivery_time_lbl: 'دەمێ گەهشتنێ',
     delivery_day_night_note: '⏰ تێبینی: دەمێ گەهشتنێ دیارکری نینە کو ب رۆژ دگەهیت یان ب شەڤ.',
     grand_total_lbl: 'کۆما گشتی',
-    send_wa: 'هنارتن بۆ واتسئاپی', send_msg: 'راستەوخۆ بۆ مەسنجەرێ پەیجی',
+    send_wa: 'هنارتن بۆ واتسئاپی (ئۆتۆماتیکی)', send_msg: 'راستەوخۆ بۆ مەسنجەرێ پەیجی',
+    msg_guide_title: '⚡ هنارتنا داخوازیێ بۆ مەسنجەری',
+    msg_guide_badge: '✅ داخوازییا تە هاتە تۆمارکرن و لیستا کەلوپەلان هاتە کۆپیکرن!',
+    msg_guide_step1: '١. ل خوارێ پەنجێ ل دوگمەیا «ڤەکرنا مەسنجەرێ پەیجی» بدە.',
+    msg_guide_step2: '٢. د ناڤ چاتێ مەسنجەری دا، پەنجێ ل جهێ نڤیسینێ بدە و Paste (لصق) بکە، پاشان بهنێرە.',
+    msg_guide_open_btn: '⚡ ڤەکرنا مەسنجەرێ پەیجی',
+    msg_guide_copy_btn: '📋 دوبارە کۆپیکرنا لیستێ',
+    msg_copied_toast: '✅ لیست هاتە کۆپیکرن',
+    msg_recopied_toast: '📋 لیستا داخوازیێ دوبارە هاتە کۆپیکرن',
     order_channels_disabled: '⚠️ ل نها دا هنارتنا لیستا داخوازیێ بۆ واتسئاپ و مەسنجەری ژ لایێ رێڤەبەری ڤە هاتییە راوەستاندن.',
     comment_placeholder: 'کۆمێنتەکێ بنڤیسە...', reply_placeholder: 'بەرسڤەکێ بنڤیسە...',
     reply_btn: 'بەرسڤدان', edit_btn: 'دەستکاری', delete_btn: 'ژێبرن',
@@ -4082,7 +4438,7 @@ const i18n = {
     more_apps: 'تطبيقات أخرى', copy_link: 'نسخ الرابط',
     zoom_hint: 'قرّب بإصبعين • اسحب بإصبع واحد • انقر مرتين للتكبير',
     cart_title: '🛒 سلة الشراء وقائمة الطلب', saved_title: '🔖 المواد المحفوظة',
-    clear_sent_list: '🗑️ مسح القائمة بالكامل', cust_name: 'اسم الزبون', cust_phone: '',
+    clear_sent_list: '🗑️ مسح القائمة بالكامل', cust_name: 'اسم الزبون', cust_phone: 'رقم الهاتف', cust_phone_ph: 'أدخل رقم الهاتف',
     select_region: '١. اختر المحافظة',
     select_qaza: '٢. اختر القضاء (اتركه فارغاً إذا كنت من مركز المحافظة أو ناحية)',
     select_nahya: '٣. اختر الناحية (اتركه فارغاً إذا كنت من مركز المحافظة أو قضاء)',
@@ -4091,7 +4447,15 @@ const i18n = {
     delivery_time_lbl: 'مدة الوصول',
     delivery_day_night_note: '⏰ ملاحظة: وقت الوصول غير محدد سواء كان نهاراً أو ليلاً.',
     grand_total_lbl: 'المجموع الكلي',
-    send_wa: 'إرسال إلى واتساب', send_msg: 'إرسال مباشر إلى ماسنجر الصفحة',
+    send_wa: 'إرسال إلى واتساب (تلقائي)', send_msg: 'إرسال مباشر إلى ماسنجر الصفحة',
+    msg_guide_title: '⚡ إرسال الطلب إلى ماسنجر',
+    msg_guide_badge: '✅ تم تسجيل طلبك ونسخ قائمة المنتجات!',
+    msg_guide_step1: '١. اضغط على زر «فتح ماسنجر الصفحة» في الأسفل.',
+    msg_guide_step2: '٢. داخل محادثة ماسنجر، اضغط مطولاً في خانة الكتابة واختر لصق (Paste) ثم أرسل.',
+    msg_guide_open_btn: '⚡ فتح ماسنجر الصفحة',
+    msg_guide_copy_btn: '📋 إعادة نسخ القائمة',
+    msg_copied_toast: '✅ تم نسخ القائمة',
+    msg_recopied_toast: '📋 تم إعادة نسخ قائمة الطلب',
     order_channels_disabled: '⚠️ تم إيقاف إرسال قائمة الطلب إلى واتساب وماسنجر من قِبل المدير حالياً.',
     comment_placeholder: 'اكتب تعليقاً...', reply_placeholder: 'اكتب رداً...',
     reply_btn: 'رد', edit_btn: 'تعديل', delete_btn: 'حذف',
@@ -4143,7 +4507,7 @@ const i18n = {
     more_apps: 'More Apps', copy_link: 'Copy Link',
     zoom_hint: 'Pinch with 2 fingers • Drag with 1 finger • Double-tap to zoom',
     cart_title: '🛒 Shopping Cart & Order List', saved_title: '🔖 Saved Items',
-    clear_sent_list: '🗑️ Clear Entire List', cust_name: 'Customer Name', cust_phone: '',
+    clear_sent_list: '🗑️ Clear Entire List', cust_name: 'Customer Name', cust_phone: 'Phone Number', cust_phone_ph: 'Enter phone number',
     select_region: '1. Select Governorate',
     select_qaza: '2. Select District / Qaza (Leave empty if Governorate Center or Subdistrict)',
     select_nahya: '3. Select Subdistrict / Nahya (Leave empty if Governorate Center or District)',
@@ -4152,7 +4516,15 @@ const i18n = {
     delivery_time_lbl: 'Delivery Time',
     delivery_day_night_note: '⏰ Note: Exact arrival time (day or night) is not fixed.',
     grand_total_lbl: 'Grand Total',
-    send_wa: 'Send to WhatsApp', send_msg: 'Direct to Page Messenger',
+    send_wa: 'Send to WhatsApp (Auto)', send_msg: 'Direct to Page Messenger',
+    msg_guide_title: '⚡ Send Order to Messenger',
+    msg_guide_badge: '✅ Your order is saved and the item list has been copied!',
+    msg_guide_step1: '1. Tap the "Open Page Messenger" button below.',
+    msg_guide_step2: '2. Inside the Messenger chat, tap the message box, choose Paste, and send.',
+    msg_guide_open_btn: '⚡ Open Page Messenger',
+    msg_guide_copy_btn: '📋 Copy List Again',
+    msg_copied_toast: '✅ Order list copied',
+    msg_recopied_toast: '📋 Order list copied again',
     order_channels_disabled: '⚠️ Sending order lists to WhatsApp and Messenger is currently disabled by the admin.',
     comment_placeholder: 'Write a comment...', reply_placeholder: 'Write a reply...',
     reply_btn: 'Reply', edit_btn: 'Edit', delete_btn: 'Delete',
@@ -4680,6 +5052,8 @@ function buildPublicShareableDbPayload() {
     appliedVisitorEventIds: trimAppliedVisitorEventIds(state.appliedVisitorEventIds),
     stories: state.stories || [],
     productInteractions: state.productInteractions || [],
+    orderTrackings: state.orderTrackings || {},
+    showVisitorDeliveryMap: state.showVisitorDeliveryMap !== false,
     // Security: customer orders, repeatCustomers & deleted archive vault are never exposed publicly.
     deletedTombstones: state.deletedTombstones || {}
   };
@@ -4732,6 +5106,9 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   if (!safeRemote.appliedVisitorEventIds || typeof safeRemote.appliedVisitorEventIds !== 'object') {
     safeRemote.appliedVisitorEventIds = {};
   }
+  if (!safeRemote.orderTrackings || typeof safeRemote.orderTrackings !== 'object') {
+    safeRemote.orderTrackings = {};
+  }
 
   state = {
     ...defaultState,
@@ -4761,10 +5138,22 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
     const itemTs = Number(item.updatedAt || item.createdAt || 0);
     return itemTs > delTs;
   });
+  const locDelOrdMap = getLocalDeletedOrderIds();
+  Object.keys(locDelOrdMap).forEach(k => {
+    mergedTombs[k] = Math.max(Number(mergedTombs[k] || 0), Number(locDelOrdMap[k] || 0));
+  });
+  state.deletedTombstones = mergedTombs;
   state.products = notDeleted(state.products);
   state.textPosts = notDeleted(state.textPosts);
   state.dailyNewsItems = notDeleted(state.dailyNewsItems);
   state.stories = notDeleted(state.stories);
+  state.orders = (Array.isArray(state.orders) ? state.orders : []).filter(o => {
+    if (!o || !o.id) return false;
+    const delTs = Number(mergedTombs[o.id] || 0);
+    if (!delTs) return true;
+    const oTs = Number(o.updatedAt || o.ts || 0);
+    return oTs > delTs;
+  });
   ensureStateArrays();
   filterDeletedCommentsFromState(!isTrustedOwner);
   sessionAppliedInboxKeys.clear();
@@ -4794,6 +5183,9 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   updateOrderChannelButtonsUi();
   syncMaintenanceMessagesInputs();
   updateSiteMaintenanceOverlay();
+  updateVisitorDeliveryMapToggleUi();
+  const vhModalOpen = document.getElementById('visitorOrderHistoryModal');
+  if (vhModalOpen && vhModalOpen.classList.contains('open')) openVisitorOrderHistoryModal(true);
   showFbExternalBrowserPromptIfNeeded();
   return true;
 }
@@ -5098,7 +5490,9 @@ async function pullOrdersFromFirebaseInbox() {
     const data = await resp.json();
     if (!data || typeof data !== 'object') return;
     let added = 0;
-    const tombs = state.deletedTombstones || {};
+    let addedFresh = 0;
+    const nowMs = Date.now();
+    const tombs = { ...(state.deletedTombstones || {}), ...getLocalDeletedOrderIds() };
     Object.entries(data).forEach(([fbKey, o]) => {
       if (!o || !o.id) return;
       if (tombs[o.id]) {
@@ -5110,13 +5504,20 @@ async function pullOrdersFromFirebaseInbox() {
         cleanOrder._fbInboxKey = fbKey;
         state.orders.unshift(cleanOrder);
         added++;
+        if (cleanOrder.ts && (nowMs - Number(cleanOrder.ts)) < 300000) addedFresh++;
       }
     });
     if (added > 0) {
       state.orders.sort((a, b) => (b.ts || 0) - (a.ts || 0));
       saveState(true);
       renderAdminOrders();
+      if ((_hasInitialOrderPullDone || addedFresh > 0) && validateCurrentDeviceAdminAccess()) {
+        playWhatsAppLikeOrderTone();
+        showAdminOrderSystemNotification(added);
+        showToast('🔔 داواکارییەکی نوێ هات! (' + localizeDigits(added) + ')');
+      }
     }
+    _hasInitialOrderPullDone = true;
   } catch (e) {} finally {
     isOrdersPullInFlight = false;
   }
@@ -5435,6 +5836,95 @@ function getFirebaseMetaUpdatedAtUrl(cfg) {
   return url;
 }
 
+function getFirebaseTrackingLiteUrl(cfg) {
+  if (!cfg || !cfg.url || detectDbProvider(cfg) !== 'firebase') return '';
+  let base = cfg.url.endsWith('.json')
+    ? cfg.url.slice(0, -5).replace(/\/+$/, '')
+    : (cfg.url.replace(/\/+$/, '') + '/' + cfg.node);
+  let url = base + '_tracking.json';
+  if (cfg.apiKey) url += '?auth=' + encodeURIComponent(cfg.apiKey);
+  return url;
+}
+
+async function pushOrderTrackingsLite() {
+  if (!validateCurrentDeviceAdminAccess()) return false;
+  const cfg = getAllUniversalDbConfig();
+  const url = getFirebaseTrackingLiteUrl(cfg);
+  if (!url) {
+    if (cfg && cfg.url && cfg.autoSync) scheduleAutoPushToUniversalDb(true);
+    return false;
+  }
+  try {
+    const payload = {
+      orderTrackings: (state && state.orderTrackings && typeof state.orderTrackings === 'object') ? state.orderTrackings : {},
+      showVisitorDeliveryMap: state.showVisitorDeliveryMap !== false,
+      updatedAt: Date.now()
+    };
+    window._lastTrackingLiteTs = payload.updatedAt;
+    const resp = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return !!resp.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+let isTrackingLitePullInFlight = false;
+async function pullOrderTrackingsLite() {
+  if (isTrackingLitePullInFlight) return false;
+  const cfg = getAllUniversalDbConfig();
+  const url = getFirebaseTrackingLiteUrl(cfg);
+  if (!url) return false;
+  isTrackingLitePullInFlight = true;
+  try {
+    const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
+    if (!resp.ok) return false;
+    const data = await resp.json();
+    if (!data || typeof data !== 'object') return false;
+    let changed = false;
+    if (!state.orderTrackings || typeof state.orderTrackings !== 'object') state.orderTrackings = {};
+    if (data.orderTrackings && typeof data.orderTrackings === 'object') {
+      Object.entries(data.orderTrackings).forEach(([oid, remoteTr]) => {
+        if (!oid || !remoteTr || typeof remoteTr !== 'object') return;
+        const cleanTr = stripDangerousProtoKeys(remoteTr);
+        const localTr = state.orderTrackings[oid];
+        const remoteUpd = Number(cleanTr.updatedAt || 0);
+        const localUpd = localTr ? Number(localTr.updatedAt || 0) : -1;
+        if (!localTr || remoteUpd > localUpd) {
+          state.orderTrackings[oid] = cleanTr;
+          changed = true;
+        }
+      });
+    }
+    if (typeof data.showVisitorDeliveryMap === 'boolean') {
+      const remoteTs = Number(data.updatedAt || 0);
+      if (remoteTs >= Number(window._lastTrackingLiteTs || 0) && state.showVisitorDeliveryMap !== data.showVisitorDeliveryMap) {
+        state.showVisitorDeliveryMap = data.showVisitorDeliveryMap;
+        changed = true;
+      }
+    }
+    if (data.updatedAt) window._lastTrackingLiteTs = Math.max(Number(window._lastTrackingLiteTs || 0), Number(data.updatedAt || 0));
+    if (changed) {
+      saveState(true);
+      const vhModal = document.getElementById('visitorOrderHistoryModal');
+      if (vhModal && vhModal.classList.contains('open')) openVisitorOrderHistoryModal(true);
+      if (validateCurrentDeviceAdminAccess()) {
+        updateVisitorDeliveryMapToggleUi();
+        const tabOrd = document.getElementById('tabOrders');
+        if (tabOrd && !tabOrd.classList.contains('hidden')) renderAdminOrders();
+      }
+    }
+    return changed;
+  } catch (e) {
+    return false;
+  } finally {
+    isTrackingLitePullInFlight = false;
+  }
+}
+
 async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('dbActionStatus');
@@ -5473,6 +5963,7 @@ async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
                   pullInteractionsForVisitorReadOnly();
                 }
               }
+              pullOrderTrackingsLite();
               return false;
             }
           }
@@ -5503,6 +5994,7 @@ async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
     }
     if (validateCurrentDeviceAdminAccess()) { pullOrdersFromFirebaseInbox(); pullInteractionsFromFirebaseInbox(); }
     else { pullInteractionsForVisitorReadOnly(); }
+    pullOrderTrackingsLite();
     return updated;
   } catch (err) {
     window._lastDbPullError = err && err.message ? err.message : 'connection_error';
@@ -5655,6 +6147,10 @@ function startUniversalDbAutoSyncLoop() {
     clearInterval(AUTO_DB_PUSH_CONF.pollTimer);
     AUTO_DB_PUSH_CONF.pollTimer = null;
   }
+  if (AUTO_DB_PUSH_CONF.adminOrderPollTimer) {
+    clearInterval(AUTO_DB_PUSH_CONF.adminOrderPollTimer);
+    AUTO_DB_PUSH_CONF.adminOrderPollTimer = null;
+  }
   stopFirebaseSseStream();
   const cfg = getAllUniversalDbConfig();
   if (!cfg.url) {
@@ -5666,17 +6162,30 @@ function startUniversalDbAutoSyncLoop() {
 
   startFirebaseSseStream(cfg);
   AUTO_DB_PUSH_CONF.pollTimer = setInterval(() => {
-    if (document.visibilityState === 'visible') pullStateFromUniversalDb(true);
+    if (document.visibilityState === 'visible') {
+      pullStateFromUniversalDb(true);
+    }
   }, AUTO_DB_PUSH_CONF.pollIntervalMs);
+  AUTO_DB_PUSH_CONF.adminOrderPollTimer = setInterval(() => {
+    if (validateCurrentDeviceAdminAccess()) {
+      pullOrdersFromFirebaseInbox();
+    }
+  }, 10000);
 }
 
+function triggerThrottledResumePull() {
+  const now = Date.now();
+  if (window._lastResumePullAt && (now - window._lastResumePullAt) < 5000) return;
+  window._lastResumePullAt = now;
+  pullStateFromUniversalDb(true);
+}
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    pullStateFromUniversalDb(true);
+    triggerThrottledResumePull();
   }
 });
 window.addEventListener('focus', () => {
-  pullStateFromUniversalDb(true);
+  triggerThrottledResumePull();
 });
 
 function scheduleAutoPushToUniversalDb(immediate = false) {
@@ -6095,6 +6604,7 @@ function isAdminCredentialConfigured() {
 }
 
 function validateCurrentDeviceAdminAccess() {
+  try { if (localStorage.getItem(ADMIN_EXPLICIT_LOGOUT_KEY) === '1') return false; } catch (e) {}
   if (!state.isAdminLoggedIn) return false;
   if (!isAdminCredentialConfigured()) return false;
   const remoteEpoch = Number(state.adminSessionEpoch || 1);
@@ -6112,6 +6622,7 @@ function validateCurrentDeviceAdminAccess() {
 function enforceDeviceAdminSecurity(shouldPersist = true) {
   if (state.isAdminLoggedIn && !validateCurrentDeviceAdminAccess()) {
     state.isAdminLoggedIn = false;
+    try { localStorage.removeItem(ADMIN_STAY_LOGGED_KEY); } catch (e) {}
     if (shouldPersist) {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
     }
@@ -6139,6 +6650,7 @@ function ensureStateArrays() {
   if (!Array.isArray(state.stories)) state.stories = [];
   if (!Array.isArray(state.productInteractions)) state.productInteractions = [];
   if (!Array.isArray(state.orders)) state.orders = [];
+  if (!state.orderTrackings || typeof state.orderTrackings !== 'object' || Array.isArray(state.orderTrackings)) state.orderTrackings = {};
   if (!Array.isArray(state.repeatCustomers)) state.repeatCustomers = [];
   if (!Array.isArray(state.cart)) state.cart = [];
   if (!Array.isArray(state.saved)) state.saved = [];
@@ -6228,10 +6740,60 @@ function ensureStateArrays() {
 }
 
 
+function getSavedMetaMap() {
+  try {
+    const raw = localStorage.getItem(VISITOR_SAVED_META_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function pruneExpiredVisitorData(targetState) {
+  const s = targetState || state;
+  const now = Date.now();
+  if (Array.isArray(s.cart)) {
+    s.cart = s.cart
+      .filter(c => c && c.id && (!c.addedAt || (now - Number(c.addedAt)) <= VISITOR_CART_TTL_MS))
+      .map(c => ({ ...c, addedAt: Number(c.addedAt || now) }));
+  } else {
+    s.cart = [];
+  }
+  const meta = getSavedMetaMap();
+  if (Array.isArray(s.saved)) {
+    s.saved = s.saved.filter(id => {
+      if (!id) return false;
+      const ts = Number(meta[id] || 0);
+      if (!ts) {
+        meta[id] = now;
+        return true;
+      }
+      if ((now - ts) > VISITOR_SAVED_TTL_MS) {
+        delete meta[id];
+        return false;
+      }
+      return true;
+    });
+  } else {
+    s.saved = [];
+  }
+  if (s.lastSentOrder && s.lastSentOrder.ts && (now - Number(s.lastSentOrder.ts)) > VISITOR_CART_TTL_MS) {
+    s.lastSentOrder = null;
+  }
+  try { localStorage.setItem(VISITOR_SAVED_META_KEY, JSON.stringify(meta)); } catch (e) {}
+}
+
 function persistVisitorLocalData() {
   try {
+    pruneExpiredVisitorData(state);
     localStorage.setItem(VISITOR_CART_KEY, JSON.stringify(Array.isArray(state.cart) ? state.cart : []));
     localStorage.setItem(VISITOR_SAVED_KEY, JSON.stringify(Array.isArray(state.saved) ? state.saved : []));
+    if (state.lastSentOrder) {
+      localStorage.setItem(VISITOR_LAST_ORDER_KEY, JSON.stringify(state.lastSentOrder));
+    } else {
+      localStorage.removeItem(VISITOR_LAST_ORDER_KEY);
+    }
   } catch (e) {}
 }
 
@@ -6461,7 +7023,22 @@ function loadState() {
               const parsedSaved = JSON.parse(rawSaved);
               if (Array.isArray(parsedSaved)) merged.saved = parsedSaved;
             }
+            const rawLast = localStorage.getItem(VISITOR_LAST_ORDER_KEY);
+            if (rawLast) {
+              const parsedLast = JSON.parse(rawLast);
+              if (parsedLast && parsedLast.ts) merged.lastSentOrder = parsedLast;
+            }
+            if (localStorage.getItem(ADMIN_EXPLICIT_LOGOUT_KEY) === '1') {
+              merged.isAdminLoggedIn = false;
+            } else if (localStorage.getItem(ADMIN_STAY_LOGGED_KEY) === '1') {
+              merged.isAdminLoggedIn = true;
+            }
+            const locDelOrd = getLocalDeletedOrderIds();
+            if (Array.isArray(merged.orders)) {
+              merged.orders = merged.orders.filter(o => o && o.id && !locDelOrd[o.id] && !(merged.deletedTombstones && merged.deletedTombstones[o.id]));
+            }
           } catch (eCart) {}
+          pruneExpiredVisitorData(merged);
           return merged;
         }
       }
@@ -6488,7 +7065,22 @@ function loadState() {
       const parsedSaved = JSON.parse(rawSaved);
       if (Array.isArray(parsedSaved)) fallbackState.saved = parsedSaved;
     }
+    const rawLast = localStorage.getItem(VISITOR_LAST_ORDER_KEY);
+    if (rawLast) {
+      const parsedLast = JSON.parse(rawLast);
+      if (parsedLast && parsedLast.ts) fallbackState.lastSentOrder = parsedLast;
+    }
+    if (localStorage.getItem(ADMIN_EXPLICIT_LOGOUT_KEY) === '1') {
+      fallbackState.isAdminLoggedIn = false;
+    } else if (localStorage.getItem(ADMIN_STAY_LOGGED_KEY) === '1') {
+      fallbackState.isAdminLoggedIn = true;
+    }
+    const locDelOrd2 = getLocalDeletedOrderIds();
+    if (Array.isArray(fallbackState.orders)) {
+      fallbackState.orders = fallbackState.orders.filter(o => o && o.id && !locDelOrd2[o.id]);
+    }
   } catch (eCart) {}
+  pruneExpiredVisitorData(fallbackState);
   return fallbackState;
 }
 
@@ -7326,12 +7918,14 @@ function normalizeIraqPhoneForSocial(raw) {
 }
 
 function extractFbOrMessengerHandle(raw) {
-  const s = String(raw || '').trim();
+  let s = String(raw || '').trim();
   if (!s) return '';
+  const nestedUrl = s.match(/https?:\/\/(?:www\.)?(?:m\.me|messenger\.com|facebook\.com)\/[^\s)\]>"']+/i);
+  if (nestedUrl && nestedUrl[0]) s = nestedUrl[0];
   if (/^https?:\/\/[^/]*facebook\.com\/share\//i.test(s) || /^https?:\/\/fb\.me\//i.test(s)) {
     return '';
   }
-  const mMe = s.match(/^(?:https?:\/\/)?(?:www\.)?m\.me\/([^/?#]+)/i);
+  const mMe = s.match(/^(?:https?:\/\/)?(?:www\.)?m\.me\/([^/?#)\]]+)/i);
   if (mMe && mMe[1]) return mMe[1];
 
   const msgT = s.match(/^(?:https?:\/\/)?(?:www\.|m\.|web\.)?(?:messenger\.com|facebook\.com)\/(?:messages\/)?t\/([^/?#]+)/i);
@@ -7546,6 +8140,8 @@ function changeLang(lang) {
     if (t[k]) el.textContent = t[k];
   });
   document.getElementById('searchInput').placeholder = t.search_placeholder;
+  const cpEl = document.getElementById('custPhone');
+  if (cpEl) cpEl.placeholder = t.cust_phone_ph || t.cust_phone || '';
   const hubDesc = document.getElementById('searchHubDesc');
   if (hubDesc) hubDesc.textContent = t.search_hub_desc;
 
@@ -9259,15 +9855,899 @@ function shareToChannel(channel) {
   closeModal('shareModal');
 }
 
+
+
+function inferGovKeyFromRegion(govKey, regionStr) {
+  if (govKey && REGIONS_DATA[govKey]) return govKey;
+  const r = String(regionStr || '').toLowerCase();
+  if (/سلێمانی|سليمانية|sulaymaniyah|پشدەر|قەڵادزێ|ڕانیە/.test(r)) return 'sulaymaniyah';
+  if (/هەولێر|أربيل|erbil/.test(r)) return 'erbil';
+  if (/دهۆک|دهوك|duhok/.test(r)) return 'duhok';
+  if (/هەڵەبجە|حلبجة|halabja/.test(r)) return 'halabja';
+  if (/کەرکوک|كركوك|kirkuk/.test(r)) return 'kirkuk';
+  if (/دیالە|ديالى|diyala/.test(r)) return 'diyala';
+  if (/سەلاحەدین|صلاح الدين|salahaddin/.test(r)) return 'salahaddin';
+  if (/نەینەوا|نينوى|موسڵ|موصل|nineveh/.test(r)) return 'nineveh';
+  if (/بەغدا|بغداد|baghdad/.test(r)) return 'baghdad';
+  if (/ئەنبار|الأنبار|anbar/.test(r)) return 'anbar';
+  if (/بابل|babil/.test(r)) return 'babil';
+  if (/کەربەلا|كربلاء|karbala/.test(r)) return 'karbala';
+  if (/واست|واسط|wasit/.test(r)) return 'wasit';
+  if (/نەجەف|النجف|najaf/.test(r)) return 'najaf';
+  if (/قادسیە|القادسية|qadisiyyah/.test(r)) return 'qadisiyyah';
+  if (/زیقار|ذي قار|dhiqar/.test(r)) return 'dhiqar';
+  if (/مەیسان|ميسان|maysan/.test(r)) return 'maysan';
+  if (/موسەننا|المثنى|muthanna/.test(r)) return 'muthanna';
+  if (/بەسڕە|البصرة|basra/.test(r)) return 'basra';
+  return 'sulaymaniyah';
+}
+
+function getDeliveryScheduleForRegion(govKey, regionStr) {
+  const g = inferGovKeyFromRegion(govKey, regionStr);
+  const kurdMs = 15 * 60 * 60 * 1000; // 15 hours fast leg inside Kurdistan
+  if (['sulaymaniyah', 'erbil', 'duhok', 'halabja'].includes(g)) {
+    return { govKey: g, isKurdistan: true, kurdMs, arabMs: 0, totalMs: kurdMs };
+  }
+  let arabDays = 4;
+  if (['kirkuk', 'diyala', 'salahaddin', 'nineveh'].includes(g)) arabDays = 3;
+  else if (['baghdad', 'anbar', 'babil', 'karbala', 'wasit', 'najaf'].includes(g)) arabDays = 3.5;
+  else arabDays = 4;
+  const arabMs = arabDays * 24 * 60 * 60 * 1000;
+  return { govKey: g, isKurdistan: false, kurdMs, arabMs, totalMs: kurdMs + arabMs };
+}
+
+function getDeliveryDurationMsForRegion(govKey, regionStr) {
+  return getDeliveryScheduleForRegion(govKey, regionStr).totalMs;
+}
+
+function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
+  const L = lang || 'ckb';
+  const g = inferGovKeyFromRegion(govKey, regionStr);
+  const names = {
+    qaladiza: { ckb: 'قەڵادزێ', kmr: 'قەلادزێ', ar: 'قلعة دزة', en: 'Qaladiza' },
+    sangasar: { ckb: 'سەنگەسەر', kmr: 'سەنگەسەر', ar: 'سنكسر', en: 'Sangasar' },
+    ranya: { ckb: 'ڕانیە', kmr: 'رانیە', ar: 'رانية', en: 'Ranya' },
+    chwarqurna: { ckb: 'چوارقوڕنە', kmr: 'جوارقورنە', ar: 'جوارقورنة', en: 'Chwarqurna' },
+    dukan: { ckb: 'دوکان', kmr: 'دوکان', ar: 'دوكان', en: 'Dukan' },
+    sulaymaniyah: { ckb: 'سلێمانی', kmr: 'سلێمانی', ar: 'السليمانية', en: 'Sulaymaniyah' },
+    koya: { ckb: 'کۆیە', kmr: 'کۆیە', ar: 'كويسنجق', en: 'Koya' },
+    erbil: { ckb: 'هەولێر', kmr: 'هەولێر', ar: 'أربيل', en: 'Erbil' },
+    akre: { ckb: 'ئاکرێ', kmr: 'ئاکرێ', ar: 'عقرة', en: 'Akre' },
+    duhok: { ckb: 'دهۆک', kmr: 'دهۆک', ar: 'دهوك', en: 'Duhok' },
+    saidsadiq: { ckb: 'سەیدسادق', kmr: 'سەیدسادق', ar: 'سيد صادق', en: 'Said Sadiq' },
+    halabja: { ckb: 'هەڵەبجە', kmr: 'هەلەبجە', ar: 'حلبجة', en: 'Halabja' },
+    chamchamal: { ckb: 'چەمچەماڵ (سنوور)', kmr: 'چەمچەمال (سنوور)', ar: 'جمجمال (الحدود)', en: 'Chamchamal (Border)' },
+    darbandikhan: { ckb: 'دەربەندیخان', kmr: 'دەربەندیخان', ar: 'دربنديخان', en: 'Darbandikhan' },
+    kalar: { ckb: 'کەلار (سنوور)', kmr: 'کەلار (سنوور)', ar: 'كلار (الحدود)', en: 'Kalar (Border)' },
+    khabat: { ckb: 'خەبات (سنوور)', kmr: 'خەبات (سنوور)', ar: 'خبات (الحدود)', en: 'Khabat (Border)' },
+    kirkuk: { ckb: 'کەرکوک', kmr: 'کەرکوک', ar: 'كركوك', en: 'Kirkuk' },
+    tuz: { ckb: 'توزخورماتوو', kmr: 'توزخورماتوو', ar: 'طوزخورماتو', en: 'Tuz Khurmatu' },
+    diyala: { ckb: 'دیالە (بعقوبە)', kmr: 'دیالە', ar: 'ديالى (بعقوبة)', en: 'Diyala' },
+    salahaddin: { ckb: 'سەلاحەدین (تکریت)', kmr: 'سەلاحەدین', ar: 'صلاح الدين (تكريت)', en: 'Salahaddin' },
+    nineveh: { ckb: 'نەینەوا (موسڵ)', kmr: 'نەینەوا (موسل)', ar: 'نينوى (الموصل)', en: 'Nineveh (Mosul)' },
+    baghdad: { ckb: 'بەغدا', kmr: 'بەغدا', ar: 'بغداد', en: 'Baghdad' },
+    babil: { ckb: 'بابل (حلە)', kmr: 'بابل', ar: 'بابل (الحلة)', en: 'Babil' }
+  };
+  const lbl = k => (names[k] && (names[k][L] || names[k].ckb)) || k;
+
+  let keys = [];
+  let borderIdx = -1; // index of last Kurdistan / border stop
+
+  if (g === 'sulaymaniyah') {
+    if (['q_pshdar', 'n_hero', 'n_halsho', 'n_zharawa'].includes(qazaId) || ['n_hero', 'n_halsho', 'n_zharawa'].includes(nahyaId)) {
+      keys = ['qaladiza'];
+    } else if (['q_ranya', 'n_sangasar', 'n_hajiawa', 'n_chwarqurna', 'n_sarkapkan', 'n_betwata'].includes(qazaId) || ['n_sangasar', 'n_hajiawa', 'n_chwarqurna', 'n_sarkapkan', 'n_betwata'].includes(nahyaId)) {
+      keys = ['qaladiza', 'sangasar', 'ranya'];
+    } else {
+      keys = ['qaladiza', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah'];
+    }
+  } else if (g === 'halabja') {
+    keys = ['qaladiza', 'ranya', 'dukan', 'sulaymaniyah', 'saidsadiq', 'halabja'];
+  } else if (g === 'erbil') {
+    keys = ['qaladiza', 'sangasar', 'ranya', 'chwarqurna', 'koya', 'erbil'];
+  } else if (g === 'duhok') {
+    keys = ['qaladiza', 'ranya', 'koya', 'erbil', 'akre', 'duhok'];
+  } else if (g === 'kirkuk') {
+    keys = ['qaladiza', 'ranya', 'dukan', 'chamchamal', 'kirkuk'];
+    borderIdx = 3;
+  } else if (g === 'diyala') {
+    keys = ['qaladiza', 'sulaymaniyah', 'darbandikhan', 'kalar', 'diyala'];
+    borderIdx = 3;
+  } else if (g === 'salahaddin') {
+    keys = ['qaladiza', 'dukan', 'chamchamal', 'kirkuk', 'tuz', 'salahaddin'];
+    borderIdx = 2;
+  } else if (g === 'nineveh') {
+    keys = ['qaladiza', 'ranya', 'erbil', 'khabat', 'nineveh'];
+    borderIdx = 3;
+  } else if (g === 'baghdad') {
+    keys = ['qaladiza', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'tuz', 'baghdad'];
+    borderIdx = 2;
+  } else if (['anbar', 'babil', 'karbala', 'wasit', 'najaf'].includes(g)) {
+    keys = ['qaladiza', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'baghdad'];
+    borderIdx = 2;
+  } else {
+    keys = ['qaladiza', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'baghdad', 'babil'];
+    borderIdx = 2;
+  }
+
+  const stops = keys.map(lbl);
+
+  // Append destination governorate if not already last
+  const regObj = REGIONS_DATA[g];
+  if (regObj && !['sulaymaniyah', 'erbil', 'duhok', 'halabja', 'kirkuk', 'diyala', 'salahaddin', 'nineveh', 'baghdad'].includes(g)) {
+    stops.push(regObj.name[L] || regObj.name.ckb);
+  }
+
+  // Append customer's chosen Qaza or Nahya as final stop
+  if (regObj) {
+    let subLabel = '';
+    if (qazaId && Array.isArray(regObj.qazas)) {
+      const q = regObj.qazas.find(x => x.id === qazaId);
+      if (q) subLabel = q.name[L] || q.name.ckb;
+    }
+    if (!subLabel && nahyaId && Array.isArray(regObj.nahyas)) {
+      const n = regObj.nahyas.find(x => x.id === nahyaId);
+      if (n) subLabel = n.name[L] || n.name.ckb;
+    }
+    if (subLabel && !stops.some(s => s === subLabel)) {
+      stops.push(subLabel);
+    }
+  } else if (regionStr) {
+    const parts = String(regionStr).split(' - ').map(x => x.trim()).filter(Boolean);
+    const lastPart = parts[parts.length - 1];
+    if (lastPart && !stops.includes(lastPart)) stops.push(lastPart);
+  }
+
+  if (stops.length < 2 && regObj) {
+    stops.push(regObj.name[L] || regObj.name.ckb);
+  }
+
+  const borderFrac = (borderIdx > 0 && stops.length > 1)
+    ? Math.min(0.7, Math.max(0.25, borderIdx / (stops.length - 1)))
+    : 1;
+
+  const gpsCoordsMap = {
+    qaladiza: [36.1836, 45.1268],
+    sangasar: [36.2356, 44.9714],
+    ranya: [36.2564, 44.8819],
+    chwarqurna: [36.2089, 44.8017],
+    dukan: [35.9542, 44.9531],
+    sulaymaniyah: [35.5613, 45.4309],
+    koya: [36.0829, 44.6287],
+    erbil: [36.1911, 44.0092],
+    akre: [36.7414, 43.8933],
+    duhok: [36.8669, 42.9503],
+    saidsadiq: [35.3522, 45.8622],
+    halabja: [35.1778, 45.9861],
+    chamchamal: [35.5333, 44.8333],
+    darbandikhan: [35.1114, 45.6897],
+    kalar: [34.6253, 45.3228],
+    khabat: [36.2722, 43.6719],
+    kirkuk: [35.4681, 44.3922],
+    tuz: [34.8825, 44.6331],
+    diyala: [33.7540, 44.6052],
+    salahaddin: [34.6056, 43.6789],
+    nineveh: [36.3350, 43.1189],
+    baghdad: [33.3152, 44.3661],
+    babil: [32.4722, 44.4197],
+    anbar: [33.4258, 43.2992],
+    karbala: [32.6160, 44.0249],
+    wasit: [32.5128, 45.8182],
+    najaf: [32.0000, 44.3360],
+    qadisiyyah: [31.9879, 44.9255],
+    dhiqar: [31.0439, 46.2575],
+    maysan: [31.8356, 47.1449],
+    muthanna: [31.3320, 45.2944],
+    basra: [30.5085, 47.7804]
+  };
+  const coords = keys.map(k => gpsCoordsMap[k] || gpsCoordsMap.qaladiza);
+  while (coords.length < stops.length) {
+    coords.push(gpsCoordsMap[g] || coords[coords.length - 1]);
+  }
+  return { stops, borderFrac, coords };
+}
+
+function getOrderTrackingRecord(orderId, govKey, regionStr) {
+  if (!state.orderTrackings || typeof state.orderTrackings !== 'object') state.orderTrackings = {};
+  const existing = state.orderTrackings[orderId];
+  const sched = getDeliveryScheduleForRegion(govKey, regionStr);
+  if (!existing || typeof existing !== 'object') {
+    return {
+      status: 'review',
+      transitStartedAt: 0,
+      durationMs: sched.totalMs,
+      kurdMs: sched.kurdMs,
+      arabMs: sched.arabMs,
+      paused: false,
+      pausedProgress: 0,
+      updatedAt: 0
+    };
+  }
+  return {
+    status: existing.status || 'review',
+    transitStartedAt: Number(existing.transitStartedAt || 0),
+    durationMs: Number(existing.durationMs || sched.totalMs),
+    kurdMs: Number(existing.kurdMs || sched.kurdMs),
+    arabMs: Number(existing.arabMs != null ? existing.arabMs : sched.arabMs),
+    paused: !!existing.paused,
+    pausedProgress: Math.max(0, Math.min(1, Number(existing.pausedProgress || 0))),
+    updatedAt: Number(existing.updatedAt || 0)
+  };
+}
+
+function computeOrderTrackingState(tr, borderFrac) {
+  if (!tr || tr.status === 'review') {
+    return { status: 'review', pct: 0, paused: false, remainingMs: tr ? tr.durationMs : 0 };
+  }
+  if (tr.status === 'delivered') {
+    return { status: 'delivered', pct: 100, paused: false, remainingMs: 0 };
+  }
+  const dur = Math.max(1, Number(tr.durationMs || 54000000));
+  const kurdMs = Math.max(1, Number(tr.kurdMs || dur));
+  const arabMs = Math.max(0, Number(tr.arabMs || 0));
+  const bf = (arabMs > 0 && borderFrac > 0 && borderFrac < 1) ? borderFrac : 1;
+
+  let prog = 0;
+  let remainingMs = 0;
+  if (tr.paused) {
+    prog = Math.max(0, Math.min(1, Number(tr.pausedProgress || 0)));
+    if (arabMs > 0 && bf < 1) {
+      if (prog <= bf) {
+        remainingMs = Math.round(((bf - prog) / bf) * kurdMs + arabMs);
+      } else {
+        remainingMs = Math.round(((1 - prog) / (1 - bf)) * arabMs);
+      }
+    } else {
+      remainingMs = Math.round((1 - prog) * dur);
+    }
+  } else {
+    const elapsed = Math.max(0, Date.now() - Number(tr.transitStartedAt || Date.now()));
+    if (arabMs > 0 && bf < 1) {
+      if (elapsed <= kurdMs) {
+        prog = (elapsed / kurdMs) * bf;
+        remainingMs = Math.round((kurdMs - elapsed) + arabMs);
+      } else {
+        const arabElapsed = elapsed - kurdMs;
+        prog = Math.min(1, bf + (arabElapsed / arabMs) * (1 - bf));
+        remainingMs = Math.max(0, Math.round(arabMs - arabElapsed));
+      }
+    } else {
+      prog = Math.min(1, elapsed / dur);
+      remainingMs = Math.max(0, Math.round(dur - elapsed));
+    }
+  }
+  const pct = Math.round(Math.max(0, Math.min(1, prog)) * 100);
+  const effStatus = (prog >= 1) ? 'delivered' : 'transit';
+  return { status: effStatus, pct, paused: !!tr.paused, remainingMs };
+}
+
+function formatRemainingTimeLabel(ms, lang) {
+  const totalMin = Math.max(0, Math.ceil(ms / 60000));
+  const days = Math.floor(totalMin / 1440);
+  const hours = Math.floor((totalMin % 1440) / 60);
+  const mins = totalMin % 60;
+  const L = {
+    ckb: { d: 'ڕۆژ', h: 'سەعات', m: 'خولەک', left: 'ماوە' },
+    kmr: { d: 'رۆژ', h: 'دەمژمێر', m: 'خولەک', left: 'مایە' },
+    ar: { d: 'يوم', h: 'ساعة', m: 'دقيقة', left: 'متبقي' },
+    en: { d: 'd', h: 'h', m: 'm', left: 'left' }
+  }[lang || 'ckb'] || { d: 'ڕۆژ', h: 'سەعات', m: 'خولەک', left: 'ماوە' };
+  const parts = [];
+  if (days > 0) parts.push(localizeDigits(days) + ' ' + L.d);
+  if (hours > 0) parts.push(localizeDigits(hours) + ' ' + L.h);
+  if (days === 0 && hours === 0) parts.push(localizeDigits(Math.max(1, mins)) + ' ' + L.m);
+  return parts.join(' ') + ' ' + L.left;
+}
+
+function renderVerticalDeliveryTrackHtml(orderId, govKey, qazaId, nahyaId, regionStr, lang) {
+  const route = buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang);
+  const tr = getOrderTrackingRecord(orderId, govKey, regionStr);
+  const st = computeOrderTrackingState(tr, route.borderFrac);
+  const T = {
+    ckb: {
+      review: '🔍 جارێ لە هەڵسەنگاندندایە',
+      transit: '🚚 لە قۆناغی گواستنەوەدایە',
+      delivered: '✅ گەیشتە دەست مشتەری',
+      paused: '⏸️ وەستێنراوە',
+      end: '🏠 گەیشتە دەست مشتەری'
+    },
+    kmr: {
+      review: '🔍 ل قۆناغا هەلسەنگاندنێ دایە',
+      transit: '🚚 د قۆناغا ڤەگوهاستنێ دایە',
+      delivered: '✅ گەهشتە دەستێ کریاری',
+      paused: '⏸️ راوەستیایە',
+      end: '🏠 گەهشتە دەستێ کریاری'
+    },
+    ar: {
+      review: '🔍 قيد المراجعة والتقييم',
+      transit: '🚚 في مرحلة التوصيل',
+      delivered: '✅ وصلت إلى الزبون',
+      paused: '⏸️ متوقفة مؤقتاً',
+      end: '🏠 الوصول إلى الزبون'
+    },
+    en: {
+      review: '🔍 Under Review',
+      transit: '🚚 In Transit',
+      delivered: '✅ Delivered',
+      paused: '⏸️ Paused',
+      end: '🏠 Delivered'
+    }
+  }[lang || 'ckb'] || {};
+
+  const topLabel = st.status === 'review' ? T.review : (st.status === 'delivered' ? T.delivered : T.transit);
+  const carTopPct = Math.max(4, Math.min(96, st.pct));
+  const carIcon = st.status === 'delivered'
+    ? '<span style="font-size:18px; line-height:1;">📦</span>'
+    : '<svg width="20" height="28" viewBox="0 0 24 34" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="2" width="18" height="29" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/><rect x="5" y="4" width="14" height="14" rx="2.5" fill="#e2e8f0"/><path d="M6 20 H18 L17 26 H7 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="1"/><rect x="5.5" y="29" width="4" height="2" rx="1" fill="#facc15"/><rect x="14.5" y="29" width="4" height="2" rx="1" fill="#facc15"/></svg>';
+  const metaHtml = st.status === 'review'
+    ? localizeDigits(0) + '%'
+    : (st.status === 'delivered'
+        ? '100% ✅'
+        : localizeDigits(st.pct) + '% · ' + formatRemainingTimeLabel(st.remainingMs, lang));
+
+  const stopsCount = route.stops.length;
+  const stopsHtml = route.stops.map((stopName, idx) => {
+    const stopPct = stopsCount > 1 ? Math.round((idx / (stopsCount - 1)) * 100) : 0;
+    const isPassed = st.status === 'delivered' || (st.status === 'transit' && st.pct >= stopPct);
+    const nextStopPct = stopsCount > 1 ? Math.round(((idx + 1) / (stopsCount - 1)) * 100) : 100;
+    const isCurrent = st.status === 'transit' && st.pct >= stopPct && st.pct < nextStopPct;
+    const cls = isCurrent ? 'current' : (isPassed ? 'passed' : '');
+    const icon = isCurrent ? '🚚' : (isPassed ? '✓' : '○');
+    return '<div class="delivery-stop-item ' + cls + '"><span>' + icon + '</span><span>' + escapeHtml(stopName) + '</span></div>';
+  }).join('');
+
+  return '<div class="delivery-track-col">' +
+    '<div class="delivery-node" style="color:' + (st.status === 'review' ? '#b45309' : (st.status === 'delivered' ? '#15803d' : '#0369a1')) + ';">' + topLabel + '</div>' +
+    (st.paused && st.status === 'transit' ? '<div class="delivery-paused-pill">' + T.paused + '</div>' : '') +
+    '<div class="delivery-route-map">' +
+      '<div class="delivery-track-rail">' +
+        '<div class="delivery-track-fill" style="height:' + st.pct + '%;"></div>' +
+        '<div class="delivery-track-car" style="top:' + carTopPct + '%;">' + carIcon + '</div>' +
+      '</div>' +
+      '<div class="delivery-stops-list">' + stopsHtml + '</div>' +
+    '</div>' +
+    '<div class="delivery-track-meta">' + metaHtml + '</div>' +
+    '<div class="delivery-node" style="margin-top:4px; color:' + (st.status === 'delivered' ? '#15803d' : 'var(--muted)') + ';">' + T.end + '</div>' +
+    '<button type="button" class="sm-btn blue" style="margin-top:6px; width:100%; font-size:10px; padding:4px 6px;" onclick="openOrderGpsMap(\'' + safeId(orderId) + '\', \'' + safeId(govKey || '') + '\', \'' + safeId(qazaId || '') + '\', \'' + safeId(nahyaId || '') + '\', \'' + escapeHtml(String(regionStr || '')).replace(/'/g, '') + '\')">🗺️ GPS</button>' +
+  '</div>';
+}
+
+let _gpsLeafletMapInstance = null;
+function interpolatePolylineAtFraction(coords, frac) {
+  if (!coords || !coords.length) return [36.1836, 45.1268];
+  if (coords.length === 1 || frac <= 0) return coords[0];
+  if (frac >= 1) return coords[coords.length - 1];
+  const segLens = [];
+  let totalLen = 0;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const dLat = coords[i + 1][0] - coords[i][0];
+    const dLng = coords[i + 1][1] - coords[i][1];
+    const len = Math.sqrt(dLat * dLat + dLng * dLng);
+    segLens.push(len);
+    totalLen += len;
+  }
+  if (totalLen <= 0) return coords[0];
+  let targetDist = frac * totalLen;
+  for (let i = 0; i < segLens.length; i++) {
+    if (targetDist <= segLens[i] || i === segLens.length - 1) {
+      const t = segLens[i] > 0 ? Math.max(0, Math.min(1, targetDist / segLens[i])) : 0;
+      return [
+        coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t,
+        coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t
+      ];
+    }
+    targetDist -= segLens[i];
+  }
+  return coords[coords.length - 1];
+}
+
+function buildSplitPolylinesAtFraction(coords, frac) {
+  if (!coords || coords.length < 2) return { passed: coords || [], remaining: coords || [] };
+  if (frac <= 0) return { passed: [coords[0]], remaining: coords.slice() };
+  if (frac >= 1) return { passed: coords.slice(), remaining: [coords[coords.length - 1]] };
+  const segLens = [];
+  let totalLen = 0;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const dLat = coords[i + 1][0] - coords[i][0];
+    const dLng = coords[i + 1][1] - coords[i][1];
+    const len = Math.sqrt(dLat * dLat + dLng * dLng);
+    segLens.push(len);
+    totalLen += len;
+  }
+  if (totalLen <= 0) return { passed: [coords[0]], remaining: coords.slice() };
+  let targetDist = frac * totalLen;
+  const passed = [coords[0]];
+  const remaining = [];
+  for (let i = 0; i < segLens.length; i++) {
+    if (targetDist <= segLens[i]) {
+      const t = segLens[i] > 0 ? Math.max(0, Math.min(1, targetDist / segLens[i])) : 0;
+      const pt = [
+        coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t,
+        coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t
+      ];
+      passed.push(pt);
+      remaining.push(pt);
+      for (let j = i + 1; j < coords.length; j++) remaining.push(coords[j]);
+      return { passed, remaining };
+    }
+    passed.push(coords[i + 1]);
+    targetDist -= segLens[i];
+  }
+  return { passed: coords.slice(), remaining: [coords[coords.length - 1]] };
+}
+
+function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
+  const lang = currentLang || 'ckb';
+  const route = buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang);
+  const tr = getOrderTrackingRecord(orderId, govKey, regionStr);
+  const st = computeOrderTrackingState(tr, route.borderFrac);
+
+  const T = {
+    ckb: {
+      title: '🗺️ نەخشەی ڕێگای گەیاندن (GPS)',
+      review: '🔍 جارێ لە هەڵسەنگاندندایە لە قەڵادزێ',
+      transit: '🚚 سەیارەکە لە ڕێگادایە',
+      delivered: '✅ گەیشتە دەست مشتەری',
+      paused: '⏸️ وەستێنراوە',
+      legend: 'هێڵی تۆخی سەوز: مەسافەی بڕاو • هێڵی کاڵی پچڕپچڕ: مەسافەی ماوە'
+    },
+    kmr: {
+      title: '🗺️ نەخشەیا رێکا گەهاندنێ (GPS)',
+      review: '🔍 ل قۆناغا هەلسەنگاندنێ دایە ل قەلادزێ',
+      transit: '🚚 ترومبێل د رێکێ دایە',
+      delivered: '✅ گەهشتە دەستێ کریاری',
+      paused: '⏸️ راوەستیایە',
+      legend: 'هێلا کەسکا تۆخ: رێکا بری • هێلا ڤەبڕی: رێکا مای'
+    },
+    ar: {
+      title: '🗺️ خريطة مسار التوصيل (GPS)',
+      review: '🔍 الطلب قيد المراجعة في قلعة دزة',
+      transit: '🚚 السيارة في الطريق الآن',
+      delivered: '✅ تم التسليم إلى الزبون',
+      paused: '⏸️ متوقفة مؤقتاً',
+      legend: 'الخط الأخضر الداكن: المسافة المقطوعة • الخط المتقطع: المسافة المتبقية'
+    },
+    en: {
+      title: '🗺️ Live Delivery GPS Route Map',
+      review: '🔍 Under review in Qaladiza',
+      transit: '🚚 Delivery vehicle is on the way',
+      delivered: '✅ Delivered to customer',
+      paused: '⏸️ Paused',
+      legend: 'Solid green line: distance traveled • Dashed line: remaining route'
+    }
+  }[lang] || {};
+
+  const titleEl = document.getElementById('gpsMapModalTitle');
+  if (titleEl) titleEl.textContent = T.title;
+  const statusEl = document.getElementById('gpsMapStatusBar');
+  if (statusEl) {
+    let txt = st.status === 'review' ? T.review : (st.status === 'delivered' ? T.delivered : (T.transit + ' (' + localizeDigits(st.pct) + '% · ' + formatRemainingTimeLabel(st.remainingMs, lang) + ')'));
+    if (st.paused && st.status === 'transit') txt += ' — ' + T.paused;
+    statusEl.textContent = txt;
+  }
+  const legendEl = document.getElementById('gpsMapRouteLegend');
+  if (legendEl) legendEl.textContent = T.legend + ' — ' + route.stops.join(' ← ');
+
+  const modal = document.getElementById('gpsRouteMapModal');
+  if (modal) modal.classList.add('open');
+
+  setTimeout(() => {
+    const mapBox = document.getElementById('gpsLeafletMapBox');
+    if (!mapBox) return;
+    if (typeof L === 'undefined') {
+      mapBox.innerHTML = '<div style="padding:20px; text-align:center; color:#475569;">⚠️ پێویستە ئینتەرنێت هەبێت بۆ کردنەوەی نەخشەی GPS</div>';
+      return;
+    }
+    if (_gpsLeafletMapInstance) {
+      _gpsLeafletMapInstance.remove();
+      _gpsLeafletMapInstance = null;
+    }
+    mapBox.innerHTML = '';
+    const map = L.map(mapBox, { zoomControl: true });
+    _gpsLeafletMapInstance = map;
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const frac = Math.max(0, Math.min(1, st.pct / 100));
+    const split = buildSplitPolylinesAtFraction(route.coords, frac);
+
+    if (split.remaining.length >= 2) {
+      L.polyline(split.remaining, { color: '#64748b', weight: 4, opacity: 0.55, dashArray: '7, 7' }).addTo(map);
+    }
+    if (split.passed.length >= 2) {
+      L.polyline(split.passed, { color: '#16a34a', weight: 6, opacity: 0.92 }).addTo(map);
+    }
+
+    route.coords.forEach((pt, idx) => {
+      const isLast = idx === route.coords.length - 1;
+      L.circleMarker(pt, {
+        radius: (idx === 0 || isLast) ? 7 : 5,
+        color: '#0f172a',
+        weight: 1.5,
+        fillColor: (idx === 0) ? '#2563eb' : (isLast ? '#dc2626' : '#facc15'),
+        fillOpacity: 1
+      }).addTo(map).bindTooltip(route.stops[idx] || '', { permanent: false, direction: 'top' });
+    });
+
+    const carPos = interpolatePolylineAtFraction(route.coords, frac);
+    const carHtml = '<div style="font-size:24px; line-height:1; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));">🚚</div>';
+    const carIcon = L.divIcon({ html: carHtml, className: '', iconSize: [28, 28], iconAnchor: [14, 14] });
+    L.marker(carPos, { icon: carIcon, zIndexOffset: 500 }).addTo(map).bindPopup('<strong>' + (route.stops.join(' → ')) + '</strong>');
+
+    const bounds = L.latLngBounds(route.coords);
+    map.fitBounds(bounds, { padding: [26, 26] });
+  }, 120);
+}
+
+
+function updateVisitorDeliveryMapToggleUi() {
+  const btn = document.getElementById('btnToggleVisitorDeliveryMap');
+  if (!btn) return;
+  const isOn = state.showVisitorDeliveryMap !== false;
+  btn.textContent = isOn ? '🗺️ نەخشە لای کڕیار: چالاکە ✅' : '🗺️ نەخشە لای کڕیار: لابراوە ❌';
+  btn.className = 'sm-btn ' + (isOn ? 'green' : 'red');
+}
+
+function toggleVisitorDeliveryMapSetting() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  state.showVisitorDeliveryMap = !(state.showVisitorDeliveryMap !== false);
+  updateVisitorDeliveryMapToggleUi();
+  saveState(true);
+  pushOrderTrackingsLite();
+  showToast(state.showVisitorDeliveryMap ? '✅ نەخشەی گەیاندن لای کڕیاران چالاک کرا' : '🚫 نەخشەی گەیاندن لای کڕیاران لابرا');
+}
+
+function adminStartOrderTransit(orderId) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const ord = state.orders.find(o => o.id === orderId);
+  if (!ord) return;
+  const sched = getDeliveryScheduleForRegion(ord.govKey, ord.region);
+  state.orderTrackings[orderId] = {
+    status: 'transit',
+    transitStartedAt: Date.now(),
+    durationMs: sched.totalMs,
+    kurdMs: sched.kurdMs,
+    arabMs: sched.arabMs,
+    paused: false,
+    pausedProgress: 0,
+    updatedAt: Date.now()
+  };
+  saveState(true);
+  pushOrderTrackingsLite();
+  renderAdminOrders();
+  showToast('🚚 داواکاری خرایە قۆناغی گواستنەوە و سەیارە بەڕێکەوت');
+}
+
+function computeElapsedMsForProgress(prog, tr, borderFrac) {
+  const p = Math.max(0, Math.min(1, Number(prog || 0)));
+  const dur = Math.max(1, Number(tr.durationMs || 54000000));
+  const kurdMs = Math.max(1, Number(tr.kurdMs || dur));
+  const arabMs = Math.max(0, Number(tr.arabMs || 0));
+  const bf = (arabMs > 0 && borderFrac > 0 && borderFrac < 1) ? borderFrac : 1;
+  if (arabMs > 0 && bf < 1) {
+    if (p <= bf) return Math.round((p / bf) * kurdMs);
+    return Math.round(kurdMs + ((p - bf) / (1 - bf)) * arabMs);
+  }
+  return Math.round(p * dur);
+}
+
+function adminToggleOrderPause(orderId) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const ord = state.orders.find(o => o.id === orderId);
+  if (!ord) return;
+  const bf = buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb').borderFrac;
+  const tr = getOrderTrackingRecord(orderId, ord.govKey, ord.region);
+  const st = computeOrderTrackingState(tr, bf);
+  if (tr.status !== 'transit') return;
+  if (tr.paused) {
+    const elapsed = computeElapsedMsForProgress(tr.pausedProgress, tr, bf);
+    tr.transitStartedAt = Date.now() - elapsed;
+    tr.paused = false;
+    showToast('▶️ سەیارە دەستی بە ڕۆیشتن کردەوە');
+  } else {
+    tr.pausedProgress = st.pct / 100;
+    tr.paused = true;
+    showToast('⏸️ سەیارە وەستێنرا');
+  }
+  tr.updatedAt = Date.now();
+  state.orderTrackings[orderId] = tr;
+  saveState(true);
+  pushOrderTrackingsLite();
+  renderAdminOrders();
+}
+
+function adminAdjustOrderCar(orderId, deltaPct) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const ord = state.orders.find(o => o.id === orderId);
+  if (!ord) return;
+  const bf = buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb').borderFrac;
+  const tr = getOrderTrackingRecord(orderId, ord.govKey, ord.region);
+  const st = computeOrderTrackingState(tr, bf);
+  let nextProg = (st.pct / 100) + deltaPct;
+  if (nextProg <= 0) {
+    tr.status = 'review';
+    tr.paused = false;
+    tr.pausedProgress = 0;
+    tr.transitStartedAt = 0;
+    showToast('⏪ گەڕایەوە قۆناغی هەڵسەنگاندن');
+  } else if (nextProg >= 1) {
+    tr.status = 'delivered';
+    tr.paused = false;
+    tr.pausedProgress = 1;
+    showToast('✅ گەیشتە دەستی مشتەری');
+  } else {
+    tr.status = 'transit';
+    tr.pausedProgress = nextProg;
+    tr.transitStartedAt = Date.now() - computeElapsedMsForProgress(nextProg, tr, bf);
+    showToast(deltaPct > 0 ? '⏩ سەیارە پێشخرا' : '⏪ سەیارە گەڕێنرایەوە دواوە');
+  }
+  tr.updatedAt = Date.now();
+  state.orderTrackings[orderId] = tr;
+  saveState(true);
+  pushOrderTrackingsLite();
+  renderAdminOrders();
+}
+
+function adminMarkOrderDelivered(orderId) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const ord = state.orders.find(o => o.id === orderId);
+  if (!ord) return;
+  const dur = getDeliveryDurationMsForRegion(ord.govKey, ord.region);
+  state.orderTrackings[orderId] = {
+    status: 'delivered',
+    transitStartedAt: Date.now() - dur,
+    durationMs: dur,
+    paused: false,
+    pausedProgress: 1,
+    updatedAt: Date.now()
+  };
+  saveState(true);
+  pushOrderTrackingsLite();
+  renderAdminOrders();
+  showToast('✅ داواکاری وەک گەیشتوو دیاریکرا');
+}
+
+function getVisitorOrderHistory() {
+  const now = Date.now();
+  try {
+    const raw = localStorage.getItem(VISITOR_ORDER_HISTORY_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) return [];
+    const valid = arr.filter(o => o && o.id && (!o.ts || (now - Number(o.ts)) <= VISITOR_ORDER_HISTORY_TTL_MS));
+    if (valid.length !== arr.length) {
+      localStorage.setItem(VISITOR_ORDER_HISTORY_KEY, JSON.stringify(valid));
+    }
+    return valid;
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveVisitorOrderHistory(arr) {
+  const now = Date.now();
+  const valid = (Array.isArray(arr) ? arr : [])
+    .filter(o => o && o.id && (!o.ts || (now - Number(o.ts)) <= VISITOR_ORDER_HISTORY_TTL_MS))
+    .slice(0, 200);
+  try {
+    localStorage.setItem(VISITOR_ORDER_HISTORY_KEY, JSON.stringify(valid));
+  } catch (e) {}
+  updateBadges();
+}
+
+function addOrderToVisitorHistory(orderObj, grandStr) {
+  if (!orderObj || !orderObj.id) return;
+  const arr = getVisitorOrderHistory();
+  arr.unshift({
+    id: orderObj.id,
+    code: orderObj.code,
+    ts: Number(orderObj.ts || Date.now()),
+    channel: orderObj.channel,
+    customerName: orderObj.customerName,
+    customerPhone: orderObj.customerPhone,
+    govKey: orderObj.govKey,
+    qazaId: orderObj.qazaId || '',
+    nahyaId: orderObj.nahyaId || '',
+    region: orderObj.region,
+    address: orderObj.address,
+    items: Array.isArray(orderObj.items) ? orderObj.items : [],
+    grandStr: grandStr || ''
+  });
+  saveVisitorOrderHistory(arr);
+}
+
+function deleteVisitorHistoryOrder(orderId) {
+  const arr = getVisitorOrderHistory().filter(o => o.id !== orderId);
+  saveVisitorOrderHistory(arr);
+  openVisitorOrderHistoryModal();
+}
+
+function clearAllVisitorHistoryOrders() {
+  const arr = getVisitorOrderHistory();
+  if (!arr.length) return;
+  const confirmMsgs = {
+    ckb: 'دڵنیایت دەتەوێت هەموو داواکارییە تۆمارکراوەکانت بسڕیتەوە؟',
+    kmr: 'تو پشتراستی کو دڤێت هەمی داخوازیێن خۆ یێن تۆمارکری ژێببەی؟',
+    ar: 'هل أنت متأكد من حذف جميع طلباتك المحفوظة؟',
+    en: 'Are you sure you want to delete all your saved order history?'
+  };
+  if (!confirm(confirmMsgs[currentLang] || confirmMsgs.ckb)) return;
+  saveVisitorOrderHistory([]);
+  openVisitorOrderHistoryModal();
+}
+
+function moveVisitorHistoryOrderToCart(orderId) {
+  const ord = getVisitorOrderHistory().find(o => o.id === orderId);
+  if (!ord || !Array.isArray(ord.items)) return;
+  let moved = 0;
+  const now = Date.now();
+  ord.items.forEach(it => {
+    const prod = state.products.find(p => p.id === it.productId);
+    if (!prod || prod.available === false) return;
+    const qtyToAdd = Math.max(1, Number(it.qty || 1));
+    const existing = state.cart.find(c => c.id === prod.id);
+    if (existing) {
+      existing.qty += qtyToAdd;
+      existing.addedAt = now;
+    } else {
+      state.cart.push({ id: prod.id, qty: qtyToAdd, addedAt: now });
+    }
+    moved++;
+  });
+  if (!moved) {
+    const noneMsgs = {
+      ckb: '⚠️ ئەو کاڵایانە لە ئێستادا بەردەست نین',
+      kmr: '⚠️ ئەڤ کەلوپەلە ل نها دا بەردەست نینن',
+      ar: '⚠️ هذه المنتجات غير متوفرة حالياً',
+      en: '⚠️ Those items are currently unavailable'
+    };
+    showToast(noneMsgs[currentLang] || noneMsgs.ckb);
+    return;
+  }
+  saveState(true);
+  updateBadges();
+  closeModal('visitorOrderHistoryModal');
+  openCartModal();
+  const okMsgs = {
+    ckb: '🛒 کاڵاکان گواسترانەوە بۆ سەبەتەی کڕین (دەتوانیت دەستکارییان بکەیت)',
+    kmr: '🛒 کەلوپەل هاتنە ڤەگوهاستن بۆ سەبەتێ (دشێی دەستکاریێ بکەی)',
+    ar: '🛒 تم نقل المنتجات إلى سلة التسوق (يمكنك تعديلها الآن)',
+    en: '🛒 Items moved to cart (you can edit or reorder now)'
+  };
+  showToast(okMsgs[currentLang] || okMsgs.ckb);
+}
+
+function openVisitorOrderHistoryModal(skipRemotePull = false) {
+  if (!skipRemotePull) {
+    const nowPull = Date.now();
+    if (!window._lastVhPullAt || (nowPull - window._lastVhPullAt) > 2000) {
+      window._lastVhPullAt = nowPull;
+      pullOrderTrackingsLite();
+    }
+  }
+  const labels = {
+    ckb: {
+      title: '📦 داواکارییە نێردراوەکانم',
+      note: '⏳ تا ١ ساڵ دەمێنێتەوە و دواتر خۆکار دەسڕێتەوە (پەنجە بدە لە وێنە بۆ زوم)',
+      clearAll: '🗑️ سڕینەوەی هەمووی',
+      empty: 'هێشتا هیچ داواکارییەکت نەناردووە (٠)',
+      delOne: '🗑️ سڕینەوە',
+      toCart: '🛒 گواستنەوە بۆ سەبەتە / دووبارە کڕین',
+      total: 'کۆی گشتی',
+      wa: '💬 واتسئاپ',
+      msg: '⚡ مەسنجەر'
+    },
+    kmr: {
+      title: '📦 داخوازیێن من یێن هنارتی',
+      note: '⏳ هەتا ١ سال دمینیت و پاشان ب خۆکار دهێتە ژێبرن (پەنجێ ل وێنەی بدە بۆ زوم)',
+      clearAll: '🗑️ ژێبرنا هەمیێ',
+      empty: 'هێشتا تە چ داخوازی نەهنارتینە (٠)',
+      delOne: '🗑️ ژێبرن',
+      toCart: '🛒 ڤەگوهاستن بۆ سەبەتێ / دوبارە کرین',
+      total: 'کۆما گشتی',
+      wa: '💬 واتسئاپ',
+      msg: '⚡ مەسنجەر'
+    },
+    ar: {
+      title: '📦 طلباتي المرسلة',
+      note: '⏳ تبقى محفوظة لمدة سنة واحدة ثم تُحذف تلقائياً (اضغط على الصورة للتكبير)',
+      clearAll: '🗑️ حذف الكل',
+      empty: 'لم تقم بإرسال أي طلبات بعد (0)',
+      delOne: '🗑️ حذف',
+      toCart: '🛒 نقل إلى السلة / إعادة الشراء',
+      total: 'المجموع الكلي',
+      wa: '💬 واتساب',
+      msg: '⚡ ماسنجر'
+    },
+    en: {
+      title: '📦 My Sent Orders',
+      note: '⏳ Kept for 1 year, then automatically deleted (tap photo to zoom)',
+      clearAll: '🗑️ Delete All',
+      empty: 'You have not sent any orders yet (0)',
+      delOne: '🗑️ Delete',
+      toCart: '🛒 Move to Cart / Reorder',
+      total: 'Total',
+      wa: '💬 WhatsApp',
+      msg: '⚡ Messenger'
+    }
+  };
+  const L = labels[currentLang] || labels.ckb;
+  const list = getVisitorOrderHistory();
+
+  const titleEl = document.getElementById('visitorOrderHistoryTitle');
+  if (titleEl) titleEl.innerHTML = L.title + ' (<span id="visitorOrderHistoryModalCount">' + localizeDigits(list.length) + '</span>)';
+  const noteEl = document.getElementById('visitorOrderHistoryRetentionNote');
+  if (noteEl) noteEl.textContent = L.note;
+  const clearBtn = document.getElementById('btnClearAllVisitorHistory');
+  if (clearBtn) {
+    clearBtn.textContent = L.clearAll;
+    clearBtn.classList.toggle('hidden', list.length === 0);
+  }
+
+  const box = document.getElementById('visitorOrderHistoryContainer');
+  if (box) {
+    if (!list.length) {
+      box.innerHTML = '<p style="text-align:center; color:var(--muted); padding:20px;">' + L.empty + '</p>';
+    } else {
+      box.innerHTML = list.map(o => {
+        const chLabel = o.channel === 'messenger' ? L.msg : L.wa;
+        const itemsHtml = (o.items || []).map(it => {
+          const liveProd = state.products.find(p => p.id === it.productId);
+          const thumb = it.thumbUrl || (liveProd ? getProductPrimaryThumb(liveProd) : DEFAULT_AVATAR);
+          return '<div style="display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px dashed var(--border);">' +
+            '<img src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" style="width:44px; height:44px; object-fit:cover; border-radius:8px; cursor:zoom-in; border:1px solid var(--border); flex-shrink:0;">' +
+            '<div style="flex:1; min-width:0; font-size:12.5px; color:var(--text);">' +
+              '<div style="font-weight:800;">' + escapeHtml(translateTextByLang(it.title, currentLang)) + '</div>' +
+              '<div style="font-size:11.5px; color:var(--muted);">× ' + localizeDigits(it.qty || 1) + ' — ' + formatCurrencyLocalized((Number(it.price || 0) * Number(it.qty || 1)), it.currency || 'IQD', currentLang) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        const trackHtml = (state.showVisitorDeliveryMap !== false) ? renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.qazaId, o.nahyaId, o.region, currentLang) : '';
+        return '<div class="box-card" style="padding:10px 12px; margin-bottom:10px; border:1px solid var(--border); border-radius:10px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">' +
+            '<strong>' + escapeHtml(o.code || '') + ' · ' + chLabel + '</strong>' +
+            '<button type="button" class="sm-btn red" onclick="deleteVisitorHistoryOrder(\'' + safeId(o.id) + '\')">' + L.delOne + '</button>' +
+          '</div>' +
+          '<div style="font-size:11.5px; color:var(--muted); margin-bottom:6px;">📅 ' + formatFullDateTimeDisplay(o.ts) + '</div>' +
+          '<div class="delivery-split-wrap">' +
+            '<div class="delivery-items-col">' +
+              itemsHtml +
+              (o.grandStr ? '<div style="margin-top:8px; font-weight:800; color:#137333; font-size:13px;">' + L.total + ': ' + escapeHtml(o.grandStr) + '</div>' : '') +
+            '</div>' +
+            trackHtml +
+          '</div>' +
+          '<button type="button" class="btn-full" style="margin-top:8px; background:var(--primary); padding:8px; font-size:13px;" onclick="moveVisitorHistoryOrderToCart(\'' + safeId(o.id) + '\')">' + L.toCart + '</button>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  const modalEl = document.getElementById('visitorOrderHistoryModal');
+  if (modalEl) modalEl.classList.add('open');
+}
+
+
+setInterval(() => {
+  const vhModal = document.getElementById('visitorOrderHistoryModal');
+  if (vhModal && vhModal.classList.contains('open')) openVisitorOrderHistoryModal(true);
+  const tabOrd = document.getElementById('tabOrders');
+  if (tabOrd && !tabOrd.classList.contains('hidden') && validateCurrentDeviceAdminAccess()) renderAdminOrders();
+}, 15000);
+
 function toggleSave(prodId) {
   const idx = state.saved.indexOf(prodId);
+  const meta = getSavedMetaMap();
   if (idx === -1) {
     state.saved.push(prodId);
-    showToast('🔖 کاڵاکە پاشەکەوت کرا');
+    meta[prodId] = Date.now();
+    showToast('🔖 کاڵاکە پاشەکەوت کرا (بۆ ٥ مانگ دەمێنێتەوە)');
   } else {
     state.saved.splice(idx, 1);
+    delete meta[prodId];
     showToast('🗑️ لە پاشەکەوت لابرا');
   }
+  try { localStorage.setItem(VISITOR_SAVED_META_KEY, JSON.stringify(meta)); } catch (e) {}
   saveState(true);
   updateBadges();
   renderFeed();
@@ -9281,8 +10761,12 @@ function addToCart(prodId) {
     return;
   }
   const existing = state.cart.find(c => c.id === prodId);
-  if (existing) existing.qty += 1;
-  else state.cart.push({ id: prodId, qty: 1 });
+  if (existing) {
+    existing.qty += 1;
+    existing.addedAt = Date.now();
+  } else {
+    state.cart.push({ id: prodId, qty: 1, addedAt: Date.now() });
+  }
   saveState(true);
   updateBadges();
   showToast('🛒 زیاد کرا بۆ سەبەتەی کڕین');
@@ -9291,10 +10775,13 @@ function addToCart(prodId) {
 function updateBadges() {
   const savedCount = state.saved.filter(id => state.products.some(p => p.id === id)).length;
   const cartCount = state.cart.reduce((s, c) => s + (Number(c.qty) || 0), 0);
+  const histCount = getVisitorOrderHistory().length;
   const sBadge = document.getElementById('savedBadge');
   const cBadge = document.getElementById('cartBadge');
+  const hBadge = document.getElementById('visitorOrderHistoryBadge');
   if (sBadge) sBadge.textContent = localizeDigits(savedCount);
   if (cBadge) cBadge.textContent = localizeDigits(cartCount);
+  if (hBadge) hBadge.textContent = localizeDigits(histCount);
 }
 
 function openSavedModal() {
@@ -9555,6 +11042,9 @@ function submitOrder(channel) {
     code: orderCode,
     customerName: name,
     customerPhone: phone,
+    govKey: totals.deliv.govKey,
+    qazaId: totals.deliv.qazaId || '',
+    nahyaId: totals.deliv.nahyaId || '',
     region: totals.deliv.fullRegionLabel,
     address: addr,
     items: itemsDetail,
@@ -9570,6 +11060,7 @@ function submitOrder(channel) {
 
   state.orders.unshift(orderObj);
   sendOrderToFirebaseInbox(orderObj);
+  addOrderToVisitorHistory(orderObj, totals.grandStr);
   state.lastSentOrder = { code: orderCode, ts: now };
 
   const phoneKey = normalizePhoneKey(phone);
@@ -9600,45 +11091,143 @@ function submitOrder(channel) {
   renderRepeatCustomers();
   openCartModal();
 
+  const msgLang = currentLang || 'ckb';
+  const msgLabelsMap = {
+    ckb: {
+      title: '📦 داواکاری نوێ',
+      name: '👤 ناو:',
+      phone: '📞 مۆبایل:',
+      addr: '📍 ناونیشان:',
+      items: '🛒 کاڵاکان:',
+      usd: '💵 کۆی دۆلار:',
+      iqd: '💰 کۆی دینار:',
+      deliv: '🚚 گەیاندن:',
+      note: '⏰ تێبینی: کاتی گەیشتن دیاریکراو نییە بە ڕۆژ یان بە شەو.',
+      grand: '💵 کۆی گشتی:'
+    },
+    kmr: {
+      title: '📦 داخوازییا نوی',
+      name: '👤 ناڤ:',
+      phone: '📞 موبایل:',
+      addr: '📍 ناڤونیشان:',
+      items: '🛒 کەلوپەل:',
+      usd: '💵 کۆما دۆلاری:',
+      iqd: '💰 کۆما دیناری:',
+      deliv: '🚚 گەهاندن:',
+      note: '⏰ تێبینی: دەمێ گەهشتنێ دیارکری نینە ب رۆژ یان ب شەڤ.',
+      grand: '💵 کۆما گشتی:'
+    },
+    ar: {
+      title: '📦 طلب جديد',
+      name: '👤 الاسم:',
+      phone: '📞 الهاتف:',
+      addr: '📍 العنوان:',
+      items: '🛒 المنتجات:',
+      usd: '💵 المجموع بالدولار:',
+      iqd: '💰 المجموع بالدينار:',
+      deliv: '🚚 التوصيل:',
+      note: '⏰ ملاحظة: وقت الوصول غير محدد نهاراً أو ليلاً.',
+      grand: '💵 المجموع الكلي:'
+    },
+    en: {
+      title: '📦 New Order',
+      name: '👤 Name:',
+      phone: '📞 Phone:',
+      addr: '📍 Address:',
+      items: '🛒 Items:',
+      usd: '💵 USD Subtotal:',
+      iqd: '💰 IQD Subtotal:',
+      deliv: '🚚 Delivery:',
+      note: '⏰ Note: Arrival time (day or night) is not fixed.',
+      grand: '💵 Grand Total:'
+    }
+  };
+  const ml = msgLabelsMap[msgLang] || msgLabelsMap.ckb;
+
   const linesText = itemsDetail.map((it, i) =>
     (i + 1) + '. ' + it.title + (it.model ? ' [' + it.model + ']' : '') +
-    ' × ' + it.qty + ' = ' + formatCurrencyLocalized(it.price * it.qty, it.currency, 'ckb')
+    ' × ' + it.qty + ' = ' + formatCurrencyLocalized(it.price * it.qty, it.currency, msgLang)
   ).join('\n');
 
   const msgText =
-    '📦 داواکاری نوێ (' + orderCode + ')\n' +
-    '👤 ناو: ' + name + '\n' +
-    '📞 مۆبایل: ' + phone + '\n' +
-    '📍 ناونیشان: ' + totals.deliv.fullRegionLabel + (addr ? ' - ' + addr : '') + '\n' +
-    '🛒 کاڵاکان:\n' + linesText + '\n' +
-    (totals.usdSubtotal > 0 ? '💵 کۆی دۆلار: ' + formatCurrencyLocalized(totals.usdSubtotal, 'USD', 'ckb') + '\n' : '') +
-    (totals.iqdSubtotal > 0 ? '💰 کۆی دینار: ' + formatCurrencyLocalized(totals.iqdSubtotal, 'IQD', 'ckb') + '\n' : '') +
-    '🚚 گەیاندن: ' + formatCurrencyLocalized(totals.shippingFee, 'IQD', 'ckb') + ' (' + totals.deliv.daysText + ')\n' +
-    '⏰ تێبینی: کاتی گەیشتن دیاریکراو نییە بە ڕۆژ یان بە شەو.\n' +
-    '💵 کۆی گشتی: ' + totals.grandStr;
+    ml.title + ' (' + orderCode + ')\n' +
+    ml.name + ' ' + name + '\n' +
+    ml.phone + ' ' + phone + '\n' +
+    ml.addr + ' ' + totals.deliv.fullRegionLabel + (addr ? ' - ' + addr : '') + '\n' +
+    ml.items + '\n' + linesText + '\n' +
+    (totals.usdSubtotal > 0 ? ml.usd + ' ' + formatCurrencyLocalized(totals.usdSubtotal, 'USD', msgLang) + '\n' : '') +
+    (totals.iqdSubtotal > 0 ? ml.iqd + ' ' + formatCurrencyLocalized(totals.iqdSubtotal, 'IQD', msgLang) + '\n' : '') +
+    ml.deliv + ' ' + formatCurrencyLocalized(totals.shippingFee, 'IQD', msgLang) + ' (' + totals.deliv.daysText + ')\n' +
+    ml.note + '\n' +
+    ml.grand + ' ' + totals.grandStr;
 
   if (channel === 'whatsapp') {
     const cleanWa = (state.whatsapp || '').replace(/[^\d]/g, '');
     openSafeExternalUrl('https://wa.me/' + cleanWa + '?text=' + encodeURIComponent(msgText));
   } else {
     const pageLink = formatMessengerPageUrl(state.messengerPageLink, state.fbPage);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(msgText).catch(() => {});
-    }
+    copyTextReliably(msgText);
     if (!pageLink || pageLink === '#') {
       showToast('⚠️ تکایە لە ژووری بەڕێوەبەر لینکی مەسنجەری پەیج دابنێ (لیستەکە کۆپی کرا)');
       return;
     }
     const cleanBase = pageLink.split('?')[0].split('#')[0].replace(/\/+$/, '');
-    const targetUrl = cleanBase + '?text=' + encodeURIComponent(msgText);
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-    if (isMobile) {
-      window.location.href = targetUrl;
-    } else {
-      const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
-      if (!win) window.location.href = targetUrl;
-    }
-    showToast('⚡ مەسنجەری پەیج کرایەوە و لیستی داواکاری ڕاستەوخۆ نێردرا');
+    window._pendingMessengerTargetUrl = cleanBase;
+    window._pendingMessengerOrderText = msgText;
+    const prevEl = document.getElementById('messengerOrderPreview');
+    if (prevEl) prevEl.value = msgText;
+    const openAnchor = document.getElementById('btnOpenMessengerNow');
+    if (openAnchor) openAnchor.href = cleanBase;
+    const mgModal = document.getElementById('messengerGuideModal'); if (mgModal) mgModal.classList.add('open');
+    showToast(((i18n[currentLang] || i18n.ckb).msg_copied_toast) || '✅ لیستەکە کۆپی کرا');
+  }
+}
+
+
+function copyTextReliably(text) {
+  const val = String(text || '');
+  if (!val) return false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(val).catch(() => {});
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = val;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, val.length);
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function copyMessengerOrderAgain() {
+  const txt = window._pendingMessengerOrderText || (document.getElementById('messengerOrderPreview') && document.getElementById('messengerOrderPreview').value) || '';
+  copyTextReliably(txt);
+  showToast(((i18n[currentLang] || i18n.ckb).msg_recopied_toast) || '📋 لیستی داواکاری دووبارە کۆپی کرا');
+}
+
+function openMessengerAfterGuide() {
+  const targetUrl = window._pendingMessengerTargetUrl || formatMessengerPageUrl(state.messengerPageLink, state.fbPage);
+  if (!targetUrl || targetUrl === '#') {
+    showToast('⚠️ لینکی مەسنجەری پەیج دیاری نەکراوە');
+    return;
+  }
+  closeModal('messengerGuideModal');
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (isMobile) {
+    window.location.href = targetUrl;
+  } else {
+    const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (!win) window.location.href = targetUrl;
   }
 }
 
@@ -9711,6 +11300,7 @@ function editAdminOrderCustomerInfo(orderId) {
 
 function renderAdminOrders() {
   updateUnreadOrdersBadges();
+  updateVisitorDeliveryMapToggleUi();
   const box = document.getElementById('adminOrdersList');
   if (!box) return;
   const rawQ = (document.getElementById('orderSearchQuery')?.value || '').trim();
@@ -9731,6 +11321,8 @@ function renderAdminOrders() {
     return hay.includes(q);
   });
 
+  window._lastFilteredAdminOrderIds = filtered.map(o => o.id);
+  syncAdminOrdersBulkSelectionUi();
   if (!filtered.length) {
     box.innerHTML = '<p style="text-align:center; color:var(--muted); padding:14px;">هیچ داواکارییەک نەدۆزرایەوە</p>';
     return;
@@ -9755,14 +11347,16 @@ function renderAdminOrders() {
       const curr = it.currency || (prodObj ? getProductCurrency(prodObj) : 'IQD');
       return '<div class="order-item-editor-row">' +
         '<img class="order-item-thumb" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="پەنجە بدە بۆ زومکردن">' +
-        '<div style="flex:1; min-width:0; font-size:12.5px;">' +
+        '<div class="order-item-info-col" style="flex:1; min-width:0; font-size:12.5px;">' +
           '<strong>' + escapeHtml(it.title) + '</strong>' +
           (it.model ? ' <span style="color:var(--muted);">[' + escapeHtml(it.model) + ']</span>' : '') +
           '<div>' + formatCurrencyLocalized(it.price, curr, 'ckb') + ' × ' + localizeDigits(it.qty) + '</div>' +
         '</div>' +
-        '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', -1)">-</button>' +
-        '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', 1)">+</button>' +
-        '<button type="button" class="sm-btn red" onclick="adminRemoveOrderItem(\'' + safeId(o.id) + '\', ' + idx + ')">✕</button>' +
+        '<div class="order-item-qty-btns">' +
+          '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', -1)">-</button>' +
+          '<button type="button" class="sm-btn" onclick="adminChangeOrderItemQty(\'' + safeId(o.id) + '\', ' + idx + ', 1)">+</button>' +
+          '<button type="button" class="sm-btn red" onclick="adminRemoveOrderItem(\'' + safeId(o.id) + '\', ' + idx + ')">✕</button>' +
+        '</div>' +
       '</div>';
     }).join('');
 
@@ -9776,6 +11370,7 @@ function renderAdminOrders() {
     return '<div class="order-card" style="' + (isUnread ? 'border:2px solid #e41e3f;' : '') + '">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">' +
         '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '<input type="checkbox" class="admin-order-select-cb" ' + (isSelectedOrder(o.id) ? 'checked ' : '') + 'onclick="event.stopPropagation()" onchange="toggleAdminOrderSelection(\'' + oid + '\', this.checked)" style="width:16px; height:16px; cursor:pointer; flex-shrink:0;">' +
           (isUnread ? '<span class="red-unread-pill">نوێ</span>' : '') +
           '<strong>📦 ' + escapeHtml(o.code) + ' — ' + escapeHtml(o.customerName) + '</strong>' +
           channelBadgeHtml +
@@ -9788,7 +11383,29 @@ function renderAdminOrders() {
         '<button type="button" class="sm-btn messenger" onclick="openCustomerMessengerByOrder(\'' + oid + '\')">⚡ چوونە ناو مەسنجەری مشتەری</button>' +
       '</div>' +
       '<div class="order-thumbs-strip">' + thumbsHtml + '</div>' +
-      itemsRows +
+      '<div class="delivery-split-wrap">' +
+        '<div class="delivery-items-col">' + itemsRows + '</div>' +
+        renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.qazaId, o.nahyaId, o.region, 'ckb') +
+      '</div>' +
+      (() => {
+        const tr = getOrderTrackingRecord(o.id, o.govKey, o.region);
+        const st = computeOrderTrackingState(tr, buildDeliveryRouteWaypoints(o.govKey, o.qazaId, o.nahyaId, o.region, 'ckb').borderFrac);
+        let btns = '<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:8px; padding:6px; background:var(--soft-surface); border-radius:8px; border:1px solid var(--border);">';
+        if (st.status === 'review') {
+          btns += '<button type="button" class="sm-btn blue" onclick="adminStartOrderTransit(\'' + oid + '\')">🚚 ناردن بۆ گواستنەوە</button>';
+        } else {
+          if (st.status === 'transit') {
+            btns += '<button type="button" class="sm-btn amber" onclick="adminToggleOrderPause(\'' + oid + '\')">' + (tr.paused ? '▶️ بەردەوامبوونی سەیارە' : '⏸️ وەستاندنی سەیارە') + '</button>';
+          }
+          btns += '<button type="button" class="sm-btn" onclick="adminAdjustOrderCar(\'' + oid + '\', -0.15)">⏪ گەڕاندنەوە</button>';
+          if (st.status !== 'delivered') {
+            btns += '<button type="button" class="sm-btn" onclick="adminAdjustOrderCar(\'' + oid + '\', 0.15)">⏩ پێشخستن</button>';
+            btns += '<button type="button" class="sm-btn green" onclick="adminMarkOrderDelivered(\'' + oid + '\')">✅ گەیشتە دەست مشتەری</button>';
+          }
+        }
+        btns += '</div>';
+        return btns;
+      })() +
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px;">' +
         '<strong>💵 کۆی گشتی: ' + totalDisplay + '</strong>' +
         '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
@@ -9832,15 +11449,90 @@ function adminRemoveOrderItem(orderId, itemIdx) {
   renderAdminOrders();
 }
 
+
+window._selectedAdminOrderIds = window._selectedAdminOrderIds || new Set();
+
+function isSelectedOrder(orderId) {
+  return window._selectedAdminOrderIds.has(orderId);
+}
+
+function syncAdminOrdersBulkSelectionUi() {
+  const existingIds = new Set((state.orders || []).map(o => o.id));
+  for (const id of Array.from(window._selectedAdminOrderIds)) {
+    if (!existingIds.has(id)) window._selectedAdminOrderIds.delete(id);
+  }
+  const visibleIds = Array.isArray(window._lastFilteredAdminOrderIds) ? window._lastFilteredAdminOrderIds : [];
+  const selectedCount = window._selectedAdminOrderIds.size;
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(id => window._selectedAdminOrderIds.has(id));
+
+  const selectAllCb = document.getElementById('adminOrdersSelectAllCb');
+  if (selectAllCb) {
+    selectAllCb.checked = allVisibleSelected;
+    selectAllCb.indeterminate = !allVisibleSelected && visibleIds.some(id => window._selectedAdminOrderIds.has(id));
+  }
+  const countEl = document.getElementById('adminSelectedOrdersCount');
+  if (countEl) countEl.textContent = localizeDigits(selectedCount);
+  const btnCountEl = document.getElementById('adminSelectedOrdersBtnCount');
+  if (btnCountEl) btnCountEl.textContent = localizeDigits(selectedCount);
+  const delBtn = document.getElementById('btnDeleteSelectedAdminOrders');
+  if (delBtn) delBtn.classList.toggle('hidden', selectedCount === 0);
+}
+
+function toggleAdminOrderSelection(orderId, checked) {
+  if (checked) window._selectedAdminOrderIds.add(orderId);
+  else window._selectedAdminOrderIds.delete(orderId);
+  syncAdminOrdersBulkSelectionUi();
+}
+
+function toggleSelectAllAdminOrders(checked) {
+  const visibleIds = Array.isArray(window._lastFilteredAdminOrderIds)
+    ? window._lastFilteredAdminOrderIds
+    : (state.orders || []).map(o => o.id);
+  if (checked) {
+    visibleIds.forEach(id => window._selectedAdminOrderIds.add(id));
+  } else {
+    visibleIds.forEach(id => window._selectedAdminOrderIds.delete(id));
+  }
+  renderAdminOrders();
+}
+
+async function deleteSelectedAdminOrders() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const ids = Array.from(window._selectedAdminOrderIds);
+  if (!ids.length) {
+    showToast('⚠️ هیچ داواکارییەک هەڵنەبژێردراوە');
+    return;
+  }
+  if (!(await openConfirmModal('دڵنیایت دەتەوێت ' + localizeDigits(ids.length) + ' داواکاری دیاریکراو لە لای خۆت و لە داتابەیس بسڕیتەوە؟'))) return;
+  const idSet = new Set(ids);
+  const delPromises = [];
+  state.orders.forEach(o => {
+    if (idSet.has(o.id)) {
+      recordDeletedTombstone(o.id);
+      markLocalDeletedOrderId(o.id);
+      if (o._fbInboxKey) delPromises.push(deleteFromFirebaseInboxPath('orders/' + o._fbInboxKey));
+    }
+  });
+  state.orders = state.orders.filter(o => !idSet.has(o.id));
+  window._selectedAdminOrderIds.clear();
+  saveState(false, true);
+  if (delPromises.length) await Promise.allSettled(delPromises);
+  pushStateToUniversalDb(true);
+  renderAdminOrders();
+  showToast('🗑️ ' + localizeDigits(ids.length) + ' داواکاری بە سەرکەوتوویی سڕانەوە');
+}
+
 async function deleteAdminOrder(orderId) {
   if (!(await openConfirmModal('ئەم داواکارییە لە لای خۆت و لە ناو داتابەیس بسڕدرێتەوە؟'))) return;
   const target = state.orders.find(o => o.id === orderId);
   recordDeletedTombstone(orderId);
+  markLocalDeletedOrderId(orderId);
   if (target && target._fbInboxKey) {
-    deleteFromFirebaseInboxPath('orders/' + target._fbInboxKey);
+    await deleteFromFirebaseInboxPath('orders/' + target._fbInboxKey);
   }
   state.orders = state.orders.filter(o => o.id !== orderId);
   saveState(false, true);
+  pushStateToUniversalDb(true);
   renderAdminOrders();
   showToast('🗑️ داواکارییەکە لە لای خۆت و داتابەیس سڕایەوە');
 }
@@ -11190,6 +12882,7 @@ async function attemptAdminLogin() {
     state.adminPassHash = await hashPasswordSalted(pass);
     state.adminEmailHint = email;
     state.isAdminLoggedIn = true;
+    try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); localStorage.removeItem(ADMIN_EXPLICIT_LOGOUT_KEY); } catch (e) {}
     state.adminSessionEpoch = Number(state.adminSessionEpoch || 1);
     setLocalAdminEpoch(state.adminSessionEpoch);
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
@@ -11216,6 +12909,7 @@ async function attemptAdminLogin() {
       upgradedHash = true;
     }
     state.isAdminLoggedIn = true;
+    try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); localStorage.removeItem(ADMIN_EXPLICIT_LOGOUT_KEY); } catch (e) {}
     setLocalAdminEpoch(Number(state.adminSessionEpoch || 1));
     state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
     state.failedLoginAttempts = 0;
@@ -11427,6 +13121,7 @@ async function confirmForgotPasswordReset() {
   state.adminSessionEpoch = Number(state.adminSessionEpoch || 1) + 1;
   setLocalAdminEpoch(state.adminSessionEpoch);
   state.isAdminLoggedIn = true;
+  try { localStorage.setItem(ADMIN_STAY_LOGGED_KEY, '1'); localStorage.removeItem(ADMIN_EXPLICIT_LOGOUT_KEY); } catch (e) {}
   state.trustedOwnerDeviceId = TRUSTED_DEVICE_ID;
   saveState();
   closeModal('forgotPasswordModal');
@@ -11544,7 +13239,13 @@ function refreshSiteAndKickOthers() {
 }
 
 function adminLogout() {
+  if (!confirm('دڵنیایت دەتەوێت لە هەژماری بەڕێوەبەر بچیتە دەرەوە؟')) return;
   state.isAdminLoggedIn = false;
+  try {
+    localStorage.removeItem(ADMIN_STAY_LOGGED_KEY);
+    localStorage.setItem(ADMIN_EXPLICIT_LOGOUT_KEY, '1');
+  } catch (e) {}
+  setLocalAdminEpoch(0);
   ['loginEmail', 'loginPass', 'setAdminPass'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
