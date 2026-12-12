@@ -38,6 +38,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="پارچەی یەدەگی سەلاجە | قەڵادزێ">
 <meta name="twitter:description" content="فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
   :root {
     --bg: #f0f2f5;
@@ -1157,8 +1159,41 @@
     position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
     background: var(--danger); color: #fff; font-size: 11px; font-weight: 900;
   }
+  #adminOrdersList {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+  }
+  #adminOrdersList > p {
+    grid-column: 1 / -1;
+  }
   .order-card {
     border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--subtle-surface);
+    min-width: 0; word-break: break-word;
+  }
+  #adminOrdersList .order-card {
+    margin-bottom: 0;
+    padding: 7px;
+    font-size: 11px;
+  }
+  #adminOrdersList .order-card .delivery-split-wrap {
+    flex-direction: column;
+    gap: 6px;
+  }
+  #adminOrdersList .order-card .delivery-track-col {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+  }
+  #adminOrdersList .order-card .order-item-thumb {
+    width: 36px; height: 36px;
+  }
+  #adminOrdersList .order-card .sm-btn {
+    font-size: 10px; padding: 4px 6px;
+  }
+  #adminOrdersList .order-card .tag-chip {
+    font-size: 9.5px; padding: 2px 5px;
   }
   .order-item-editor-row {
     display: flex; align-items: center; gap: 8px; padding: 7px;
@@ -2678,6 +2713,18 @@
       <button type="button" id="btnClearAllVisitorHistory" class="sm-btn red" onclick="clearAllVisitorHistoryOrders()">🗑️ سڕینەوەی هەمووی</button>
     </div>
     <div id="visitorOrderHistoryContainer"></div>
+  </div>
+</div>
+
+<div id="gpsRouteMapModal" class="modal" style="z-index:1750;">
+  <div class="modal-box" style="max-width:620px; padding:12px;">
+    <div class="modal-head">
+      <strong id="gpsMapModalTitle">🗺️ نەخشەی ڕێگای گەیاندن (GPS)</strong>
+      <button type="button" class="close-x" onclick="closeModal('gpsRouteMapModal')">✕</button>
+    </div>
+    <div id="gpsMapStatusBar" style="font-size:12.5px; font-weight:800; padding:8px 10px; border-radius:8px; background:var(--soft-surface); border:1px solid var(--border); margin-bottom:8px;"></div>
+    <div id="gpsLeafletMapBox" style="width:100%; height:340px; border-radius:10px; border:1px solid var(--border); overflow:hidden; background:#e2e8f0;"></div>
+    <div id="gpsMapRouteLegend" style="font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.5;"></div>
   </div>
 </div>
 
@@ -9649,7 +9696,45 @@ function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
     ? Math.min(0.7, Math.max(0.25, borderIdx / (stops.length - 1)))
     : 1;
 
-  return { stops, borderFrac };
+  const gpsCoordsMap = {
+    qaladiza: [36.1836, 45.1268],
+    sangasar: [36.2356, 44.9714],
+    ranya: [36.2564, 44.8819],
+    chwarqurna: [36.2089, 44.8017],
+    dukan: [35.9542, 44.9531],
+    sulaymaniyah: [35.5613, 45.4309],
+    koya: [36.0829, 44.6287],
+    erbil: [36.1911, 44.0092],
+    akre: [36.7414, 43.8933],
+    duhok: [36.8669, 42.9503],
+    saidsadiq: [35.3522, 45.8622],
+    halabja: [35.1778, 45.9861],
+    chamchamal: [35.5333, 44.8333],
+    darbandikhan: [35.1114, 45.6897],
+    kalar: [34.6253, 45.3228],
+    khabat: [36.2722, 43.6719],
+    kirkuk: [35.4681, 44.3922],
+    tuz: [34.8825, 44.6331],
+    diyala: [33.7540, 44.6052],
+    salahaddin: [34.6056, 43.6789],
+    nineveh: [36.3350, 43.1189],
+    baghdad: [33.3152, 44.3661],
+    babil: [32.4722, 44.4197],
+    anbar: [33.4258, 43.2992],
+    karbala: [32.6160, 44.0249],
+    wasit: [32.5128, 45.8182],
+    najaf: [32.0000, 44.3360],
+    qadisiyyah: [31.9879, 44.9255],
+    dhiqar: [31.0439, 46.2575],
+    maysan: [31.8356, 47.1449],
+    muthanna: [31.3320, 45.2944],
+    basra: [30.5085, 47.7804]
+  };
+  const coords = keys.map(k => gpsCoordsMap[k] || gpsCoordsMap.qaladiza);
+  while (coords.length < stops.length) {
+    coords.push(gpsCoordsMap[g] || coords[coords.length - 1]);
+  }
+  return { stops, borderFrac, coords };
 }
 
 function getOrderTrackingRecord(orderId, govKey, regionStr) {
@@ -9813,8 +9898,179 @@ function renderVerticalDeliveryTrackHtml(orderId, govKey, qazaId, nahyaId, regio
     '</div>' +
     '<div class="delivery-track-meta">' + metaHtml + '</div>' +
     '<div class="delivery-node" style="margin-top:4px; color:' + (st.status === 'delivered' ? '#15803d' : 'var(--muted)') + ';">' + T.end + '</div>' +
+    '<button type="button" class="sm-btn blue" style="margin-top:6px; width:100%; font-size:10px; padding:4px 6px;" onclick="openOrderGpsMap(\'' + safeId(orderId) + '\', \'' + safeId(govKey || '') + '\', \'' + safeId(qazaId || '') + '\', \'' + safeId(nahyaId || '') + '\', \'' + escapeHtml(String(regionStr || '')).replace(/'/g, '') + '\')">🗺️ GPS</button>' +
   '</div>';
 }
+
+let _gpsLeafletMapInstance = null;
+function interpolatePolylineAtFraction(coords, frac) {
+  if (!coords || !coords.length) return [36.1836, 45.1268];
+  if (coords.length === 1 || frac <= 0) return coords[0];
+  if (frac >= 1) return coords[coords.length - 1];
+  const segLens = [];
+  let totalLen = 0;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const dLat = coords[i + 1][0] - coords[i][0];
+    const dLng = coords[i + 1][1] - coords[i][1];
+    const len = Math.sqrt(dLat * dLat + dLng * dLng);
+    segLens.push(len);
+    totalLen += len;
+  }
+  if (totalLen <= 0) return coords[0];
+  let targetDist = frac * totalLen;
+  for (let i = 0; i < segLens.length; i++) {
+    if (targetDist <= segLens[i] || i === segLens.length - 1) {
+      const t = segLens[i] > 0 ? Math.max(0, Math.min(1, targetDist / segLens[i])) : 0;
+      return [
+        coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t,
+        coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t
+      ];
+    }
+    targetDist -= segLens[i];
+  }
+  return coords[coords.length - 1];
+}
+
+function buildSplitPolylinesAtFraction(coords, frac) {
+  if (!coords || coords.length < 2) return { passed: coords || [], remaining: coords || [] };
+  if (frac <= 0) return { passed: [coords[0]], remaining: coords.slice() };
+  if (frac >= 1) return { passed: coords.slice(), remaining: [coords[coords.length - 1]] };
+  const segLens = [];
+  let totalLen = 0;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const dLat = coords[i + 1][0] - coords[i][0];
+    const dLng = coords[i + 1][1] - coords[i][1];
+    const len = Math.sqrt(dLat * dLat + dLng * dLng);
+    segLens.push(len);
+    totalLen += len;
+  }
+  if (totalLen <= 0) return { passed: [coords[0]], remaining: coords.slice() };
+  let targetDist = frac * totalLen;
+  const passed = [coords[0]];
+  const remaining = [];
+  for (let i = 0; i < segLens.length; i++) {
+    if (targetDist <= segLens[i]) {
+      const t = segLens[i] > 0 ? Math.max(0, Math.min(1, targetDist / segLens[i])) : 0;
+      const pt = [
+        coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t,
+        coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t
+      ];
+      passed.push(pt);
+      remaining.push(pt);
+      for (let j = i + 1; j < coords.length; j++) remaining.push(coords[j]);
+      return { passed, remaining };
+    }
+    passed.push(coords[i + 1]);
+    targetDist -= segLens[i];
+  }
+  return { passed: coords.slice(), remaining: [coords[coords.length - 1]] };
+}
+
+function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
+  const lang = currentLang || 'ckb';
+  const route = buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang);
+  const tr = getOrderTrackingRecord(orderId, govKey, regionStr);
+  const st = computeOrderTrackingState(tr, route.borderFrac);
+
+  const T = {
+    ckb: {
+      title: '🗺️ نەخشەی ڕێگای گەیاندن (GPS)',
+      review: '🔍 جارێ لە هەڵسەنگاندندایە لە قەڵادزێ',
+      transit: '🚚 سەیارەکە لە ڕێگادایە',
+      delivered: '✅ گەیشتە دەست مشتەری',
+      paused: '⏸️ وەستێنراوە',
+      legend: 'هێڵی تۆخی سەوز: مەسافەی بڕاو • هێڵی کاڵی پچڕپچڕ: مەسافەی ماوە'
+    },
+    kmr: {
+      title: '🗺️ نەخشەیا رێکا گەهاندنێ (GPS)',
+      review: '🔍 ل قۆناغا هەلسەنگاندنێ دایە ل قەلادزێ',
+      transit: '🚚 ترومبێل د رێکێ دایە',
+      delivered: '✅ گەهشتە دەستێ کریاری',
+      paused: '⏸️ راوەستیایە',
+      legend: 'هێلا کەسکا تۆخ: رێکا بری • هێلا ڤەبڕی: رێکا مای'
+    },
+    ar: {
+      title: '🗺️ خريطة مسار التوصيل (GPS)',
+      review: '🔍 الطلب قيد المراجعة في قلعة دزة',
+      transit: '🚚 السيارة في الطريق الآن',
+      delivered: '✅ تم التسليم إلى الزبون',
+      paused: '⏸️ متوقفة مؤقتاً',
+      legend: 'الخط الأخضر الداكن: المسافة المقطوعة • الخط المتقطع: المسافة المتبقية'
+    },
+    en: {
+      title: '🗺️ Live Delivery GPS Route Map',
+      review: '🔍 Under review in Qaladiza',
+      transit: '🚚 Delivery vehicle is on the way',
+      delivered: '✅ Delivered to customer',
+      paused: '⏸️ Paused',
+      legend: 'Solid green line: distance traveled • Dashed line: remaining route'
+    }
+  }[lang] || {};
+
+  const titleEl = document.getElementById('gpsMapModalTitle');
+  if (titleEl) titleEl.textContent = T.title;
+  const statusEl = document.getElementById('gpsMapStatusBar');
+  if (statusEl) {
+    let txt = st.status === 'review' ? T.review : (st.status === 'delivered' ? T.delivered : (T.transit + ' (' + localizeDigits(st.pct) + '% · ' + formatRemainingTimeLabel(st.remainingMs, lang) + ')'));
+    if (st.paused && st.status === 'transit') txt += ' — ' + T.paused;
+    statusEl.textContent = txt;
+  }
+  const legendEl = document.getElementById('gpsMapRouteLegend');
+  if (legendEl) legendEl.textContent = T.legend + ' — ' + route.stops.join(' ← ');
+
+  const modal = document.getElementById('gpsRouteMapModal');
+  if (modal) modal.classList.add('open');
+
+  setTimeout(() => {
+    const mapBox = document.getElementById('gpsLeafletMapBox');
+    if (!mapBox) return;
+    if (typeof L === 'undefined') {
+      mapBox.innerHTML = '<div style="padding:20px; text-align:center; color:#475569;">⚠️ پێویستە ئینتەرنێت هەبێت بۆ کردنەوەی نەخشەی GPS</div>';
+      return;
+    }
+    if (_gpsLeafletMapInstance) {
+      _gpsLeafletMapInstance.remove();
+      _gpsLeafletMapInstance = null;
+    }
+    mapBox.innerHTML = '';
+    const map = L.map(mapBox, { zoomControl: true });
+    _gpsLeafletMapInstance = map;
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const frac = Math.max(0, Math.min(1, st.pct / 100));
+    const split = buildSplitPolylinesAtFraction(route.coords, frac);
+
+    if (split.remaining.length >= 2) {
+      L.polyline(split.remaining, { color: '#64748b', weight: 4, opacity: 0.55, dashArray: '7, 7' }).addTo(map);
+    }
+    if (split.passed.length >= 2) {
+      L.polyline(split.passed, { color: '#16a34a', weight: 6, opacity: 0.92 }).addTo(map);
+    }
+
+    route.coords.forEach((pt, idx) => {
+      const isLast = idx === route.coords.length - 1;
+      L.circleMarker(pt, {
+        radius: (idx === 0 || isLast) ? 7 : 5,
+        color: '#0f172a',
+        weight: 1.5,
+        fillColor: (idx === 0) ? '#2563eb' : (isLast ? '#dc2626' : '#facc15'),
+        fillOpacity: 1
+      }).addTo(map).bindTooltip(route.stops[idx] || '', { permanent: false, direction: 'top' });
+    });
+
+    const carPos = interpolatePolylineAtFraction(route.coords, frac);
+    const carHtml = '<div style="font-size:24px; line-height:1; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));">🚚</div>';
+    const carIcon = L.divIcon({ html: carHtml, className: '', iconSize: [28, 28], iconAnchor: [14, 14] });
+    L.marker(carPos, { icon: carIcon, zIndexOffset: 500 }).addTo(map).bindPopup('<strong>' + (route.stops.join(' → ')) + '</strong>');
+
+    const bounds = L.latLngBounds(route.coords);
+    map.fitBounds(bounds, { padding: [26, 26] });
+  }, 120);
+}
+
 function adminStartOrderTransit(orderId) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ord = state.orders.find(o => o.id === orderId);
