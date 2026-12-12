@@ -3064,7 +3064,7 @@ const DEFAULT_DB_LINK_CONFIG = {
   apiKey: '',
   otpEndpoint: '',
   autoSync: true,
-  autoPullIntervalMs: 3000
+  autoPullIntervalMs: 30000
 };
 
 const STORE_KEY = 'qaladiza_spare_parts_v58';
@@ -3785,7 +3785,8 @@ let prevStabilityFrame = null;
 
 const AUTO_DB_PUSH_CONF = {
   debounceMs: 300,
-  pollIntervalMs: DEFAULT_DB_LINK_CONFIG.autoPullIntervalMs || 3000,
+  pollIntervalMs: DEFAULT_DB_LINK_CONFIG.autoPullIntervalMs || 30000,
+  adminOrderPollTimer: null,
   pushTimer: null,
   pollTimer: null
 };
@@ -5740,6 +5741,95 @@ function getFirebaseMetaUpdatedAtUrl(cfg) {
   return url;
 }
 
+function getFirebaseTrackingLiteUrl(cfg) {
+  if (!cfg || !cfg.url || detectDbProvider(cfg) !== 'firebase') return '';
+  let base = cfg.url.endsWith('.json')
+    ? cfg.url.slice(0, -5).replace(/\/+$/, '')
+    : (cfg.url.replace(/\/+$/, '') + '/' + cfg.node);
+  let url = base + '_tracking.json';
+  if (cfg.apiKey) url += '?auth=' + encodeURIComponent(cfg.apiKey);
+  return url;
+}
+
+async function pushOrderTrackingsLite() {
+  if (!validateCurrentDeviceAdminAccess()) return false;
+  const cfg = getAllUniversalDbConfig();
+  const url = getFirebaseTrackingLiteUrl(cfg);
+  if (!url) {
+    if (cfg && cfg.url && cfg.autoSync) scheduleAutoPushToUniversalDb(true);
+    return false;
+  }
+  try {
+    const payload = {
+      orderTrackings: (state && state.orderTrackings && typeof state.orderTrackings === 'object') ? state.orderTrackings : {},
+      showVisitorDeliveryMap: state.showVisitorDeliveryMap !== false,
+      updatedAt: Date.now()
+    };
+    window._lastTrackingLiteTs = payload.updatedAt;
+    const resp = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return !!resp.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+let isTrackingLitePullInFlight = false;
+async function pullOrderTrackingsLite() {
+  if (isTrackingLitePullInFlight) return false;
+  const cfg = getAllUniversalDbConfig();
+  const url = getFirebaseTrackingLiteUrl(cfg);
+  if (!url) return false;
+  isTrackingLitePullInFlight = true;
+  try {
+    const resp = await fetch(url, { method: 'GET', cache: 'no-store' });
+    if (!resp.ok) return false;
+    const data = await resp.json();
+    if (!data || typeof data !== 'object') return false;
+    let changed = false;
+    if (!state.orderTrackings || typeof state.orderTrackings !== 'object') state.orderTrackings = {};
+    if (data.orderTrackings && typeof data.orderTrackings === 'object') {
+      Object.entries(data.orderTrackings).forEach(([oid, remoteTr]) => {
+        if (!oid || !remoteTr || typeof remoteTr !== 'object') return;
+        const cleanTr = stripDangerousProtoKeys(remoteTr);
+        const localTr = state.orderTrackings[oid];
+        const remoteUpd = Number(cleanTr.updatedAt || 0);
+        const localUpd = localTr ? Number(localTr.updatedAt || 0) : -1;
+        if (!localTr || remoteUpd > localUpd) {
+          state.orderTrackings[oid] = cleanTr;
+          changed = true;
+        }
+      });
+    }
+    if (typeof data.showVisitorDeliveryMap === 'boolean') {
+      const remoteTs = Number(data.updatedAt || 0);
+      if (remoteTs >= Number(window._lastTrackingLiteTs || 0) && state.showVisitorDeliveryMap !== data.showVisitorDeliveryMap) {
+        state.showVisitorDeliveryMap = data.showVisitorDeliveryMap;
+        changed = true;
+      }
+    }
+    if (data.updatedAt) window._lastTrackingLiteTs = Math.max(Number(window._lastTrackingLiteTs || 0), Number(data.updatedAt || 0));
+    if (changed) {
+      saveState(true);
+      const vhModal = document.getElementById('visitorOrderHistoryModal');
+      if (vhModal && vhModal.classList.contains('open')) openVisitorOrderHistoryModal(true);
+      if (validateCurrentDeviceAdminAccess()) {
+        updateVisitorDeliveryMapToggleUi();
+        const tabOrd = document.getElementById('tabOrders');
+        if (tabOrd && !tabOrd.classList.contains('hidden')) renderAdminOrders();
+      }
+    }
+    return changed;
+  } catch (e) {
+    return false;
+  } finally {
+    isTrackingLitePullInFlight = false;
+  }
+}
+
 async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('dbActionStatus');
@@ -5775,6 +5865,7 @@ async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
               } else {
                 pullInteractionsForVisitorReadOnly();
               }
+              pullOrderTrackingsLite();
               return false;
             }
           }
@@ -5805,6 +5896,7 @@ async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
     }
     if (validateCurrentDeviceAdminAccess()) { pullOrdersFromFirebaseInbox(); pullInteractionsFromFirebaseInbox(); }
     else { pullInteractionsForVisitorReadOnly(); }
+    pullOrderTrackingsLite();
     return updated;
   } catch (err) {
     window._lastDbPullError = err && err.message ? err.message : 'connection_error';
@@ -5957,6 +6049,10 @@ function startUniversalDbAutoSyncLoop() {
     clearInterval(AUTO_DB_PUSH_CONF.pollTimer);
     AUTO_DB_PUSH_CONF.pollTimer = null;
   }
+  if (AUTO_DB_PUSH_CONF.adminOrderPollTimer) {
+    clearInterval(AUTO_DB_PUSH_CONF.adminOrderPollTimer);
+    AUTO_DB_PUSH_CONF.adminOrderPollTimer = null;
+  }
   stopFirebaseSseStream();
   const cfg = getAllUniversalDbConfig();
   if (!cfg.url) {
@@ -5971,19 +6067,27 @@ function startUniversalDbAutoSyncLoop() {
     if (document.visibilityState === 'visible') {
       pullStateFromUniversalDb(true);
     }
+  }, AUTO_DB_PUSH_CONF.pollIntervalMs);
+  AUTO_DB_PUSH_CONF.adminOrderPollTimer = setInterval(() => {
     if (validateCurrentDeviceAdminAccess()) {
       pullOrdersFromFirebaseInbox();
     }
-  }, AUTO_DB_PUSH_CONF.pollIntervalMs);
+  }, 10000);
 }
 
+function triggerThrottledResumePull() {
+  const now = Date.now();
+  if (window._lastResumePullAt && (now - window._lastResumePullAt) < 5000) return;
+  window._lastResumePullAt = now;
+  pullStateFromUniversalDb(true);
+}
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    pullStateFromUniversalDb(true);
+    triggerThrottledResumePull();
   }
 });
 window.addEventListener('focus', () => {
-  pullStateFromUniversalDb(true);
+  triggerThrottledResumePull();
 });
 
 function scheduleAutoPushToUniversalDb(immediate = false) {
@@ -10192,7 +10296,8 @@ function toggleVisitorDeliveryMapSetting() {
   if (!validateCurrentDeviceAdminAccess()) return;
   state.showVisitorDeliveryMap = !(state.showVisitorDeliveryMap !== false);
   updateVisitorDeliveryMapToggleUi();
-  saveState(false, true);
+  saveState(true);
+  pushOrderTrackingsLite();
   showToast(state.showVisitorDeliveryMap ? '✅ نەخشەی گەیاندن لای کڕیاران چالاک کرا' : '🚫 نەخشەی گەیاندن لای کڕیاران لابرا');
 }
 
@@ -10211,7 +10316,8 @@ function adminStartOrderTransit(orderId) {
     pausedProgress: 0,
     updatedAt: Date.now()
   };
-  saveState(false, true);
+  saveState(true);
+  pushOrderTrackingsLite();
   renderAdminOrders();
   showToast('🚚 داواکاری خرایە قۆناغی گواستنەوە و سەیارە بەڕێکەوت');
 }
@@ -10249,7 +10355,8 @@ function adminToggleOrderPause(orderId) {
   }
   tr.updatedAt = Date.now();
   state.orderTrackings[orderId] = tr;
-  saveState(false, true);
+  saveState(true);
+  pushOrderTrackingsLite();
   renderAdminOrders();
 }
 
@@ -10280,7 +10387,8 @@ function adminAdjustOrderCar(orderId, deltaPct) {
   }
   tr.updatedAt = Date.now();
   state.orderTrackings[orderId] = tr;
-  saveState(false, true);
+  saveState(true);
+  pushOrderTrackingsLite();
   renderAdminOrders();
 }
 
@@ -10297,7 +10405,8 @@ function adminMarkOrderDelivered(orderId) {
     pausedProgress: 1,
     updatedAt: Date.now()
   };
-  saveState(false, true);
+  saveState(true);
+  pushOrderTrackingsLite();
   renderAdminOrders();
   showToast('✅ داواکاری وەک گەیشتوو دیاریکرا');
 }
@@ -10416,7 +10525,7 @@ function openVisitorOrderHistoryModal(skipRemotePull = false) {
     const nowPull = Date.now();
     if (!window._lastVhPullAt || (nowPull - window._lastVhPullAt) > 2000) {
       window._lastVhPullAt = nowPull;
-      pullStateFromUniversalDb(true);
+      pullOrderTrackingsLite();
     }
   }
   const labels = {
