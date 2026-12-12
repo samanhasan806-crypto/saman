@@ -9939,6 +9939,12 @@ const IMAGE_QUALITY_PRESETS = {
   high: { maxDim: 1024, quality: 0.72, maxBytes: 150000 },
   original: { maxDim: 1280, quality: 0.78, maxBytes: 220000 }
 };
+const IMGBB_QUALITY_PRESETS = {
+  low: { maxDim: 720, quality: 0.68, maxBytes: 110000 },
+  medium: { maxDim: 1080, quality: 0.80, maxBytes: 220000 },
+  high: { maxDim: 1440, quality: 0.86, maxBytes: 380000 },
+  original: { maxDim: 1920, quality: 0.90, maxBytes: 600000 }
+};
 
 const VIDEO_QUALITY_PRESETS = {
   low: { maxDim: 480, bps: 550000 },
@@ -9965,7 +9971,8 @@ function readFileAsDataUrl(file) {
 }
 
 function compressImageWithPreset(dataUrl, presetKey = 'medium') {
-  const preset = IMAGE_QUALITY_PRESETS[presetKey];
+  const useCloud = !!getImgbbApiKey();
+  const preset = (useCloud ? IMGBB_QUALITY_PRESETS : IMAGE_QUALITY_PRESETS)[presetKey];
   if (!preset) return Promise.resolve(dataUrl);
   return new Promise(resolve => {
     const img = new Image();
