@@ -1642,7 +1642,14 @@
         <span>📦 لیستی داواکاری مشتەرییەکان (پەنجە بدە لە وێنەی کاڵاکان بۆ زومکردن)</span>
         <button type="button" class="sm-btn blue" onclick="testAdminOrderBell()">🔔 تاقیکردنەوەی زەنگ</button>
       </div>
-      <input id="orderSearchQuery" class="search-box" style="margin-bottom:10px; width:100%;" placeholder="🔍 گەڕان بە کۆدی لیست (ORD-...)، ناو، ژمارەی کڕیار، یان ناونیشان..." oninput="renderAdminOrders()">
+      <input id="orderSearchQuery" class="search-box" style="margin-bottom:8px; width:100%;" placeholder="🔍 گەڕان بە کۆدی لیست (ORD-...)، ناو، ژمارەی کڕیار، یان ناونیشان..." oninput="renderAdminOrders()">
+      <div id="adminOrdersBulkBar" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:7px 10px; margin-bottom:10px; border-radius:9px; background:var(--soft-surface); border:1px solid var(--border);">
+        <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; cursor:pointer; margin:0;">
+          <input type="checkbox" id="adminOrdersSelectAllCb" onchange="toggleSelectAllAdminOrders(this.checked)" style="width:17px; height:17px; cursor:pointer;">
+          <span>هەڵبژاردنی هەمووی (<span id="adminSelectedOrdersCount">0</span>)</span>
+        </label>
+        <button type="button" id="btnDeleteSelectedAdminOrders" class="sm-btn red hidden" onclick="deleteSelectedAdminOrders()">🗑️ سڕینەوەی دیاریکراوەکان (<span id="adminSelectedOrdersBtnCount">0</span>)</button>
+      </div>
       <div id="adminOrdersList"></div>
     </div>
 
@@ -11014,6 +11021,8 @@ function renderAdminOrders() {
     return hay.includes(q);
   });
 
+  window._lastFilteredAdminOrderIds = filtered.map(o => o.id);
+  syncAdminOrdersBulkSelectionUi();
   if (!filtered.length) {
     box.innerHTML = '<p style="text-align:center; color:var(--muted); padding:14px;">هیچ داواکارییەک نەدۆزرایەوە</p>';
     return;
@@ -11061,6 +11070,7 @@ function renderAdminOrders() {
     return '<div class="order-card" style="' + (isUnread ? 'border:2px solid #e41e3f;' : '') + '">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">' +
         '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '<input type="checkbox" class="admin-order-select-cb" ' + (isSelectedOrder(o.id) ? 'checked ' : '') + 'onclick="event.stopPropagation()" onchange="toggleAdminOrderSelection(\'' + oid + '\', this.checked)" style="width:16px; height:16px; cursor:pointer; flex-shrink:0;">' +
           (isUnread ? '<span class="red-unread-pill">نوێ</span>' : '') +
           '<strong>📦 ' + escapeHtml(o.code) + ' — ' + escapeHtml(o.customerName) + '</strong>' +
           channelBadgeHtml +
@@ -11137,6 +11147,75 @@ function adminRemoveOrderItem(orderId, itemIdx) {
   recalcAdminOrderTotals(ord);
   saveState();
   renderAdminOrders();
+}
+
+
+window._selectedAdminOrderIds = window._selectedAdminOrderIds || new Set();
+
+function isSelectedOrder(orderId) {
+  return window._selectedAdminOrderIds.has(orderId);
+}
+
+function syncAdminOrdersBulkSelectionUi() {
+  const existingIds = new Set((state.orders || []).map(o => o.id));
+  for (const id of Array.from(window._selectedAdminOrderIds)) {
+    if (!existingIds.has(id)) window._selectedAdminOrderIds.delete(id);
+  }
+  const visibleIds = Array.isArray(window._lastFilteredAdminOrderIds) ? window._lastFilteredAdminOrderIds : [];
+  const selectedCount = window._selectedAdminOrderIds.size;
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(id => window._selectedAdminOrderIds.has(id));
+
+  const selectAllCb = document.getElementById('adminOrdersSelectAllCb');
+  if (selectAllCb) {
+    selectAllCb.checked = allVisibleSelected;
+    selectAllCb.indeterminate = !allVisibleSelected && visibleIds.some(id => window._selectedAdminOrderIds.has(id));
+  }
+  const countEl = document.getElementById('adminSelectedOrdersCount');
+  if (countEl) countEl.textContent = localizeDigits(selectedCount);
+  const btnCountEl = document.getElementById('adminSelectedOrdersBtnCount');
+  if (btnCountEl) btnCountEl.textContent = localizeDigits(selectedCount);
+  const delBtn = document.getElementById('btnDeleteSelectedAdminOrders');
+  if (delBtn) delBtn.classList.toggle('hidden', selectedCount === 0);
+}
+
+function toggleAdminOrderSelection(orderId, checked) {
+  if (checked) window._selectedAdminOrderIds.add(orderId);
+  else window._selectedAdminOrderIds.delete(orderId);
+  syncAdminOrdersBulkSelectionUi();
+}
+
+function toggleSelectAllAdminOrders(checked) {
+  const visibleIds = Array.isArray(window._lastFilteredAdminOrderIds)
+    ? window._lastFilteredAdminOrderIds
+    : (state.orders || []).map(o => o.id);
+  if (checked) {
+    visibleIds.forEach(id => window._selectedAdminOrderIds.add(id));
+  } else {
+    visibleIds.forEach(id => window._selectedAdminOrderIds.delete(id));
+  }
+  renderAdminOrders();
+}
+
+async function deleteSelectedAdminOrders() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const ids = Array.from(window._selectedAdminOrderIds);
+  if (!ids.length) {
+    showToast('⚠️ هیچ داواکارییەک هەڵنەبژێردراوە');
+    return;
+  }
+  if (!(await openConfirmModal('دڵنیایت دەتەوێت ' + localizeDigits(ids.length) + ' داواکاری دیاریکراو لە لای خۆت و لە داتابەیس بسڕیتەوە؟'))) return;
+  const idSet = new Set(ids);
+  state.orders.forEach(o => {
+    if (idSet.has(o.id)) {
+      recordDeletedTombstone(o.id);
+      if (o._fbInboxKey) deleteFromFirebaseInboxPath('orders/' + o._fbInboxKey);
+    }
+  });
+  state.orders = state.orders.filter(o => !idSet.has(o.id));
+  window._selectedAdminOrderIds.clear();
+  saveState(false, true);
+  renderAdminOrders();
+  showToast('🗑️ ' + localizeDigits(ids.length) + ' داواکاری بە سەرکەوتوویی سڕانەوە');
 }
 
 async function deleteAdminOrder(orderId) {
