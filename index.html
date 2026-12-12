@@ -1174,8 +1174,33 @@
   }
   #adminOrdersList .order-card {
     margin-bottom: 0;
-    padding: 7px;
-    font-size: 11px;
+    padding: 6px;
+    font-size: 10.5px;
+  }
+  #adminOrdersList .order-card .order-thumbs-strip {
+    display: none;
+  }
+  #adminOrdersList .order-card .order-item-editor-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 5px;
+    margin-bottom: 5px;
+  }
+  #adminOrdersList .order-card .order-item-thumb {
+    width: 34px; height: 34px;
+  }
+  #adminOrdersList .order-card .order-item-editor-row > div {
+    flex: 1 1 calc(100% - 42px);
+    min-width: 0;
+    font-size: 10.5px !important;
+    line-height: 1.35;
+  }
+  #adminOrdersList .order-card .order-item-editor-row > .sm-btn {
+    flex: 1 1 0;
+    padding: 3px 4px;
+    font-size: 10px;
+    text-align: center;
   }
   #adminOrdersList .order-card .delivery-split-wrap {
     flex-direction: column;
@@ -1184,16 +1209,23 @@
   #adminOrdersList .order-card .delivery-track-col {
     width: 100%;
     box-sizing: border-box;
-    padding: 6px;
+    padding: 6px 4px;
   }
-  #adminOrdersList .order-card .order-item-thumb {
-    width: 36px; height: 36px;
+  #adminOrdersList .order-card .delivery-route-map {
+    min-height: 115px;
+    gap: 4px;
+  }
+  #adminOrdersList .order-card .delivery-track-rail {
+    width: 16px;
+  }
+  #adminOrdersList .order-card .delivery-stops-list {
+    font-size: 9px;
   }
   #adminOrdersList .order-card .sm-btn {
-    font-size: 10px; padding: 4px 6px;
+    font-size: 9.5px; padding: 4px 5px;
   }
   #adminOrdersList .order-card .tag-chip {
-    font-size: 9.5px; padding: 2px 5px;
+    font-size: 9px; padding: 2px 4px;
   }
   .order-item-editor-row {
     display: flex; align-items: center; gap: 8px; padding: 7px;
