@@ -1640,7 +1640,10 @@
     <div id="tabOrders" class="box-card admin-tab-pane hidden">
       <div class="box-title">
         <span>📦 لیستی داواکاری مشتەرییەکان (پەنجە بدە لە وێنەی کاڵاکان بۆ زومکردن)</span>
-        <button type="button" class="sm-btn blue" onclick="testAdminOrderBell()">🔔 تاقیکردنەوەی زەنگ</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="btnToggleVisitorDeliveryMap" class="sm-btn green" onclick="toggleVisitorDeliveryMapSetting()">🗺️ نەخشە لای کڕیار: چالاکە ✅</button>
+          <button type="button" class="sm-btn blue" onclick="testAdminOrderBell()">🔔 تاقیکردنەوەی زەنگ</button>
+        </div>
       </div>
       <input id="orderSearchQuery" class="search-box" style="margin-bottom:8px; width:100%;" placeholder="🔍 گەڕان بە کۆدی لیست (ORD-...)، ناو، ژمارەی کڕیار، یان ناونیشان..." oninput="renderAdminOrders()">
       <div id="adminOrdersBulkBar" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:7px 10px; margin-bottom:10px; border-radius:9px; background:var(--soft-surface); border:1px solid var(--border);">
@@ -3709,6 +3712,7 @@ const defaultState = {
   productInteractions: [],
   orders: [],
   orderTrackings: {},
+  showVisitorDeliveryMap: true,
   repeatCustomers: [],
   archivedRestorePool: [],
   previousDataVault: [],
@@ -4955,6 +4959,8 @@ function buildPublicShareableDbPayload() {
     appliedVisitorEventIds: trimAppliedVisitorEventIds(state.appliedVisitorEventIds),
     stories: state.stories || [],
     productInteractions: state.productInteractions || [],
+    orderTrackings: state.orderTrackings || {},
+    showVisitorDeliveryMap: state.showVisitorDeliveryMap !== false,
     // Security: customer orders, repeatCustomers & deleted archive vault are never exposed publicly.
     deletedTombstones: state.deletedTombstones || {}
   };
@@ -5006,6 +5012,9 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   }
   if (!safeRemote.appliedVisitorEventIds || typeof safeRemote.appliedVisitorEventIds !== 'object') {
     safeRemote.appliedVisitorEventIds = {};
+  }
+  if (!safeRemote.orderTrackings || typeof safeRemote.orderTrackings !== 'object') {
+    safeRemote.orderTrackings = {};
   }
 
   state = {
@@ -5081,6 +5090,9 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   updateOrderChannelButtonsUi();
   syncMaintenanceMessagesInputs();
   updateSiteMaintenanceOverlay();
+  updateVisitorDeliveryMapToggleUi();
+  const vhModalOpen = document.getElementById('visitorOrderHistoryModal');
+  if (vhModalOpen && vhModalOpen.classList.contains('open')) openVisitorOrderHistoryModal(true);
   showFbExternalBrowserPromptIfNeeded();
   return true;
 }
@@ -10167,6 +10179,23 @@ function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
   }, 120);
 }
 
+
+function updateVisitorDeliveryMapToggleUi() {
+  const btn = document.getElementById('btnToggleVisitorDeliveryMap');
+  if (!btn) return;
+  const isOn = state.showVisitorDeliveryMap !== false;
+  btn.textContent = isOn ? '🗺️ نەخشە لای کڕیار: چالاکە ✅' : '🗺️ نەخشە لای کڕیار: لابراوە ❌';
+  btn.className = 'sm-btn ' + (isOn ? 'green' : 'red');
+}
+
+function toggleVisitorDeliveryMapSetting() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  state.showVisitorDeliveryMap = !(state.showVisitorDeliveryMap !== false);
+  updateVisitorDeliveryMapToggleUi();
+  saveState(false, true);
+  showToast(state.showVisitorDeliveryMap ? '✅ نەخشەی گەیاندن لای کڕیاران چالاک کرا' : '🚫 نەخشەی گەیاندن لای کڕیاران لابرا');
+}
+
 function adminStartOrderTransit(orderId) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ord = state.orders.find(o => o.id === orderId);
@@ -10368,7 +10397,14 @@ function moveVisitorHistoryOrderToCart(orderId) {
   showToast(okMsgs[currentLang] || okMsgs.ckb);
 }
 
-function openVisitorOrderHistoryModal() {
+function openVisitorOrderHistoryModal(skipRemotePull = false) {
+  if (!skipRemotePull) {
+    const nowPull = Date.now();
+    if (!window._lastVhPullAt || (nowPull - window._lastVhPullAt) > 2000) {
+      window._lastVhPullAt = nowPull;
+      pullStateFromUniversalDb(true);
+    }
+  }
   const labels = {
     ckb: {
       title: '📦 داواکارییە نێردراوەکانم',
@@ -10446,7 +10482,7 @@ function openVisitorOrderHistoryModal() {
             '</div>' +
           '</div>';
         }).join('');
-        const trackHtml = renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.qazaId, o.nahyaId, o.region, currentLang);
+        const trackHtml = (state.showVisitorDeliveryMap !== false) ? renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.qazaId, o.nahyaId, o.region, currentLang) : '';
         return '<div class="box-card" style="padding:10px 12px; margin-bottom:10px; border:1px solid var(--border); border-radius:10px;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">' +
             '<strong>' + escapeHtml(o.code || '') + ' · ' + chLabel + '</strong>' +
@@ -10473,7 +10509,7 @@ function openVisitorOrderHistoryModal() {
 
 setInterval(() => {
   const vhModal = document.getElementById('visitorOrderHistoryModal');
-  if (vhModal && vhModal.classList.contains('open')) openVisitorOrderHistoryModal();
+  if (vhModal && vhModal.classList.contains('open')) openVisitorOrderHistoryModal(true);
   const tabOrd = document.getElementById('tabOrders');
   if (tabOrd && !tabOrd.classList.contains('hidden') && validateCurrentDeviceAdminAccess()) renderAdminOrders();
 }, 15000);
@@ -11043,6 +11079,7 @@ function editAdminOrderCustomerInfo(orderId) {
 
 function renderAdminOrders() {
   updateUnreadOrdersBadges();
+  updateVisitorDeliveryMapToggleUi();
   const box = document.getElementById('adminOrdersList');
   if (!box) return;
   const rawQ = (document.getElementById('orderSearchQuery')?.value || '').trim();
