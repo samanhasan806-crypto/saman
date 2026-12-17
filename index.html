@@ -2151,6 +2151,28 @@
         <div id="serverActionStatus" style="margin-top:8px; font-size:12.5px; font-weight:800; color:#6d28d9;"></div>
       </div>
 
+      <!-- بەشی ImageKit: هەڵگرتنی وێنە بە خێرایی و بێ ونبوون -->
+      <div class="stat-highlight-box" style="border-color:#16a34a; background:rgba(22,163,74,0.06); margin-bottom:14px;">
+        <strong style="font-size:14.5px; display:block; margin-bottom:6px; color:#15803d;">☁️ هەڵگرتنی وێنە لە ImageKit (خۆڕایی، خێرا و بێ کێشەی ونبوون — پێشنیارکراو)</strong>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.6;">
+          بۆ پاراستنی تەواو، <strong>Private Key</strong> تەنها لەناو <strong>Google Apps Script</strong>ـەکەت دابنێ (هەرگیز لێرە و لەناو کۆدی سایت دامەنێ). لێرە تەنها <strong>URL endpoint</strong> و <strong>Public Key</strong>ـی خۆت دابنێ:
+        </div>
+        <div id="imagekitStatusAdmin" style="font-weight:800; font-size:12.5px; margin-bottom:8px;"></div>
+        <div class="form-group">
+          <label class="form-label">ImageKit URL Endpoint</label>
+          <input id="imagekitEndpointInput" class="form-input" placeholder="https://ik.imagekit.io/3i0zpl0yj">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ImageKit Public Key</label>
+          <input id="imagekitPublicKeyInput" class="form-input" placeholder="public_XXXXXXXXXXXXXXXX">
+        </div>
+        <div class="loc-helper-row" style="margin-top:6px;">
+          <button type="button" class="sm-btn green" onclick="saveImageKitSettings()">💾 پاشەکەوتکردنی ImageKit</button>
+          <button type="button" class="sm-btn red" onclick="clearImageKitSettings()">🧹 لابردنی ImageKit</button>
+        </div>
+        <div id="imagekitActionStatus" style="margin-top:8px; font-size:12px; font-weight:800; color:#15803d;"></div>
+      </div>
+
       <!-- بەشی ImgBB: هەڵگرتنی وێنە لە سێرڤەری دەرەکی -->
       <div class="stat-highlight-box" style="border-color:#0284c7; background:rgba(2,132,199,0.06); margin-bottom:14px;">
         <strong style="font-size:14.5px; display:block; margin-bottom:6px; color:#0369a1;">🖼️ هەڵگرتنی وێنە لە ImgBB (خۆڕایی و بێ سنوور — لە عێراق کاردەکات)</strong>
@@ -3262,6 +3284,117 @@ const VISITOR_DELETED_COMMENTS_KEY = 'qaladiza_visitor_deleted_comments_v1';
 const DEVICE_ID_KEY = 'qaladiza_trusted_device_id_v1';
 const LOCAL_ADMIN_EPOCH_KEY = 'qaladiza_local_admin_epoch_v1';
 const LOCAL_DARK_MODE_KEY = 'qaladiza_local_dark_mode_v1';
+const IMAGEKIT_ENDPOINT_STORAGE = 'qaladiza_imagekit_endpoint_v1';
+const IMAGEKIT_PUBLIC_KEY_STORAGE = 'qaladiza_imagekit_public_key_v1';
+const DEFAULT_IMAGEKIT_ENDPOINT = 'https://ik.imagekit.io/3i0zpl0yj';
+
+function getImageKitConfig() {
+  try {
+    const endpoint = (localStorage.getItem(IMAGEKIT_ENDPOINT_STORAGE) || DEFAULT_IMAGEKIT_ENDPOINT).trim().replace(/\/+$/, '');
+    const publicKey = (localStorage.getItem(IMAGEKIT_PUBLIC_KEY_STORAGE) || '').trim();
+    const cfg = typeof getAllUniversalDbConfig === 'function' ? getAllUniversalDbConfig() : {};
+    const appsScriptUrl = (cfg.otpEndpoint || '').trim();
+    return { endpoint, publicKey, appsScriptUrl };
+  } catch (e) {
+    return { endpoint: DEFAULT_IMAGEKIT_ENDPOINT, publicKey: '', appsScriptUrl: '' };
+  }
+}
+
+function isImageKitReady() {
+  const ik = getImageKitConfig();
+  return !!(ik.endpoint && ik.publicKey && ik.appsScriptUrl && isSafeHttpsEndpointUrl(ik.appsScriptUrl));
+}
+
+function updateImageKitStatusUi() {
+  const ik = getImageKitConfig();
+  const statusEl = document.getElementById('imagekitStatusAdmin');
+  const epInp = document.getElementById('imagekitEndpointInput');
+  const pkInp = document.getElementById('imagekitPublicKeyInput');
+  if (epInp && document.activeElement !== epInp) epInp.value = ik.endpoint || DEFAULT_IMAGEKIT_ENDPOINT;
+  if (pkInp && document.activeElement !== pkInp) pkInp.value = ik.publicKey || '';
+  if (!statusEl) return;
+  if (!ik.publicKey) {
+    statusEl.textContent = 'ℹ️ تکایە ImageKit Public Key بنووسە و پاشەکەوتی بکە.';
+    statusEl.style.color = '#b45309';
+  } else if (!ik.appsScriptUrl) {
+    statusEl.textContent = '⚠️ Public Key دانراوە، بەڵام تکایە لە بەشی ٢ (Server Link) لینکی Google Apps Script دابنێ بۆ ئیمزای پارێزراو.';
+    statusEl.style.color = '#b45309';
+  } else {
+    statusEl.textContent = '✅ چالاکە — وێنە نوێیەکان ڕاستەوخۆ دەچنە ImageKit (' + ik.endpoint + ')';
+    statusEl.style.color = '#15803d';
+  }
+}
+
+function saveImageKitSettings() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const ep = (document.getElementById('imagekitEndpointInput')?.value || '').trim().replace(/\/+$/, '');
+  const pk = (document.getElementById('imagekitPublicKeyInput')?.value || '').trim();
+  const actionEl = document.getElementById('imagekitActionStatus');
+  if (!ep || !/^https:\/\/ik\.imagekit\.io\//i.test(ep)) {
+    showToast('⚠️ تکایە ImageKit URL Endpointـی دروست بنووسە');
+    if (actionEl) actionEl.textContent = '⚠️ لینکی Endpoint دەبێت بە https://ik.imagekit.io/ دەست پێبکات.';
+    return;
+  }
+  if (!pk || pk.toLowerCase().startsWith('private_')) {
+    showToast('⚠️ تکایە تەنها Public Key بنووسە، هەرگیز Private Key لێرە دامەنێ!');
+    if (actionEl) actionEl.textContent = '⚠️ بۆ پاراستنی ئەکاونتەکەت، تەنها Public Key لێرە بنووسە.';
+    return;
+  }
+  try {
+    localStorage.setItem(IMAGEKIT_ENDPOINT_STORAGE, ep);
+    localStorage.setItem(IMAGEKIT_PUBLIC_KEY_STORAGE, pk);
+  } catch (e) {}
+  updateImageKitStatusUi();
+  if (actionEl) actionEl.textContent = '✅ ڕێکخستنی ImageKit بە سەرکەوتوویی پاشەکەوت کرا.';
+  showToast('☁️ ImageKit پاشەکەوت کرا');
+}
+
+function clearImageKitSettings() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  try {
+    localStorage.removeItem(IMAGEKIT_PUBLIC_KEY_STORAGE);
+    localStorage.removeItem(IMAGEKIT_ENDPOINT_STORAGE);
+  } catch (e) {}
+  const pkInp = document.getElementById('imagekitPublicKeyInput');
+  if (pkInp) pkInp.value = '';
+  updateImageKitStatusUi();
+  const actionEl = document.getElementById('imagekitActionStatus');
+  if (actionEl) actionEl.textContent = '🧹 ڕێکخستنی ImageKit لابرا.';
+  showToast('🧹 ImageKit لابرا');
+}
+
+async function uploadDataUrlToImageKit(dataUrl, fileName = 'img.jpg', folder = '/products') {
+  const ik = getImageKitConfig();
+  if (!ik.publicKey || !ik.appsScriptUrl) {
+    throw new Error('ImageKit config missing');
+  }
+  const authUrl = ik.appsScriptUrl + (ik.appsScriptUrl.includes('?') ? '&' : '?') + 'action=imagekitAuth';
+  const authResp = await fetch(authUrl, { method: 'GET', cache: 'no-store', redirect: 'follow' });
+  if (!authResp.ok) throw new Error('Auth HTTP ' + authResp.status);
+  const auth = await authResp.json();
+  if (!auth || !auth.token || !auth.expire || !auth.signature) {
+    throw new Error(auth && auth.error ? auth.error : 'Invalid ImageKit auth response');
+  }
+
+  const cleanFileName = String(fileName || ('img_' + Date.now() + '.jpg')).replace(/[^a-zA-Z0-9._-]/g, '_');
+  const fd = new FormData();
+  fd.append('file', dataUrl);
+  fd.append('fileName', cleanFileName);
+  fd.append('publicKey', ik.publicKey);
+  fd.append('token', auth.token);
+  fd.append('expire', String(auth.expire));
+  fd.append('signature', auth.signature);
+  fd.append('folder', folder);
+  fd.append('useUniqueFileName', 'true');
+
+  const upResp = await fetch('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', body: fd });
+  const upJson = await upResp.json();
+  if (!upResp.ok || !upJson || !upJson.url) {
+    throw new Error((upJson && upJson.message) || ('Upload HTTP ' + upResp.status));
+  }
+  return upJson.url + '?tr=w-1000,q-80,f-auto';
+}
+
 const IMGBB_API_KEY_STORAGE = 'qaladiza_imgbb_api_key_v1';
 
 function getImgbbApiKey() {
@@ -5771,6 +5904,7 @@ function saveServerSettings() {
   const imgbbInp = document.getElementById('imgbbApiKeyInput');
   if (imgbbInp) imgbbInp.value = getImgbbApiKey();
   updateImgbbStatusUi();
+  updateImageKitStatusUi();
   if (statusEl) {
     statusEl.textContent = serverUrl
       ? '✅ لینکی سێرڤەر بە جیا بەسترایەوە و پاشەکەوت کرا.'
@@ -7982,6 +8116,8 @@ function applyShopProfile() {
   updateDbProviderHint();
   updateAutoDbPushUiStatus();
   updateServerConnectionStatusUi();
+  updateImageKitStatusUi();
+  updateImgbbStatusUi();
   updateOrderChannelButtonsUi();
   syncMaintenanceMessagesInputs();
   updateAdminCornerLockUi();
@@ -11769,7 +11905,7 @@ function readFileAsDataUrl(file) {
 }
 
 function compressImageWithPreset(dataUrl, presetKey = 'medium') {
-  const useCloud = !!getImgbbApiKey();
+  const useCloud = isImageKitReady() || !!getImgbbApiKey();
   const preset = (useCloud ? IMGBB_QUALITY_PRESETS : IMAGE_QUALITY_PRESETS)[presetKey];
   if (!preset) return Promise.resolve(dataUrl);
   return new Promise(resolve => {
@@ -11919,12 +12055,23 @@ async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vi
       const rawUrl = await readFileAsDataUrl(file);
       if (rawUrl) {
         let finalUrl = await compressImageWithPreset(rawUrl, imgPreset);
-        const imgbbKey = getImgbbApiKey();
-        if (imgbbKey) {
+        let uploadedToCloud = false;
+        if (isImageKitReady()) {
           try {
-            finalUrl = await uploadDataUrlToImgbb(finalUrl, imgbbKey);
-          } catch (imgbbErr) {
-            showToast('⚠️ ناردن بۆ ImgBB سەرکەوتوو نەبوو، بە بچووککراوەیی دانرا');
+            finalUrl = await uploadDataUrlToImageKit(finalUrl, file.name || ('img_' + Date.now() + '.jpg'), '/products');
+            uploadedToCloud = true;
+          } catch (ikErr) {
+            showToast('⚠️ ناردن بۆ ImageKit سەرکەوتوو نەبوو، هەوڵی جێگرەوە دەدرێت');
+          }
+        }
+        if (!uploadedToCloud) {
+          const imgbbKey = getImgbbApiKey();
+          if (imgbbKey) {
+            try {
+              finalUrl = await uploadDataUrlToImgbb(finalUrl, imgbbKey);
+            } catch (imgbbErr) {
+              showToast('⚠️ ناردن بۆ ImgBB سەرکەوتوو نەبوو، بە بچووککراوەیی دانرا');
+            }
           }
         }
         out.push({ type: 'image', url: finalUrl });
@@ -11971,8 +12118,11 @@ async function confirmMediaQualitySelection() {
   pendingQualityTask = null;
   closeModal('mediaQualityModal');
 
+  const usedImageKit = mediaList.some(m => m && typeof m.url === 'string' && m.url.includes('ik.imagekit.io/'));
   const usedImgbb = mediaList.some(m => m && typeof m.url === 'string' && (m.url.includes('ibb.co/') || m.url.includes('imgbb.com/')));
-  if (usedImgbb) {
+  if (usedImageKit) {
+    showToast('☁️ وێنەکان بە سەرکەوتوویی بارکران بۆ ImageKit!');
+  } else if (usedImgbb) {
     showToast('🖼️ وێنەکان بە سەرکەوتوویی بارکران بۆ ImgBB!');
   } else if (mediaList.length && (imgPreset !== 'original' || vidPreset !== 'original') && task.totalBytes > 0) {
     showToast('✅ قەبارە بچووک کرایەوە: ' + formatBytesHuman(task.totalBytes) + ' ➔ ' + formatBytesHuman(approxOutBytes));
