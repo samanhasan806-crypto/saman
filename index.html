@@ -12060,9 +12060,13 @@ async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vi
           try {
             finalUrl = await uploadDataUrlToImageKit(finalUrl, file.name || ('img_' + Date.now() + '.jpg'), '/products');
             uploadedToCloud = true;
+            window._lastImageKitError = '';
           } catch (ikErr) {
-            showToast('⚠️ ImageKit: ' + ((ikErr && ikErr.message) ? ikErr.message : 'سەرکەوتوو نەبوو'));
+            window._lastImageKitError = (ikErr && ikErr.message) ? ikErr.message : 'Upload failed';
           }
+        } else {
+          const _ikChk = getImageKitConfig();
+          window._lastImageKitError = !_ikChk.publicKey ? 'Missing Public Key' : (!_ikChk.appsScriptUrl ? 'Missing Server Link' : 'Invalid Server Link');
         }
         if (!uploadedToCloud) {
           const imgbbKey = getImgbbApiKey();
@@ -12124,6 +12128,9 @@ async function confirmMediaQualitySelection() {
     showToast('☁️ وێنەکان بە سەرکەوتوویی بارکران بۆ ImageKit!');
   } else if (usedImgbb) {
     showToast('🖼️ وێنەکان بە سەرکەوتوویی بارکران بۆ ImgBB!');
+  } else if (window._lastImageKitError) {
+    alert('ImageKit Error: ' + window._lastImageKitError);
+    showToast('⚠️ ImageKit: ' + window._lastImageKitError);
   } else if (mediaList.length && (imgPreset !== 'original' || vidPreset !== 'original') && task.totalBytes > 0) {
     showToast('✅ قەبارە بچووک کرایەوە: ' + formatBytesHuman(task.totalBytes) + ' ➔ ' + formatBytesHuman(approxOutBytes));
   }
