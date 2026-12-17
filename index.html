@@ -1545,7 +1545,7 @@
     border-radius: 99px; padding: 1px 6px; font-size: 9.5px; font-weight: 900; margin-top: 3px;
   }
 </style>
-<script id="embedded-db-config" type="application/json">{"url":"https://saman-qladze-default-rtdb.europe-west1.firebasedatabase.app","node":"saman-qladze","providerType":"auto","apiKey":"","otpEndpoint":"","serverApiKey":""}</script>
+<script id="embedded-db-config" type="application/json">{"url":"https://saman-qladze-default-rtdb.europe-west1.firebasedatabase.app","node":"saman-qladze","providerType":"auto","apiKey":"","otpEndpoint":"https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec","serverApiKey":""}</script>
 <script id="embedded-site-snapshot" type="application/json">{}</script>
 </head>
 <body>
@@ -2137,7 +2137,7 @@
         <div id="serverConnectionStatusAdmin" style="font-weight:800; font-size:12.5px; margin-bottom:8px;"></div>
         <div class="form-group">
           <label class="form-label">لینکی سێرڤەر (Server URL / Backend Endpoint)</label>
-          <input id="otpBackendUrlInput" class="form-input" placeholder="https://script.google.com/macros/s/.../exec یان https://your-server.workers.dev">
+          <input id="otpBackendUrlInput" dir="ltr" class="form-input" style="text-align:left;" placeholder="https://script.google.com/macros/s/.../exec یان https://your-server.workers.dev">
         </div>
         <div class="form-group">
           <label class="form-label">کلیلی نهێنی سێرڤەر / Server Token (ئارەزوومەندانە)</label>
@@ -2160,11 +2160,11 @@
         <div id="imagekitStatusAdmin" style="font-weight:800; font-size:12.5px; margin-bottom:8px;"></div>
         <div class="form-group">
           <label class="form-label">ImageKit URL Endpoint</label>
-          <input id="imagekitEndpointInput" class="form-input" placeholder="https://ik.imagekit.io/3i0zpl0yj">
+          <input id="imagekitEndpointInput" dir="ltr" class="form-input" style="text-align:left;" placeholder="https://ik.imagekit.io/3i0zpl0yj">
         </div>
         <div class="form-group">
           <label class="form-label">ImageKit Public Key</label>
-          <input id="imagekitPublicKeyInput" class="form-input" placeholder="public_XXXXXXXXXXXXXXXX">
+          <input id="imagekitPublicKeyInput" dir="ltr" class="form-input" style="text-align:left;" placeholder="public_XXXXXXXXXXXXXXXX">
         </div>
         <div class="loc-helper-row" style="margin-top:6px;">
           <button type="button" class="sm-btn green" onclick="saveImageKitSettings()">💾 پاشەکەوتکردنی ImageKit</button>
@@ -3164,7 +3164,7 @@ const DEFAULT_DB_LINK_CONFIG = {
   node: 'qaladiza_spare_parts_main',
   providerType: 'auto',
   apiKey: '',
-  otpEndpoint: '',
+  otpEndpoint: 'https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec',
   autoSync: true,
   autoPullIntervalMs: 30000
 };
@@ -3291,7 +3291,7 @@ const DEFAULT_IMAGEKIT_ENDPOINT = 'https://ik.imagekit.io/3i0zpl0yj';
 function getImageKitConfig() {
   try {
     const endpoint = (localStorage.getItem(IMAGEKIT_ENDPOINT_STORAGE) || DEFAULT_IMAGEKIT_ENDPOINT).trim().replace(/\/+$/, '');
-    const publicKey = (localStorage.getItem(IMAGEKIT_PUBLIC_KEY_STORAGE) || '').trim();
+    const publicKey = (localStorage.getItem(IMAGEKIT_PUBLIC_KEY_STORAGE) || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
     const cfg = typeof getAllUniversalDbConfig === 'function' ? getAllUniversalDbConfig() : {};
     const appsScriptUrl = (cfg.otpEndpoint || '').trim();
     return { endpoint, publicKey, appsScriptUrl };
@@ -12061,7 +12061,7 @@ async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vi
             finalUrl = await uploadDataUrlToImageKit(finalUrl, file.name || ('img_' + Date.now() + '.jpg'), '/products');
             uploadedToCloud = true;
           } catch (ikErr) {
-            showToast('⚠️ ناردن بۆ ImageKit سەرکەوتوو نەبوو، هەوڵی جێگرەوە دەدرێت');
+            showToast('⚠️ ImageKit: ' + ((ikErr && ikErr.message) ? ikErr.message : 'سەرکەوتوو نەبوو'));
           }
         }
         if (!uploadedToCloud) {
