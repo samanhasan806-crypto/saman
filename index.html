@@ -1,4 +1,5 @@
 ```html
+```html
 <!DOCTYPE html>
 <html lang="ku" dir="rtl">
 <head>
@@ -1679,6 +1680,80 @@
         </div>
       </div>
       <input id="orderSearchQuery" class="search-box" style="margin-bottom:8px; width:100%;" placeholder="🔍 گەڕان بە کۆدی لیست (ORD-...)، ناو، ژمارەی کڕیار، یان ناونیشان..." oninput="renderAdminOrders()">
+      <details id="adminDeliveryTimeDetails" style="margin-bottom:10px; border:1px solid var(--border); border-radius:10px; background:var(--soft-surface); overflow:hidden;">
+        <summary style="cursor:pointer; padding:9px 12px; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none;">
+          <span>⏱️ ڕێکخستنی کاتی گەیاندن (ڕۆژ و سەعات) — ناوچە کوردی و عەرەبییەکان</span>
+          <span style="font-size:11.5px; color:var(--primary); font-weight:700;">دەستکاری ▾</span>
+        </summary>
+        <div style="padding:10px 12px; border-top:1px solid var(--border); background:var(--card);">
+          <div style="font-size:12px; color:var(--muted); margin-bottom:10px; line-height:1.6;">
+            ئەو ڕۆژ و سەعاتانەی لێرە دیارییان دەکەیت بۆ حیسابکردنی کاتی گەیاندنی داواکارییەکان و نەخشەی چاودێری لای مشتەری بەکاردەهێنرێن.
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+            <div style="padding:9px; border-radius:9px; border:1px solid #86efac; background:rgba(34,197,94,0.06);">
+              <div style="font-size:12.5px; font-weight:800; color:#15803d; margin-bottom:6px;">🟢 ناوچە کوردییەکان (سلێمانی، هەولێر، دهۆک، هەڵەبجە)</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <label style="font-size:11.5px; font-weight:700; display:flex; flex-direction:column; gap:3px;">
+                  <span>ڕۆژ</span>
+                  <input id="dtKurdDays" type="number" min="0" max="60" step="1" class="form-input" style="padding:6px 8px;" value="0">
+                </label>
+                <label style="font-size:11.5px; font-weight:700; display:flex; flex-direction:column; gap:3px;">
+                  <span>سەعات</span>
+                  <input id="dtKurdHours" type="number" min="0" max="23" step="1" class="form-input" style="padding:6px 8px;" value="15">
+                </label>
+              </div>
+            </div>
+            <div style="padding:9px; border-radius:9px; border:1px solid #93c5fd; background:rgba(59,130,246,0.06);">
+              <div style="font-size:12.5px; font-weight:800; color:#1d4ed8; margin-bottom:6px;">🔵 ناوچە عەرەبییە نزیکەکان (کەرکوک، دیالە، سەڵاحەدین، نەینەوا)</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <label style="font-size:11.5px; font-weight:700; display:flex; flex-direction:column; gap:3px;">
+                  <span>ڕۆژی زیاتر</span>
+                  <input id="dtArabNearDays" type="number" min="0" max="60" step="1" class="form-input" style="padding:6px 8px;" value="3">
+                </label>
+                <label style="font-size:11.5px; font-weight:700; display:flex; flex-direction:column; gap:3px;">
+                  <span>سەعاتی زیاتر</span>
+                  <input id="dtArabNearHours" type="number" min="0" max="23" step="1" class="form-input" style="padding:6px 8px;" value="0">
+                </label>
+              </div>
+            </div>
+            <div style="padding:9px; border-radius:9px; border:1px solid #fcd34d; background:rgba(245,158,11,0.06);">
+              <div style="font-size:12.5px; font-weight:800; color:#b45309; margin-bottom:6px;">🟠 ناوچە عەرەبییە ناوەڕاستەکان (بەغدا، ئەنبار، بابل، کەربەلا، واست، نەجەف)</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <label style="font-size:11.5px; font-weight:700; display:flex; flex-direction:column; gap:3px;">
+                  <span>ڕۆژی زیاتر</span>
+                  <input id="dtArabMidDays" type="number" min="0" max="60" step="1" class="form-input" style="padding:6px 8px;" value="3">
+                </label>
+                <label style="font-size:11.5px; font-weight:700; display:flex; flex-direction:column; gap:3px;">
+                  <span>سەعاتی زیاتر</span>
+                  <input id="dtArabMidHours" type="number" min="0" max="23" step="1" class="form-input" style="padding:6px 8px;" value="12">
+                </label>
+              </div>
+            </div>
+            <div style="padding:9px; border-radius:9px; border:1px solid #fca5a5; background:rgba(239,68,68,0.06);">
+              <div style="font-size:12.5px; font-weight:800; color:#b91c1c; margin-bottom:6px;">🔴 ناوچە عەرەبییە دوورەکان (بەسڕە، قادسیە، زیقار، مەیسان، موسەننا)</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <label style="font-size:11.5px; font-weight:700; display:flex; flex-direction:column; gap:3px;">
+                  <span>ڕۆژی زیاتر</span>
+                  <input id="dtArabFarDays" type="number" min="0" max="60" step="1" class="form-input" style="padding:6px 8px;" value="4">
+                </label>
+                <label style="font-size:11.5px; font-weight:700; display:flex; flex-direction:column; gap:3px;">
+                  <span>سەعاتی زیاتر</span>
+                  <input id="dtArabFarHours" type="number" min="0" max="23" step="1" class="form-input" style="padding:6px 8px;" value="0">
+                </label>
+              </div>
+            </div>
+          </div>
+          <label style="display:flex; align-items:center; gap:7px; font-size:12px; font-weight:700; margin:10px 0 8px; cursor:pointer;">
+            <input type="checkbox" id="dtApplyToActiveTransit" checked style="width:16px; height:16px; cursor:pointer;">
+            <span>نوێکردنەوەی کاتی ئەو داواکارییانەش کە ئێستا لە قۆناغی گواستنەوەدان</span>
+          </label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="sm-btn green" onclick="saveDeliveryTimeConfig()">💾 پاشەکەوتکردنی کاتی گەیاندن</button>
+            <button type="button" class="sm-btn" onclick="resetDeliveryTimeConfig()">↺ گەڕانەوە بۆ بنەڕەتی</button>
+            <span id="dtConfigSummaryHint" style="font-size:11.5px; color:var(--muted);"></span>
+          </div>
+        </div>
+      </details>
       <div id="adminOrdersBulkBar" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:7px 10px; margin-bottom:10px; border-radius:9px; background:var(--soft-surface); border:1px solid var(--border);">
         <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; cursor:pointer; margin:0;">
           <input type="checkbox" id="adminOrdersSelectAllCb" onchange="toggleSelectAllAdminOrders(this.checked)" style="width:17px; height:17px; cursor:pointer;">
@@ -2875,6 +2950,44 @@
   </div>
 </div>
 
+<div id="sharedTrackModal" class="modal" style="z-index:2840;">
+  <div class="modal-box" style="max-width:560px; padding:12px;">
+    <div class="modal-head">
+      <strong id="sharedTrackModalTitle">📦 چاودێری گەیاندنی داواکاری</strong>
+      <button type="button" class="close-x" onclick="closeSharedTrackModal()">✕</button>
+    </div>
+    <div id="sharedTrackBody" style="max-height:76vh; overflow-y:auto; padding:2px;"></div>
+  </div>
+</div>
+
+<div id="shareOrderTrackingModal" class="modal" style="z-index:2860;">
+  <div class="modal-box" style="max-width:480px; padding:12px;">
+    <div class="modal-head">
+      <strong id="shareTrackModalTitle">📤 ناردنی کاڵا و لینکی چاودێری بۆ مشتەری</strong>
+      <button type="button" class="close-x" onclick="closeModal('shareOrderTrackingModal')">✕</button>
+    </div>
+    <div id="shareTrackSyncStatus" style="font-size:12px; font-weight:800; padding:7px 10px; border-radius:8px; background:var(--soft-surface); border:1px solid var(--border); margin-bottom:8px;">
+      ⏳ لە پەیوەندیدایە لەگەڵ سێرڤەر بۆ چالاککردنی لینکەکە...
+    </div>
+    <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px;">لینکی چاودێری (بۆ مشتەری):</div>
+    <div style="display:flex; gap:6px; margin-bottom:8px;">
+      <input id="shareTrackUrlInput" type="text" readonly class="form-input" style="font-size:12px; direction:ltr; text-align:left; flex:1;" onclick="this.select()">
+      <button type="button" class="sm-btn blue" onclick="copyShareTrackUrlOnly()">📋 لینک</button>
+    </div>
+    <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px;">نامەی ئامادەکراو (کاڵاکان + لینک):</div>
+    <textarea id="shareTrackMessagePreview" readonly rows="6" style="width:100%; box-sizing:border-box; padding:8px; border-radius:8px; border:1px solid var(--border); font-size:12.5px; background:var(--soft-surface); color:var(--text); margin-bottom:10px; resize:vertical;"></textarea>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button type="button" id="btnShareTrackWaCustomer" class="btn-full" style="background:#16a34a; font-size:13px; padding:10px 8px; grid-column:span 2;" onclick="sendShareTrackViaWhatsApp(true)">💬 واتسئاپ (ڕاستەوخۆ بۆ مشتەری)</button>
+      <button type="button" class="btn-full" style="background:#22c55e; font-size:13px; padding:10px 8px;" onclick="sendShareTrackViaWhatsApp(false)">💬 واتسئاپ (کەسی تر)</button>
+      <button type="button" class="btn-full" style="background:#7c3aed; font-size:13px; padding:10px 8px;" onclick="sendShareTrackViaViber()">💜 ڤایبەر</button>
+      <button type="button" class="btn-full" style="background:#0084ff; font-size:13px; padding:10px 8px;" onclick="sendShareTrackViaMessenger()">⚡ مەسنجەر</button>
+      <button type="button" class="btn-full" style="background:#1877f2; font-size:13px; padding:10px 8px;" onclick="sendShareTrackViaFacebook()">📘 فەیسبووک</button>
+      <button type="button" class="btn-full" style="background:#0f172a; font-size:13px; padding:10px 8px; grid-column:span 2;" onclick="sendShareTrackViaNative()">🌐 سۆشیال میدیای تر / شێرکردنی گشتی</button>
+      <button type="button" class="btn-full" style="background:#475569; font-size:13px; padding:10px 8px; grid-column:span 2;" onclick="copyShareTrackFullMessage()">📋 کۆپیکردنی نامە و لینکەکە</button>
+    </div>
+  </div>
+</div>
+
 <div id="gpsRouteMapModal" class="modal" style="z-index:2850;">
   <div class="modal-box" style="max-width:620px; padding:12px;">
     <div class="modal-head">
@@ -3993,6 +4106,16 @@ const defaultState = {
   orders: [],
   orderTrackings: {},
   showVisitorDeliveryMap: true,
+  deliveryTimeConfig: {
+    kurdDays: 0,
+    kurdHours: 15,
+    arabNearDays: 3,
+    arabNearHours: 0,
+    arabMidDays: 3,
+    arabMidHours: 12,
+    arabFarDays: 4,
+    arabFarHours: 0
+  },
   repeatCustomers: [],
   archivedRestorePool: [],
   previousDataVault: [],
@@ -5246,6 +5369,7 @@ function buildPublicShareableDbPayload() {
     productInteractions: state.productInteractions || [],
     orderTrackings: state.orderTrackings || {},
     showVisitorDeliveryMap: state.showVisitorDeliveryMap !== false,
+    deliveryTimeConfig: getNormalizedDeliveryTimeConfig(),
     // Security: customer orders, repeatCustomers & deleted archive vault are never exposed publicly.
     deletedTombstones: state.deletedTombstones || {}
   };
@@ -5300,6 +5424,9 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
   }
   if (!safeRemote.orderTrackings || typeof safeRemote.orderTrackings !== 'object') {
     safeRemote.orderTrackings = {};
+  }
+  if (!safeRemote.deliveryTimeConfig || typeof safeRemote.deliveryTimeConfig !== 'object') {
+    safeRemote.deliveryTimeConfig = getNormalizedDeliveryTimeConfig();
   }
 
   state = {
@@ -6051,6 +6178,7 @@ async function pushOrderTrackingsLite() {
     const payload = {
       orderTrackings: (state && state.orderTrackings && typeof state.orderTrackings === 'object') ? state.orderTrackings : {},
       showVisitorDeliveryMap: state.showVisitorDeliveryMap !== false,
+      deliveryTimeConfig: getNormalizedDeliveryTimeConfig(),
       updatedAt: Date.now()
     };
     window._lastTrackingLiteTs = payload.updatedAt;
@@ -6099,11 +6227,25 @@ async function pullOrderTrackingsLite() {
         changed = true;
       }
     }
+    if (data.deliveryTimeConfig && typeof data.deliveryTimeConfig === 'object') {
+      const remoteTs = Number(data.updatedAt || 0);
+      if (remoteTs >= Number(window._lastTrackingLiteTs || 0)) {
+        const nextCfg = normalizeDeliveryTimeConfigObj(data.deliveryTimeConfig);
+        if (JSON.stringify(state.deliveryTimeConfig || {}) !== JSON.stringify(nextCfg)) {
+          state.deliveryTimeConfig = nextCfg;
+          changed = true;
+        }
+      }
+    }
     if (data.updatedAt) window._lastTrackingLiteTs = Math.max(Number(window._lastTrackingLiteTs || 0), Number(data.updatedAt || 0));
     if (changed) {
       saveState(true);
       const vhModal = document.getElementById('visitorOrderHistoryModal');
       if (vhModal && vhModal.classList.contains('open')) openVisitorOrderHistoryModal(true);
+      const stModal = document.getElementById('sharedTrackModal');
+      if (stModal && stModal.classList.contains('open') && window._activeSharedTrackOrderId) {
+        renderSharedTrackModalContent(window._activeSharedTrackOrderId);
+      }
       if (validateCurrentDeviceAdminAccess()) {
         updateVisitorDeliveryMapToggleUi();
         const tabOrd = document.getElementById('tabOrders');
@@ -6844,6 +6986,7 @@ function ensureStateArrays() {
   if (!Array.isArray(state.productInteractions)) state.productInteractions = [];
   if (!Array.isArray(state.orders)) state.orders = [];
   if (!state.orderTrackings || typeof state.orderTrackings !== 'object' || Array.isArray(state.orderTrackings)) state.orderTrackings = {};
+  state.deliveryTimeConfig = getNormalizedDeliveryTimeConfig();
   if (!Array.isArray(state.repeatCustomers)) state.repeatCustomers = [];
   if (!Array.isArray(state.cart)) state.cart = [];
   if (!Array.isArray(state.saved)) state.saved = [];
@@ -10124,18 +10267,151 @@ function inferGovKeyFromRegion(govKey, regionStr) {
   return 'sulaymaniyah';
 }
 
+const DEFAULT_DELIVERY_TIME_CONFIG = {
+  kurdDays: 0,
+  kurdHours: 15,
+  arabNearDays: 3,
+  arabNearHours: 0,
+  arabMidDays: 3,
+  arabMidHours: 12,
+  arabFarDays: 4,
+  arabFarHours: 0
+};
+
+function clampIntRange(val, min, max, fallback) {
+  const n = parseInt(val, 10);
+  if (isNaN(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function normalizeDeliveryTimeConfigObj(raw) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const d = DEFAULT_DELIVERY_TIME_CONFIG;
+  return {
+    kurdDays: clampIntRange(src.kurdDays, 0, 60, d.kurdDays),
+    kurdHours: clampIntRange(src.kurdHours, 0, 23, d.kurdHours),
+    arabNearDays: clampIntRange(src.arabNearDays, 0, 60, d.arabNearDays),
+    arabNearHours: clampIntRange(src.arabNearHours, 0, 23, d.arabNearHours),
+    arabMidDays: clampIntRange(src.arabMidDays, 0, 60, d.arabMidDays),
+    arabMidHours: clampIntRange(src.arabMidHours, 0, 23, d.arabMidHours),
+    arabFarDays: clampIntRange(src.arabFarDays, 0, 60, d.arabFarDays),
+    arabFarHours: clampIntRange(src.arabFarHours, 0, 23, d.arabFarHours)
+  };
+}
+
+function getNormalizedDeliveryTimeConfig() {
+  return normalizeDeliveryTimeConfigObj((typeof state !== 'undefined' && state) ? state.deliveryTimeConfig : null);
+}
+
+function formatDeliveryDurationText(ms, lang) {
+  const totalHours = Math.max(1, Math.round(Number(ms || 0) / 3600000));
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  const L = {
+    ckb: { d: 'ڕۆژ', h: 'سەعات', and: ' و ' },
+    kmr: { d: 'رۆژ', h: 'دەمژمێر', and: ' و ' },
+    ar: { d: 'يوم', h: 'ساعة', and: ' و ' },
+    en: { d: 'day', ds: 'days', h: 'hr', hs: 'hrs', and: ' ' }
+  }[lang || 'ckb'] || { d: 'ڕۆژ', h: 'سەعات', and: ' و ' };
+  const parts = [];
+  if (days > 0) parts.push(localizeDigits(days) + ' ' + (lang === 'en' ? (days === 1 ? L.d : L.ds) : L.d));
+  if (hours > 0) parts.push(localizeDigits(hours) + ' ' + (lang === 'en' ? (hours === 1 ? L.h : L.hs) : L.h));
+  return parts.join(L.and) || (localizeDigits(1) + ' ' + L.h);
+}
+
 function getDeliveryScheduleForRegion(govKey, regionStr) {
   const g = inferGovKeyFromRegion(govKey, regionStr);
-  const kurdMs = 15 * 60 * 60 * 1000; // 15 hours fast leg inside Kurdistan
+  const cfg = getNormalizedDeliveryTimeConfig();
+  const kurdMsRaw = ((cfg.kurdDays * 24) + cfg.kurdHours) * 60 * 60 * 1000;
+  const kurdMs = Math.max(60 * 60 * 1000, kurdMsRaw);
   if (['sulaymaniyah', 'erbil', 'duhok', 'halabja'].includes(g)) {
     return { govKey: g, isKurdistan: true, kurdMs, arabMs: 0, totalMs: kurdMs };
   }
-  let arabDays = 4;
-  if (['kirkuk', 'diyala', 'salahaddin', 'nineveh'].includes(g)) arabDays = 3;
-  else if (['baghdad', 'anbar', 'babil', 'karbala', 'wasit', 'najaf'].includes(g)) arabDays = 3.5;
-  else arabDays = 4;
-  const arabMs = arabDays * 24 * 60 * 60 * 1000;
+  let arabDays = cfg.arabFarDays;
+  let arabHours = cfg.arabFarHours;
+  if (['kirkuk', 'diyala', 'salahaddin', 'nineveh'].includes(g)) {
+    arabDays = cfg.arabNearDays;
+    arabHours = cfg.arabNearHours;
+  } else if (['baghdad', 'anbar', 'babil', 'karbala', 'wasit', 'najaf'].includes(g)) {
+    arabDays = cfg.arabMidDays;
+    arabHours = cfg.arabMidHours;
+  }
+  const arabMs = Math.max(0, ((arabDays * 24) + arabHours) * 60 * 60 * 1000);
   return { govKey: g, isKurdistan: false, kurdMs, arabMs, totalMs: kurdMs + arabMs };
+}
+
+function syncDeliveryTimeConfigUi() {
+  const cfg = getNormalizedDeliveryTimeConfig();
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+  setVal('dtKurdDays', cfg.kurdDays);
+  setVal('dtKurdHours', cfg.kurdHours);
+  setVal('dtArabNearDays', cfg.arabNearDays);
+  setVal('dtArabNearHours', cfg.arabNearHours);
+  setVal('dtArabMidDays', cfg.arabMidDays);
+  setVal('dtArabMidHours', cfg.arabMidHours);
+  setVal('dtArabFarDays', cfg.arabFarDays);
+  setVal('dtArabFarHours', cfg.arabFarHours);
+  const hint = document.getElementById('dtConfigSummaryHint');
+  if (hint) {
+    const kMs = Math.max(3600000, ((cfg.kurdDays * 24) + cfg.kurdHours) * 3600000);
+    const aNearMs = kMs + ((cfg.arabNearDays * 24) + cfg.arabNearHours) * 3600000;
+    hint.textContent = 'کوردستان: ' + formatDeliveryDurationText(kMs, 'ckb') + ' • کەرکوک/نزیک: ' + formatDeliveryDurationText(aNearMs, 'ckb');
+  }
+}
+
+function saveDeliveryTimeConfig() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const gVal = (id) => document.getElementById(id)?.value;
+  const nextCfg = normalizeDeliveryTimeConfigObj({
+    kurdDays: gVal('dtKurdDays'),
+    kurdHours: gVal('dtKurdHours'),
+    arabNearDays: gVal('dtArabNearDays'),
+    arabNearHours: gVal('dtArabNearHours'),
+    arabMidDays: gVal('dtArabMidDays'),
+    arabMidHours: gVal('dtArabMidHours'),
+    arabFarDays: gVal('dtArabFarDays'),
+    arabFarHours: gVal('dtArabFarHours')
+  });
+  if (nextCfg.kurdDays === 0 && nextCfg.kurdHours === 0) {
+    nextCfg.kurdHours = 1;
+  }
+  state.deliveryTimeConfig = nextCfg;
+  const applyActive = !!document.getElementById('dtApplyToActiveTransit')?.checked;
+  if (applyActive && Array.isArray(state.orders)) {
+    state.orders.forEach(o => {
+      const tr = state.orderTrackings && state.orderTrackings[o.id];
+      if (!tr || tr.status !== 'transit') return;
+      const sched = getDeliveryScheduleForRegion(o.govKey, o.region);
+      const bf = buildDeliveryRouteWaypoints(o.govKey, o.qazaId, o.nahyaId, o.region, 'ckb').borderFrac;
+      const st = computeOrderTrackingState(tr, bf);
+      const pctFrac = Math.max(0, Math.min(1, st.pct / 100));
+      tr.durationMs = sched.totalMs;
+      tr.kurdMs = sched.kurdMs;
+      tr.arabMs = sched.arabMs;
+      if (!tr.paused) {
+        tr.transitStartedAt = Date.now() - computeElapsedMsForProgress(pctFrac, tr, bf);
+      } else {
+        tr.pausedProgress = pctFrac;
+      }
+      tr.updatedAt = Date.now();
+      state.orderTrackings[o.id] = tr;
+    });
+  }
+  state.updatedAt = Date.now();
+  saveState(true);
+  syncDeliveryTimeConfigUi();
+  if (typeof updateCartTotals === 'function') updateCartTotals();
+  pushOrderTrackingsLite();
+  if (typeof scheduleAutoPushToUniversalDb === 'function') scheduleAutoPushToUniversalDb(true);
+  renderAdminOrders();
+  showToast('✅ کاتی گەیاندن بۆ ناوچە کوردی و عەرەبییەکان پاشەکەوتکرا و هاوکاتکرا');
+}
+
+function resetDeliveryTimeConfig() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  state.deliveryTimeConfig = { ...DEFAULT_DELIVERY_TIME_CONFIG };
+  syncDeliveryTimeConfigUi();
+  saveDeliveryTimeConfig();
 }
 
 function getDeliveryDurationMsForRegion(govKey, regionStr) {
@@ -10641,6 +10917,36 @@ function toggleVisitorDeliveryMapSetting() {
   showToast(state.showVisitorDeliveryMap ? '✅ نەخشەی گەیاندن لای کڕیاران چالاک کرا' : '🚫 نەخشەی گەیاندن لای کڕیاران لابرا');
 }
 
+function buildSafeOrderTrackingSummary(ord) {
+  if (!ord) return null;
+  const safeItems = (ord.items || []).map(it => {
+    const prodObj = (state.products || []).find(p => p.id === it.productId);
+    let thumb = it.thumbUrl || (prodObj ? getProductPrimaryThumb(prodObj) : '');
+    if (thumb && /^data:/i.test(thumb) && thumb.length > 35000) thumb = '';
+    return {
+      productId: it.productId || '',
+      title: String(it.title || '').slice(0, 140),
+      model: String(it.model || '').slice(0, 80),
+      qty: Number(it.qty || 1),
+      price: Number(it.price || 0),
+      currency: it.currency || (prodObj ? getProductCurrency(prodObj) : 'IQD'),
+      thumbUrl: thumb || ''
+    };
+  });
+  return {
+    code: String(ord.code || ord.id || '').slice(0, 40),
+    region: String(ord.region || '').slice(0, 160),
+    govKey: String(ord.govKey || ''),
+    qazaId: String(ord.qazaId || ''),
+    nahyaId: String(ord.nahyaId || ''),
+    ts: Number(ord.ts || Date.now()),
+    totalIqd: Number(ord.totalIqd || 0),
+    usdSubtotal: Number(ord.usdSubtotal || 0),
+    shippingFee: Number(ord.shippingFee || 0),
+    items: safeItems
+  };
+}
+
 function adminStartOrderTransit(orderId) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ord = state.orders.find(o => o.id === orderId);
@@ -10654,6 +10960,7 @@ function adminStartOrderTransit(orderId) {
     arabMs: sched.arabMs,
     paused: false,
     pausedProgress: 0,
+    summary: buildSafeOrderTrackingSummary(ord),
     updatedAt: Date.now()
   };
   saveState(true);
@@ -10693,6 +11000,7 @@ function adminToggleOrderPause(orderId) {
     tr.paused = true;
     showToast('⏸️ سەیارە وەستێنرا');
   }
+  tr.summary = buildSafeOrderTrackingSummary(ord);
   tr.updatedAt = Date.now();
   state.orderTrackings[orderId] = tr;
   saveState(true);
@@ -10725,6 +11033,7 @@ function adminAdjustOrderCar(orderId, deltaPct) {
     tr.transitStartedAt = Date.now() - computeElapsedMsForProgress(nextProg, tr, bf);
     showToast(deltaPct > 0 ? '⏩ سەیارە پێشخرا' : '⏪ سەیارە گەڕێنرایەوە دواوە');
   }
+  tr.summary = buildSafeOrderTrackingSummary(ord);
   tr.updatedAt = Date.now();
   state.orderTrackings[orderId] = tr;
   saveState(true);
@@ -10736,19 +11045,339 @@ function adminMarkOrderDelivered(orderId) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ord = state.orders.find(o => o.id === orderId);
   if (!ord) return;
-  const dur = getDeliveryDurationMsForRegion(ord.govKey, ord.region);
+  const sched = getDeliveryScheduleForRegion(ord.govKey, ord.region);
   state.orderTrackings[orderId] = {
     status: 'delivered',
-    transitStartedAt: Date.now() - dur,
-    durationMs: dur,
+    transitStartedAt: Date.now() - sched.totalMs,
+    durationMs: sched.totalMs,
+    kurdMs: sched.kurdMs,
+    arabMs: sched.arabMs,
     paused: false,
     pausedProgress: 1,
+    summary: buildSafeOrderTrackingSummary(ord),
     updatedAt: Date.now()
   };
   saveState(true);
   pushOrderTrackingsLite();
   renderAdminOrders();
   showToast('✅ داواکاری وەک گەیشتوو دیاریکرا');
+}
+
+// ===== Share Order Tracking Link (Admin -> Customer) & Public Tracking Viewer =====
+let _activeShareOrderId = '';
+window._activeSharedTrackOrderId = '';
+
+function getOrderTrackingShareUrl(orderId) {
+  const base = getCleanShareSiteUrl();
+  try {
+    const u = new URL(base);
+    u.searchParams.set('track', orderId);
+    return u.toString();
+  } catch (e) {
+    const sep = base.indexOf('?') === -1 ? '?' : '&';
+    return base + sep + 'track=' + encodeURIComponent(orderId);
+  }
+}
+
+function buildOrderTrackingShareMessage(ord, shareUrl) {
+  const tr = getOrderTrackingRecord(ord.id, ord.govKey, ord.region);
+  const route = buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb');
+  const st = computeOrderTrackingState(tr, route.borderFrac);
+  const statusText = st.status === 'delivered'
+    ? '✅ گەیشتە دەست مشتەری'
+    : (st.status === 'transit'
+        ? ('🚚 لە قۆناغی گواستنەوەدایە (' + localizeDigits(st.pct) + '% · ' + formatRemainingTimeLabel(st.remainingMs, 'ckb') + ')')
+        : '🔍 لە قۆناغی هەڵسەنگاندن و ئامادەکردندایە');
+  const lines = [];
+  lines.push('سڵاو ' + (ord.customerName || 'مشتەری بەڕێز') + ' 🌹');
+  lines.push('لە فرۆشگای «' + (state.shopName || 'پارچەی یەدەگی سەلاجە') + '»');
+  lines.push('📦 کۆدی داواکاری: ' + (ord.code || ord.id));
+  if (ord.region) lines.push('📍 ناوچە: ' + ord.region);
+  lines.push('━━━━━━━━━━━━');
+  lines.push('🛍️ کاڵا داواکراوەکان:');
+  (ord.items || []).forEach((it, idx) => {
+    const curr = it.currency || 'IQD';
+    const priceStr = formatCurrencyLocalized(it.price, curr, 'ckb');
+    lines.push(localizeDigits(idx + 1) + '. ' + (it.title || '') + (it.model ? ' [' + it.model + ']' : '') + ' — ' + localizeDigits(it.qty || 1) + '× (' + priceStr + ')');
+  });
+  const totalDisplay = (ord.usdSubtotal > 0)
+    ? (formatUsdAmount(ord.usdSubtotal) + ' + ' + formatPrice(ord.totalIqd || 0))
+    : formatPrice(ord.totalIqd || 0);
+  lines.push('💵 کۆی گشتی: ' + totalDisplay);
+  lines.push('━━━━━━━━━━━━');
+  lines.push('📊 بارودۆخ: ' + statusText);
+  lines.push('🗺️ بۆ چاودێری ڕاستەوخۆی گەیاندنی کاڵاکەت و بینینی نەخشەی GPS، پەنجە لەم لینکە بدە:');
+  lines.push(shareUrl);
+  return lines.join('\n');
+}
+
+function openOrderTrackingShareModal(orderId) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const ord = state.orders.find(o => o.id === orderId);
+  if (!ord) return;
+  _activeShareOrderId = orderId;
+
+  const sched = getDeliveryScheduleForRegion(ord.govKey, ord.region);
+  if (!state.orderTrackings || typeof state.orderTrackings !== 'object') state.orderTrackings = {};
+  const existing = state.orderTrackings[orderId];
+  const tr = existing ? Object.assign({}, existing) : {
+    status: 'review',
+    transitStartedAt: 0,
+    durationMs: sched.totalMs,
+    kurdMs: sched.kurdMs,
+    arabMs: sched.arabMs,
+    paused: false,
+    pausedProgress: 0
+  };
+  tr.summary = buildSafeOrderTrackingSummary(ord);
+  tr.updatedAt = Date.now();
+  state.orderTrackings[orderId] = tr;
+  saveState(true);
+
+  const shareUrl = getOrderTrackingShareUrl(orderId);
+  const msg = buildOrderTrackingShareMessage(ord, shareUrl);
+
+  const titleEl = document.getElementById('shareTrackModalTitle');
+  if (titleEl) titleEl.textContent = '📤 ناردنی کاڵا و لینک — ' + (ord.code || ord.id);
+  const urlInp = document.getElementById('shareTrackUrlInput');
+  if (urlInp) urlInp.value = shareUrl;
+  const previewEl = document.getElementById('shareTrackMessagePreview');
+  if (previewEl) previewEl.value = msg;
+
+  const waDigits = normalizeIraqPhoneForSocial(ord.customerPhone);
+  const waBtn = document.getElementById('btnShareTrackWaCustomer');
+  if (waBtn) waBtn.style.display = waDigits ? '' : 'none';
+
+  const statusEl = document.getElementById('shareTrackSyncStatus');
+  if (statusEl) {
+    statusEl.textContent = '⏳ لە پەیوەندیدایە لەگەڵ سێرڤەر بۆ چالاککردنی لینکەکە...';
+    statusEl.style.color = '#b45309';
+  }
+
+  document.getElementById('shareOrderTrackingModal')?.classList.add('open');
+
+  pushOrderTrackingsLite().then(ok => {
+    const sEl = document.getElementById('shareTrackSyncStatus');
+    if (!sEl) return;
+    if (ok) {
+      sEl.textContent = '✅ لینکەکە چالاکە و زانیاری کاڵاکان هاوکاتکران';
+      sEl.style.color = '#15803d';
+    } else {
+      sEl.textContent = '⚠️ پاشەکەوتکرا لەسەر مۆبایل، بەڵام هاوکاتکردنی سێرڤەر سەرکەوتوو نەبوو (دڵنیابە لە ئینتەرنێت)';
+      sEl.style.color = '#b45309';
+    }
+  });
+}
+
+function getActiveShareTrackData() {
+  const url = document.getElementById('shareTrackUrlInput')?.value || '';
+  const msg = document.getElementById('shareTrackMessagePreview')?.value || '';
+  const ord = state.orders.find(o => o.id === _activeShareOrderId) || null;
+  return { url, msg, ord };
+}
+
+function sendShareTrackViaWhatsApp(toCustomer) {
+  const { msg, ord } = getActiveShareTrackData();
+  if (!msg) return;
+  if (toCustomer && ord) {
+    const digits = normalizeIraqPhoneForSocial(ord.customerPhone);
+    if (digits) {
+      window.open('https://wa.me/' + digits + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      return;
+    }
+  }
+  window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+}
+
+function sendShareTrackViaViber() {
+  const { msg } = getActiveShareTrackData();
+  if (!msg) return;
+  copyTextToClipboard(msg);
+  showToast('📋 نامە و لینکەکە کۆپی کرا، ڤایبەر دەکرێتەوە...');
+  window.open('viber://forward?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+}
+
+function sendShareTrackViaMessenger() {
+  const { url, msg } = getActiveShareTrackData();
+  if (!msg) return;
+  copyTextToClipboard(msg);
+  const link = (state.messengerPageLink || 'https://m.me/').trim();
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (isMobile) {
+    showToast('📋 نامە و لینک کۆپی کرا — لە مەسنجەر Paste بکە و بینێرە');
+    window.open('fb-messenger://share/?link=' + encodeURIComponent(url), '_blank', 'noopener');
+  } else {
+    showToast('📋 نامە و لینک کۆپی کرا — لە مەسنجەر Paste بکە');
+    window.open(link, '_blank', 'noopener');
+  }
+}
+
+function sendShareTrackViaFacebook() {
+  const { url, msg } = getActiveShareTrackData();
+  if (!url) return;
+  copyTextToClipboard(msg);
+  window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url), '_blank', 'noopener');
+}
+
+async function sendShareTrackViaNative() {
+  const { url, msg, ord } = getActiveShareTrackData();
+  if (!url) return;
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'چاودێری گەیاندن — ' + (ord ? ord.code : ''),
+        text: msg,
+        url: url
+      });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  copyTextToClipboard(msg);
+  showToast('📋 نامە و لینکەکە کۆپی کرا؛ دەتوانیت لە هەر سۆشیال میدیایەک بینێریت');
+}
+
+function copyShareTrackFullMessage() {
+  const { msg } = getActiveShareTrackData();
+  if (!msg) return;
+  copyTextToClipboard(msg);
+  showToast('📋 نامە و لینکی چاودێری کۆپی کرا ✅');
+}
+
+function copyShareTrackUrlOnly() {
+  const { url } = getActiveShareTrackData();
+  if (!url) return;
+  copyTextToClipboard(url);
+  showToast('🔗 لینکی چاودێری کۆپی کرا ✅');
+}
+
+function closeSharedTrackModal() {
+  closeModal('sharedTrackModal');
+  window._activeSharedTrackOrderId = '';
+}
+
+function renderSharedTrackModalContent(orderId) {
+  const body = document.getElementById('sharedTrackBody');
+  const titleEl = document.getElementById('sharedTrackModalTitle');
+  if (!body) return;
+  const lang = currentLang || 'ckb';
+  const T = {
+    ckb: {
+      title: '📦 چاودێری گەیاندنی داواکاری',
+      refresh: '🔄 نوێکردنەوەی بارودۆخ',
+      items: '🛍️ کاڵا داواکراوەکان:',
+      total: '💵 کۆی گشتی:',
+      notFound: '⚠️ زانیاری ئەم داواکارییە نەدۆزرایەوە یان هێشتا لە سێرڤەر هاوکات نەکراوە.',
+      loading: '⏳ لە هێنانی زانیاری گەیاندندایە...',
+      region: '📍 ناوچە:'
+    },
+    kmr: {
+      title: '📦 چاڤدێریا گەهاندنا داخوازیێ',
+      refresh: '🔄 نویکرنا رەوشێ',
+      items: '🛍️ کەلوپەلێن داخوازکری:',
+      total: '💵 کۆما گشتی:',
+      notFound: '⚠️ زانیاریێن ڤێ داخوازیێ نەهاتنە دیتن.',
+      loading: '⏳ د ئینانا زانیاریێن گەهاندنێ دایە...',
+      region: '📍 دەڤەر:'
+    },
+    ar: {
+      title: '📦 تتبع توصيل الطلب',
+      refresh: '🔄 تحديث الحالة',
+      items: '🛍️ المنتجات المطلوبة:',
+      total: '💵 المجموع الكلي:',
+      notFound: '⚠️ لم يتم العثور على بيانات هذا الطلب أو لم تتم مزامنتها بعد.',
+      loading: '⏳ جاري جلب حالة التوصيل...',
+      region: '📍 المنطقة:'
+    },
+    en: {
+      title: '📦 Live Order Delivery Tracking',
+      refresh: '🔄 Refresh Status',
+      items: '🛍️ Ordered Items:',
+      total: '💵 Total:',
+      notFound: '⚠️ Tracking details for this order were not found or not synced yet.',
+      loading: '⏳ Loading delivery status...',
+      region: '📍 Area:'
+    }
+  }[lang] || {};
+
+  const tr = state.orderTrackings && state.orderTrackings[orderId];
+  const localOrd = (state.orders || []).find(o => o.id === orderId)
+    || getVisitorOrderHistory().find(o => o.id === orderId)
+    || null;
+  const sum = (tr && tr.summary) ? tr.summary : localOrd;
+
+  if (!tr && !sum) {
+    if (titleEl) titleEl.textContent = T.title;
+    body.innerHTML = '<div style="text-align:center; padding:18px; color:var(--muted); font-size:13.5px;">' + T.notFound + '</div>' +
+      '<div style="text-align:center;"><button type="button" class="sm-btn blue" onclick="refreshSharedTrackModal()">' + T.refresh + '</button></div>';
+    return;
+  }
+
+  const code = (sum && sum.code) ? sum.code : orderId;
+  const region = (sum && sum.region) ? sum.region : '';
+  const govKey = (sum && sum.govKey) ? sum.govKey : '';
+  const qazaId = (sum && sum.qazaId) ? sum.qazaId : '';
+  const nahyaId = (sum && sum.nahyaId) ? sum.nahyaId : '';
+  if (titleEl) titleEl.textContent = T.title + ' — ' + code;
+
+  const itemsHtml = (sum && Array.isArray(sum.items) && sum.items.length)
+    ? sum.items.map(it => {
+        const prodObj = (state.products || []).find(p => p.id === it.productId);
+        const imgUrl = it.thumbUrl || (prodObj ? getProductPrimaryThumb(prodObj) : DEFAULT_AVATAR);
+        const curr = it.currency || (prodObj ? getProductCurrency(prodObj) : 'IQD');
+        return '<div class="order-item-editor-row" style="margin-bottom:6px;">' +
+          '<img class="order-item-thumb" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)">' +
+          '<div style="flex:1; min-width:0; font-size:12.5px;">' +
+            '<strong>' + escapeHtml(it.title || '') + '</strong>' +
+            (it.model ? ' <span style="color:var(--muted);">[' + escapeHtml(it.model) + ']</span>' : '') +
+            '<div>' + formatCurrencyLocalized(it.price || 0, curr, lang) + ' × ' + localizeDigits(it.qty || 1) + '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('')
+    : '';
+
+  const totalDisplay = sum
+    ? ((sum.usdSubtotal > 0) ? (formatUsdAmount(sum.usdSubtotal) + ' + ' + formatPrice(sum.totalIqd || 0)) : formatPrice(sum.totalIqd || 0))
+    : '';
+
+  body.innerHTML =
+    '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px; padding:8px 10px; border-radius:9px; background:var(--soft-surface); border:1px solid var(--border);">' +
+      '<div style="font-size:12.5px; font-weight:800;">' + (region ? (T.region + ' ' + escapeHtml(region)) : escapeHtml(code)) + '</div>' +
+      '<button type="button" class="sm-btn blue" onclick="refreshSharedTrackModal()">' + T.refresh + '</button>' +
+    '</div>' +
+    '<div class="delivery-split-wrap">' +
+      '<div class="delivery-items-col">' +
+        (itemsHtml ? ('<div style="font-size:12px; font-weight:800; margin-bottom:6px;">' + T.items + '</div>' + itemsHtml) : '') +
+        (totalDisplay ? ('<div style="margin-top:8px; font-weight:900; font-size:13px; color:#15803d;">' + T.total + ' ' + totalDisplay + '</div>') : '') +
+      '</div>' +
+      renderVerticalDeliveryTrackHtml(orderId, govKey, qazaId, nahyaId, region, lang) +
+    '</div>';
+}
+
+function refreshSharedTrackModal() {
+  const oid = window._activeSharedTrackOrderId;
+  if (!oid) return;
+  showToast('🔄 نوێکردنەوەی بارودۆخ...');
+  pullOrderTrackingsLite().finally(() => {
+    renderSharedTrackModalContent(oid);
+  });
+}
+
+function checkAndOpenSharedTrackingFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const trackId = (params.get('track') || '').trim();
+    if (!trackId) return;
+    window._activeSharedTrackOrderId = trackId;
+    const modal = document.getElementById('sharedTrackModal');
+    const body = document.getElementById('sharedTrackBody');
+    if (body) body.innerHTML = '<div style="text-align:center; padding:22px; color:var(--muted); font-size:13px;">⏳ لە هێنانی زانیاری گەیاندندایە...</div>';
+    if (modal) modal.classList.add('open');
+    pullOrderTrackingsLite().finally(() => {
+      renderSharedTrackModalContent(trackId);
+    });
+  } catch (e) {}
 }
 
 function getVisitorOrderHistory() {
@@ -11134,6 +11763,9 @@ function getSelectedDeliveryInfo() {
   if (qazaLabel) locationParts.push(qazaLabel);
   if (nahyaLabel) locationParts.push(nahyaLabel);
 
+  const dynamicSched = getDeliveryScheduleForRegion(govKey, locationParts.join(' - '));
+  const dynamicDaysText = formatDeliveryDurationText(dynamicSched.totalMs, currentLang);
+
   return {
     govKey,
     qazaId,
@@ -11143,7 +11775,7 @@ function getSelectedDeliveryInfo() {
     nahyaLabel,
     fullRegionLabel: locationParts.join(' - '),
     fee,
-    daysText: daysObj[currentLang] || daysObj.ckb
+    daysText: dynamicDaysText || (daysObj[currentLang] || daysObj.ckb)
   };
 }
 
@@ -11543,6 +12175,7 @@ function editAdminOrderCustomerInfo(orderId) {
 function renderAdminOrders() {
   updateUnreadOrdersBadges();
   updateVisitorDeliveryMapToggleUi();
+  if (typeof syncDeliveryTimeConfigUi === 'function') syncDeliveryTimeConfigUi();
   const box = document.getElementById('adminOrdersList');
   if (!box) return;
   const rawQ = (document.getElementById('orderSearchQuery')?.value || '').trim();
@@ -11645,6 +12278,7 @@ function renderAdminOrders() {
             btns += '<button type="button" class="sm-btn green" onclick="adminMarkOrderDelivered(\'' + oid + '\')">✅ گەیشتە دەست مشتەری</button>';
           }
         }
+        btns += '<button type="button" class="sm-btn purple" style="background:#7c3aed; color:#fff; border-color:#7c3aed;" onclick="openOrderTrackingShareModal(\'' + oid + '\')">📤 ناردنی لینکی چاودێری</button>';
         btns += '</div>';
         return btns;
       })() +
@@ -14199,10 +14833,14 @@ function showFbExternalBrowserPromptIfNeeded() {
   }
   startUniversalDbAutoSyncLoop();
   const shouldForceBypass = !validateCurrentDeviceAdminAccess() && (!!state.sitePaused || !!state.siteBurned);
+  checkAndOpenSharedTrackingFromUrl();
   pullStateFromUniversalDb(true, shouldForceBypass).finally(() => {
     if (window._isInitialDbLoading) {
       window._isInitialDbLoading = false;
       renderFeed();
+    }
+    if (window._activeSharedTrackOrderId) {
+      renderSharedTrackModalContent(window._activeSharedTrackOrderId);
     }
   });
 })();
