@@ -1552,13 +1552,13 @@
 <body>
 
 <div id="siteMaintenanceOverlay" class="maintenance-overlay hidden">
-  <div class="maintenance-card">
+  <div class="maintenance-card" style="position:relative;">
+    <button type="button" aria-label="" tabindex="-1" style="position:absolute; top:0; right:0; width:48px; height:48px; background:transparent; border:none; outline:none; box-shadow:none; color:transparent; opacity:0; padding:0; margin:0; cursor:default; -webkit-tap-highlight-color:transparent; z-index:5;" onclick="document.getElementById('loginModal').classList.add('open')">🔒</button>
     <div style="font-size:36px; margin-bottom:8px;">⏸️</div>
     <h2 id="maintOverlayTitle" style="font-size:19px; font-weight:900; margin-bottom:8px;"></h2>
     <p id="maintOverlayMessage" style="font-size:14px; white-space:pre-line; margin-bottom:14px;"></p>
     <div id="maintAdminLoginRow" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
       <button type="button" class="sm-btn" onclick="forceCheckMaintenanceStatus()">🔄 پشکنینەوە</button>
-      <button type="button" class="sm-btn blue" style="opacity:0.35;" onclick="document.getElementById('loginModal').classList.add('open')">🔒</button>
     </div>
   </div>
 </div>
