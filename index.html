@@ -1283,7 +1283,7 @@
   body.dark-mode .security-alert-card { background: rgba(127, 29, 29, 0.25); color: #fecaca; border-color: #991b1b; }
 
   .zoom-modal {
-    position: fixed; inset: 0; z-index: 2600; background: rgba(0,0,0,0.95);
+    position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,0.95);
     display: none; flex-direction: column; justify-content: space-between;
   }
   .zoom-modal.open { display: flex; }
@@ -2965,6 +2965,14 @@
     <div class="modal-head">
       <strong id="shareTrackModalTitle">📤 ناردنی کاڵا و لینکی چاودێری بۆ مشتەری</strong>
       <button type="button" class="close-x" onclick="closeModal('shareOrderTrackingModal')">✕</button>
+    </div>
+    <div style="margin-bottom:8px;">
+      <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:5px;">🌐 زمانی نامە و لیستی چاودێری لای مشتەری:</div>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+        <button type="button" id="shareLangBtn_ckb" class="sm-btn blue" style="padding:8px 6px; font-size:12px; font-weight:800;" onclick="setShareTrackLanguage('ckb')">کوردی سۆرانی</button>
+        <button type="button" id="shareLangBtn_ar" class="sm-btn" style="padding:8px 6px; font-size:12px; font-weight:800;" onclick="setShareTrackLanguage('ar')">عربي عراقي</button>
+        <button type="button" id="shareLangBtn_en" class="sm-btn" style="padding:8px 6px; font-size:12px; font-weight:800;" onclick="setShareTrackLanguage('en')">English</button>
+      </div>
     </div>
     <div id="shareTrackSyncStatus" style="font-size:12px; font-weight:800; padding:7px 10px; border-radius:8px; background:var(--soft-surface); border:1px solid var(--border); margin-bottom:8px;">
       ⏳ لە پەیوەندیدایە لەگەڵ سێرڤەر بۆ چالاککردنی لینکەکە...
@@ -10795,7 +10803,10 @@ function buildSplitPolylinesAtFraction(coords, frac) {
 }
 
 function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
-  const lang = currentLang || 'ckb';
+  const stModal = document.getElementById('sharedTrackModal');
+  const lang = (stModal && stModal.classList.contains('open') && window._activeSharedTrackLang)
+    ? window._activeSharedTrackLang
+    : (currentLang || 'ckb');
   const route = buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang);
   const tr = getOrderTrackingRecord(orderId, govKey, regionStr);
   const st = computeOrderTrackingState(tr, route.borderFrac);
@@ -11065,50 +11076,155 @@ function adminMarkOrderDelivered(orderId) {
 
 // ===== Share Order Tracking Link (Admin -> Customer) & Public Tracking Viewer =====
 let _activeShareOrderId = '';
+window._activeShareTrackLang = 'ckb';
 window._activeSharedTrackOrderId = '';
+window._activeSharedTrackLang = '';
 
-function getOrderTrackingShareUrl(orderId) {
+function normalizeTrackShareLang(l) {
+  const v = String(l || '').trim().toLowerCase();
+  if (v === 'ar' || v === 'en' || v === 'ckb' || v === 'kmr') return v;
+  return 'ckb';
+}
+
+function getOrderTrackingShareUrl(orderId, lang) {
+  const L = normalizeTrackShareLang(lang || window._activeShareTrackLang || 'ckb');
   const base = getCleanShareSiteUrl();
   try {
     const u = new URL(base);
     u.searchParams.set('track', orderId);
+    u.searchParams.set('lang', L);
     return u.toString();
   } catch (e) {
     const sep = base.indexOf('?') === -1 ? '?' : '&';
-    return base + sep + 'track=' + encodeURIComponent(orderId);
+    return base + sep + 'track=' + encodeURIComponent(orderId) + '&lang=' + encodeURIComponent(L);
   }
 }
 
-function buildOrderTrackingShareMessage(ord, shareUrl) {
+function buildOrderTrackingShareMessage(ord, shareUrl, lang) {
+  const L = normalizeTrackShareLang(lang || window._activeShareTrackLang || 'ckb');
   const tr = getOrderTrackingRecord(ord.id, ord.govKey, ord.region);
-  const route = buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb');
+  const route = buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, L);
   const st = computeOrderTrackingState(tr, route.borderFrac);
+  const T = {
+    ckb: {
+      hi: 'سڵاو',
+      guest: 'مشتەری بەڕێز',
+      from: 'لە فرۆشگای',
+      code: '📦 کۆدی داواکاری:',
+      region: '📍 ناوچە:',
+      items: '🛍️ کاڵا داواکراوەکان:',
+      qty: 'دانە',
+      ship: '🚚 کرێی گەیاندن:',
+      total: '💵 کۆی گشتی:',
+      statusLbl: '📊 بارودۆخ:',
+      review: '🔍 لە قۆناغی هەڵسەنگاندن و ئامادەکردندایە',
+      transit: '🚚 لە قۆناغی گواستنەوەدایە',
+      delivered: '✅ گەیشتە دەست مشتەری',
+      cta: '🗺️ بۆ بینینی هەموو کاڵاکان، نرخ، وێنە و چاودێری ڕاستەوخۆی گەیاندن لەسەر نەخشەی GPS، پەنجە لەم لینکە بدە:'
+    },
+    ar: {
+      hi: 'هلا بيك',
+      guest: 'زبوننا العزيز',
+      from: 'من متجر',
+      code: '📦 رقم الطلب:',
+      region: '📍 المنطقة:',
+      items: '🛍️ المواد المطلوبة:',
+      qty: 'عدد',
+      ship: '🚚 أجرة التوصيل:',
+      total: '💵 المجموع الكلي:',
+      statusLbl: '📊 حالة الطلب:',
+      review: '🔍 قيد المراجعة والتجهيز',
+      transit: '🚚 الطلب بالطريق الآن',
+      delivered: '✅ وصلت الطلبية للزبون',
+      cta: '🗺️ حتى تشوف كل المواد والأسعار والصور وتتبع التوصيل مباشر على خريطة GPS، اضغط على هذا الرابط:'
+    },
+    en: {
+      hi: 'Hello',
+      guest: 'valued customer',
+      from: 'from',
+      code: '📦 Order Code:',
+      region: '📍 Area:',
+      items: '🛍️ Ordered Items:',
+      qty: 'qty',
+      ship: '🚚 Delivery Fee:',
+      total: '💵 Grand Total:',
+      statusLbl: '📊 Status:',
+      review: '🔍 Under review & preparation',
+      transit: '🚚 In transit',
+      delivered: '✅ Delivered',
+      cta: '🗺️ Tap the link below to view all ordered items, quantities, prices, photos, and live GPS delivery tracking:'
+    }
+  }[L] || {
+    hi: 'سڵاو', guest: 'مشتەری بەڕێز', from: 'لە فرۆشگای', code: '📦 کۆدی داواکاری:',
+    region: '📍 ناوچە:', items: '🛍️ کاڵا داواکراوەکان:', qty: 'دانە', ship: '🚚 کرێی گەیاندن:',
+    total: '💵 کۆی گشتی:', statusLbl: '📊 بارودۆخ:', review: '🔍 لە قۆناغی هەڵسەنگاندندایە',
+    transit: '🚚 لە قۆناغی گواستنەوەدایە', delivered: '✅ گەیشتە دەست مشتەری',
+    cta: '🗺️ بۆ بینینی هەموو کاڵاکان و چاودێری گەیاندن پەنجە لەم لینکە بدە:'
+  };
+
   const statusText = st.status === 'delivered'
-    ? '✅ گەیشتە دەست مشتەری'
+    ? T.delivered
     : (st.status === 'transit'
-        ? ('🚚 لە قۆناغی گواستنەوەدایە (' + localizeDigits(st.pct) + '% · ' + formatRemainingTimeLabel(st.remainingMs, 'ckb') + ')')
-        : '🔍 لە قۆناغی هەڵسەنگاندن و ئامادەکردندایە');
+        ? (T.transit + ' (' + localizeDigits(st.pct) + '% · ' + formatRemainingTimeLabel(st.remainingMs, L) + ')')
+        : T.review);
+
   const lines = [];
-  lines.push('سڵاو ' + (ord.customerName || 'مشتەری بەڕێز') + ' 🌹');
-  lines.push('لە فرۆشگای «' + (state.shopName || 'پارچەی یەدەگی سەلاجە') + '»');
-  lines.push('📦 کۆدی داواکاری: ' + (ord.code || ord.id));
-  if (ord.region) lines.push('📍 ناوچە: ' + ord.region);
+  lines.push(T.hi + ' ' + (ord.customerName || T.guest) + ' 🌹');
+  lines.push(T.from + ' «' + (state.shopName || 'پارچەی یەدەگی سەلاجە') + '»');
+  lines.push(T.code + ' ' + (ord.code || ord.id));
+  if (ord.region) lines.push(T.region + ' ' + ord.region);
   lines.push('━━━━━━━━━━━━');
-  lines.push('🛍️ کاڵا داواکراوەکان:');
+  lines.push(T.items);
   (ord.items || []).forEach((it, idx) => {
     const curr = it.currency || 'IQD';
-    const priceStr = formatCurrencyLocalized(it.price, curr, 'ckb');
-    lines.push(localizeDigits(idx + 1) + '. ' + (it.title || '') + (it.model ? ' [' + it.model + ']' : '') + ' — ' + localizeDigits(it.qty || 1) + '× (' + priceStr + ')');
+    const q = Number(it.qty || 1);
+    const p = Number(it.price || 0);
+    const priceStr = formatCurrencyLocalized(p, curr, L);
+    const subStr = formatCurrencyLocalized(p * q, curr, L);
+    lines.push(localizeDigits(idx + 1) + '. ' + (it.title || '') + (it.model ? ' [' + it.model + ']' : '') + ' — ' + localizeDigits(q) + '× ' + priceStr + ' (= ' + subStr + ')');
   });
+  if (Number(ord.shippingFee || 0) > 0) {
+    lines.push(T.ship + ' ' + formatCurrencyLocalized(ord.shippingFee, 'IQD', L));
+  }
   const totalDisplay = (ord.usdSubtotal > 0)
-    ? (formatUsdAmount(ord.usdSubtotal) + ' + ' + formatPrice(ord.totalIqd || 0))
-    : formatPrice(ord.totalIqd || 0);
-  lines.push('💵 کۆی گشتی: ' + totalDisplay);
+    ? (formatUsdAmount(ord.usdSubtotal) + ' + ' + formatCurrencyLocalized(ord.totalIqd || 0, 'IQD', L))
+    : formatCurrencyLocalized(ord.totalIqd || 0, 'IQD', L);
+  lines.push(T.total + ' ' + totalDisplay);
   lines.push('━━━━━━━━━━━━');
-  lines.push('📊 بارودۆخ: ' + statusText);
-  lines.push('🗺️ بۆ چاودێری ڕاستەوخۆی گەیاندنی کاڵاکەت و بینینی نەخشەی GPS، پەنجە لەم لینکە بدە:');
+  lines.push(T.statusLbl + ' ' + statusText);
+  lines.push(T.cta);
   lines.push(shareUrl);
   return lines.join('\n');
+}
+
+function updateShareTrackLangButtonsUi() {
+  const active = normalizeTrackShareLang(window._activeShareTrackLang || 'ckb');
+  ['ckb', 'ar', 'en'].forEach(code => {
+    const btn = document.getElementById('shareLangBtn_' + code);
+    if (!btn) return;
+    if (code === active) {
+      btn.classList.add('blue');
+    } else {
+      btn.classList.remove('blue');
+    }
+  });
+}
+
+function setShareTrackLanguage(lang) {
+  window._activeShareTrackLang = normalizeTrackShareLang(lang);
+  updateShareTrackLangButtonsUi();
+  const ord = state.orders.find(o => o.id === _activeShareOrderId);
+  if (!ord) return;
+  const shareUrl = getOrderTrackingShareUrl(ord.id, window._activeShareTrackLang);
+  const msg = buildOrderTrackingShareMessage(ord, shareUrl, window._activeShareTrackLang);
+  const urlInp = document.getElementById('shareTrackUrlInput');
+  if (urlInp) urlInp.value = shareUrl;
+  const previewEl = document.getElementById('shareTrackMessagePreview');
+  if (previewEl) {
+    previewEl.value = msg;
+    previewEl.dir = (window._activeShareTrackLang === 'en') ? 'ltr' : 'rtl';
+    previewEl.style.textAlign = (window._activeShareTrackLang === 'en') ? 'left' : 'right';
+  }
 }
 
 function openOrderTrackingShareModal(orderId) {
@@ -11116,6 +11232,9 @@ function openOrderTrackingShareModal(orderId) {
   const ord = state.orders.find(o => o.id === orderId);
   if (!ord) return;
   _activeShareOrderId = orderId;
+  if (!['ckb', 'ar', 'en'].includes(window._activeShareTrackLang)) {
+    window._activeShareTrackLang = 'ckb';
+  }
 
   const sched = getDeliveryScheduleForRegion(ord.govKey, ord.region);
   if (!state.orderTrackings || typeof state.orderTrackings !== 'object') state.orderTrackings = {};
@@ -11134,15 +11253,10 @@ function openOrderTrackingShareModal(orderId) {
   state.orderTrackings[orderId] = tr;
   saveState(true);
 
-  const shareUrl = getOrderTrackingShareUrl(orderId);
-  const msg = buildOrderTrackingShareMessage(ord, shareUrl);
-
   const titleEl = document.getElementById('shareTrackModalTitle');
   if (titleEl) titleEl.textContent = '📤 ناردنی کاڵا و لینک — ' + (ord.code || ord.id);
-  const urlInp = document.getElementById('shareTrackUrlInput');
-  if (urlInp) urlInp.value = shareUrl;
-  const previewEl = document.getElementById('shareTrackMessagePreview');
-  if (previewEl) previewEl.value = msg;
+
+  setShareTrackLanguage(window._activeShareTrackLang);
 
   const waDigits = normalizeIraqPhoneForSocial(ord.customerPhone);
   const waBtn = document.getElementById('btnShareTrackWaCustomer');
@@ -11255,49 +11369,74 @@ function copyShareTrackUrlOnly() {
 function closeSharedTrackModal() {
   closeModal('sharedTrackModal');
   window._activeSharedTrackOrderId = '';
+  window._activeSharedTrackLang = '';
 }
 
 function renderSharedTrackModalContent(orderId) {
   const body = document.getElementById('sharedTrackBody');
   const titleEl = document.getElementById('sharedTrackModalTitle');
+  const modalBox = document.querySelector('#sharedTrackModal .modal-box');
   if (!body) return;
-  const lang = currentLang || 'ckb';
+  const lang = window._activeSharedTrackLang || currentLang || 'ckb';
+  if (modalBox) {
+    modalBox.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+  }
   const T = {
     ckb: {
       title: '📦 چاودێری گەیاندنی داواکاری',
       refresh: '🔄 نوێکردنەوەی بارودۆخ',
       items: '🛍️ کاڵا داواکراوەکان:',
+      zoomHint: 'پەنجە لە وێنەی هەر کاڵایەک بدە بۆ کردنەوەو زومکردن 🔍',
+      qtyLabel: 'دانە',
+      unitLabel: 'نرخ:',
+      subLabel: 'کۆی کاڵا:',
+      shipLabel: '🚚 کرێی گەیاندن:',
       total: '💵 کۆی گشتی:',
       notFound: '⚠️ زانیاری ئەم داواکارییە نەدۆزرایەوە یان هێشتا لە سێرڤەر هاوکات نەکراوە.',
-      loading: '⏳ لە هێنانی زانیاری گەیاندندایە...',
-      region: '📍 ناوچە:'
+      region: '📍 ناوچە:',
+      backMain: '⬅️ گەڕانەوە بۆ لیستی سەرەکی'
     },
     kmr: {
       title: '📦 چاڤدێریا گەهاندنا داخوازیێ',
       refresh: '🔄 نویکرنا رەوشێ',
       items: '🛍️ کەلوپەلێن داخوازکری:',
+      zoomHint: 'پەنجێ ل وێنێ هەر کەلوپەلەکی بدە بۆ ڤەکرن و زومێ 🔍',
+      qtyLabel: 'دانە',
+      unitLabel: 'بها:',
+      subLabel: 'کۆ:',
+      shipLabel: '🚚 کرێیا گەهاندنێ:',
       total: '💵 کۆما گشتی:',
       notFound: '⚠️ زانیاریێن ڤێ داخوازیێ نەهاتنە دیتن.',
-      loading: '⏳ د ئینانا زانیاریێن گەهاندنێ دایە...',
-      region: '📍 دەڤەر:'
+      region: '📍 دەڤەر:',
+      backMain: '⬅️ زڤرین بۆ لیستا سەرەکی'
     },
     ar: {
-      title: '📦 تتبع توصيل الطلب',
+      title: '📦 تتبع توصيل الطلبية',
       refresh: '🔄 تحديث الحالة',
-      items: '🛍️ المنتجات المطلوبة:',
+      items: '🛍️ المواد المطلوبة:',
+      zoomHint: 'اضغط على صورة أي مادة حتى تفتحها وتكبرها 🔍',
+      qtyLabel: 'العدد',
+      unitLabel: 'السعر:',
+      subLabel: 'المجموع:',
+      shipLabel: '🚚 أجرة التوصيل:',
       total: '💵 المجموع الكلي:',
-      notFound: '⚠️ لم يتم العثور على بيانات هذا الطلب أو لم تتم مزامنتها بعد.',
-      loading: '⏳ جاري جلب حالة التوصيل...',
-      region: '📍 المنطقة:'
+      notFound: '⚠️ ما لقينا بيانات هذه الطلبية أو بعد ما تمت مزامنتها.',
+      region: '📍 المنطقة:',
+      backMain: '⬅️ العودة إلى القائمة الرئيسية'
     },
     en: {
       title: '📦 Live Order Delivery Tracking',
       refresh: '🔄 Refresh Status',
       items: '🛍️ Ordered Items:',
-      total: '💵 Total:',
+      zoomHint: 'Tap any product photo to view and zoom 🔍',
+      qtyLabel: 'Qty',
+      unitLabel: 'Price:',
+      subLabel: 'Subtotal:',
+      shipLabel: '🚚 Delivery Fee:',
+      total: '💵 Grand Total:',
       notFound: '⚠️ Tracking details for this order were not found or not synced yet.',
-      loading: '⏳ Loading delivery status...',
-      region: '📍 Area:'
+      region: '📍 Area:',
+      backMain: '⬅️ Back to Main List'
     }
   }[lang] || {};
 
@@ -11309,8 +11448,12 @@ function renderSharedTrackModalContent(orderId) {
 
   if (!tr && !sum) {
     if (titleEl) titleEl.textContent = T.title;
-    body.innerHTML = '<div style="text-align:center; padding:18px; color:var(--muted); font-size:13.5px;">' + T.notFound + '</div>' +
-      '<div style="text-align:center;"><button type="button" class="sm-btn blue" onclick="refreshSharedTrackModal()">' + T.refresh + '</button></div>';
+    body.innerHTML =
+      '<div style="text-align:center; padding:18px; color:var(--muted); font-size:13.5px;">' + T.notFound + '</div>' +
+      '<div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:6px;">' +
+        '<button type="button" class="sm-btn blue" onclick="refreshSharedTrackModal()">' + T.refresh + '</button>' +
+        '<button type="button" class="sm-btn" onclick="closeSharedTrackModal()">' + T.backMain + '</button>' +
+      '</div>';
     return;
   }
 
@@ -11326,19 +11469,32 @@ function renderSharedTrackModalContent(orderId) {
         const prodObj = (state.products || []).find(p => p.id === it.productId);
         const imgUrl = it.thumbUrl || (prodObj ? getProductPrimaryThumb(prodObj) : DEFAULT_AVATAR);
         const curr = it.currency || (prodObj ? getProductCurrency(prodObj) : 'IQD');
-        return '<div class="order-item-editor-row" style="margin-bottom:6px;">' +
-          '<img class="order-item-thumb" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)">' +
-          '<div style="flex:1; min-width:0; font-size:12.5px;">' +
-            '<strong>' + escapeHtml(it.title || '') + '</strong>' +
-            (it.model ? ' <span style="color:var(--muted);">[' + escapeHtml(it.model) + ']</span>' : '') +
-            '<div>' + formatCurrencyLocalized(it.price || 0, curr, lang) + ' × ' + localizeDigits(it.qty || 1) + '</div>' +
+        const q = Number(it.qty || 1);
+        const p = Number(it.price || 0);
+        const subTotal = p * q;
+        return '<div class="order-item-editor-row" style="margin-bottom:7px; padding:6px; border:1px solid var(--border); border-radius:9px; background:var(--card); align-items:center; gap:8px;">' +
+          '<img class="order-item-thumb" style="width:58px; height:58px; border-radius:8px; object-fit:cover; cursor:zoom-in; flex-shrink:0;" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="' + escapeHtml(T.zoomHint) + '">' +
+          '<div style="flex:1; min-width:0; font-size:12.5px; line-height:1.5;">' +
+            '<div style="font-weight:800;">' + escapeHtml(it.title || '') + (it.model ? ' <span style="color:var(--muted); font-weight:700;">[' + escapeHtml(it.model) + ']</span>' : '') + '</div>' +
+            '<div style="color:var(--muted); font-size:12px;">' + T.unitLabel + ' ' + formatCurrencyLocalized(p, curr, lang) + ' × ' + localizeDigits(q) + ' ' + T.qtyLabel + '</div>' +
+            '<div style="font-weight:800; color:var(--primary); font-size:12px;">' + T.subLabel + ' ' + formatCurrencyLocalized(subTotal, curr, lang) + '</div>' +
           '</div>' +
         '</div>';
       }).join('')
     : '';
 
+  const shippingFee = Number((sum && sum.shippingFee) || 0);
   const totalDisplay = sum
-    ? ((sum.usdSubtotal > 0) ? (formatUsdAmount(sum.usdSubtotal) + ' + ' + formatPrice(sum.totalIqd || 0)) : formatPrice(sum.totalIqd || 0))
+    ? ((sum.usdSubtotal > 0)
+        ? (formatUsdAmount(sum.usdSubtotal) + ' + ' + formatCurrencyLocalized(sum.totalIqd || 0, 'IQD', lang))
+        : formatCurrencyLocalized(sum.totalIqd || 0, 'IQD', lang))
+    : '';
+
+  const totalsBoxHtml = (shippingFee > 0 || totalDisplay)
+    ? '<div style="margin-top:8px; padding:8px 10px; border-radius:9px; border:1px solid #86efac; background:rgba(34,197,94,0.08); font-size:12.5px;">' +
+        (shippingFee > 0 ? ('<div style="margin-bottom:4px; color:var(--text);">' + T.shipLabel + ' <strong>' + formatCurrencyLocalized(shippingFee, 'IQD', lang) + '</strong></div>') : '') +
+        (totalDisplay ? ('<div style="font-weight:900; font-size:13.5px; color:#15803d;">' + T.total + ' ' + totalDisplay + '</div>') : '') +
+      '</div>'
     : '';
 
   body.innerHTML =
@@ -11348,17 +11504,21 @@ function renderSharedTrackModalContent(orderId) {
     '</div>' +
     '<div class="delivery-split-wrap">' +
       '<div class="delivery-items-col">' +
-        (itemsHtml ? ('<div style="font-size:12px; font-weight:800; margin-bottom:6px;">' + T.items + '</div>' + itemsHtml) : '') +
-        (totalDisplay ? ('<div style="margin-top:8px; font-weight:900; font-size:13px; color:#15803d;">' + T.total + ' ' + totalDisplay + '</div>') : '') +
+        (itemsHtml ? ('<div style="font-size:12.5px; font-weight:800; margin-bottom:3px;">' + T.items + '</div><div style="font-size:11px; color:var(--muted); margin-bottom:6px;">' + T.zoomHint + '</div>' + itemsHtml) : '') +
+        totalsBoxHtml +
       '</div>' +
       renderVerticalDeliveryTrackHtml(orderId, govKey, qazaId, nahyaId, region, lang) +
+    '</div>' +
+    '<div style="margin-top:12px;">' +
+      '<button type="button" class="btn-full" style="background:var(--primary); font-size:13.5px; padding:10px;" onclick="closeSharedTrackModal()">' + T.backMain + '</button>' +
     '</div>';
 }
 
 function refreshSharedTrackModal() {
   const oid = window._activeSharedTrackOrderId;
   if (!oid) return;
-  showToast('🔄 نوێکردنەوەی بارودۆخ...');
+  const lang = window._activeSharedTrackLang || currentLang || 'ckb';
+  showToast(lang === 'ar' ? '🔄 جاري تحديث الحالة...' : (lang === 'en' ? '🔄 Refreshing status...' : '🔄 نوێکردنەوەی بارودۆخ...'));
   pullOrderTrackingsLite().finally(() => {
     renderSharedTrackModalContent(oid);
   });
@@ -11369,10 +11529,21 @@ function checkAndOpenSharedTrackingFromUrl() {
     const params = new URLSearchParams(window.location.search || '');
     const trackId = (params.get('track') || '').trim();
     if (!trackId) return;
+    const rawLang = (params.get('lang') || '').trim().toLowerCase();
+    if (['ckb', 'kmr', 'ar', 'en'].includes(rawLang)) {
+      window._activeSharedTrackLang = rawLang;
+    } else {
+      window._activeSharedTrackLang = currentLang || 'ckb';
+    }
     window._activeSharedTrackOrderId = trackId;
     const modal = document.getElementById('sharedTrackModal');
     const body = document.getElementById('sharedTrackBody');
-    if (body) body.innerHTML = '<div style="text-align:center; padding:22px; color:var(--muted); font-size:13px;">⏳ لە هێنانی زانیاری گەیاندندایە...</div>';
+    const loadingText = window._activeSharedTrackLang === 'ar'
+      ? '⏳ جاري جلب تفاصيل الطلبية والتوصيل...'
+      : (window._activeSharedTrackLang === 'en'
+          ? '⏳ Loading order items and delivery status...'
+          : '⏳ لە هێنانی زانیاری کاڵاکان و گەیاندندایە...');
+    if (body) body.innerHTML = '<div style="text-align:center; padding:22px; color:var(--muted); font-size:13px;">' + loadingText + '</div>';
     if (modal) modal.classList.add('open');
     pullOrderTrackingsLite().finally(() => {
       renderSharedTrackModalContent(trackId);
