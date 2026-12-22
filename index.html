@@ -1546,7 +1546,7 @@
     border-radius: 99px; padding: 1px 6px; font-size: 9.5px; font-weight: 900; margin-top: 3px;
   }
 </style>
-<script id="embedded-db-config" type="application/json">{"url":"https://saman-qladze-default-rtdb.europe-west1.firebasedatabase.app","node":"saman-qladze","providerType":"auto","apiKey":"","otpEndpoint":"https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec","serverApiKey":""}</script>
+<script id="embedded-db-config" type="application/json">{"url":"","node":"","providerType":"auto","apiKey":"","otpEndpoint":"https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec","serverApiKey":""}</script>
 <script id="embedded-site-snapshot" type="application/json">{}</script>
 </head>
 <body>
@@ -2180,7 +2180,7 @@
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="form-group">
             <label class="form-label">ناوی Path / Node / Key (ئارەزوومەندانە)</label>
-            <input id="dbNodePathInput" class="form-input" placeholder="qaladiza_spare_parts_main">
+            <input id="dbNodePathInput" class="form-input" placeholder="ناوی Node (بۆ نموونە: my_store_db)">
           </div>
           <div class="form-group">
             <label class="form-label">Database API Key / Token (ئەگەر پێویست بێت)</label>
@@ -3283,7 +3283,7 @@
 <script>
 const DEFAULT_DB_LINK_CONFIG = {
   url: '',
-  node: 'qaladiza_spare_parts_main',
+  node: '',
   providerType: 'auto',
   apiKey: '',
   otpEndpoint: 'https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec',
@@ -5190,6 +5190,16 @@ function setSelectedYear(val) {
   renderFeed();
 }
 
+function sanitizeDbNodePath(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/\\/g, '/')
+    .split('/')
+    .map(seg => seg.trim().replace(/[^a-zA-Z0-9_-]/g, ''))
+    .filter(seg => seg && seg !== '.' && seg !== '..')
+    .join('/');
+}
+
 function getAllUniversalDbConfig() {
   const emb = (EMBEDDED_RUNTIME_DB_CONFIG && typeof EMBEDDED_RUNTIME_DB_CONFIG === 'object') ? EMBEDDED_RUNTIME_DB_CONFIG : {};
   let url = (emb.url && /^https?:\/\//i.test(emb.url)) ? emb.url : DEFAULT_DB_LINK_CONFIG.url;
@@ -5219,7 +5229,7 @@ function getAllUniversalDbConfig() {
 
   return {
     url: url.replace(/\/+$/, ''),
-    node: node.replace(/[^a-zA-Z0-9_-]/g, '') || 'qaladiza_spare_parts_main',
+    node: sanitizeDbNodePath(node),
     providerType: providerType || 'auto',
     apiKey,
     otpEndpoint: isSafeHttpsEndpointUrl(otpEndpoint) ? otpEndpoint.trim().replace(/\/+$/, '') : '', 
@@ -5242,7 +5252,7 @@ function buildUniversalDbRequest(cfg, method = 'GET', payloadObj = null) {
   if (payloadObj !== null) headers['Content-Type'] = 'application/json';
 
   if (provider === 'firebase') {
-    let endpoint = cfg.url.endsWith('.json') ? cfg.url : (cfg.url + '/' + cfg.node + '.json');
+    let endpoint = cfg.url.endsWith('.json') ? cfg.url : (cfg.node ? (cfg.url + '/' + cfg.node + '.json') : (cfg.url + '/.json'));
     if (cfg.apiKey) {
       endpoint += (endpoint.includes('?') ? '&' : '?') + 'auth=' + encodeURIComponent(cfg.apiKey);
     }
@@ -5251,7 +5261,7 @@ function buildUniversalDbRequest(cfg, method = 'GET', payloadObj = null) {
 
   if (provider === 'supabase') {
     let baseUrl = cfg.url;
-    if (!baseUrl.includes('/rest/v1/')) baseUrl = baseUrl + '/rest/v1/' + cfg.node;
+    if (!baseUrl.includes('/rest/v1/')) baseUrl = baseUrl + '/rest/v1/' + (cfg.node || 'store');
     if (cfg.apiKey) {
       headers['apikey'] = cfg.apiKey;
       headers['Authorization'] = 'Bearer ' + cfg.apiKey;
@@ -5524,7 +5534,7 @@ async function sendOrderToFirebaseInbox(orderObj) {
   if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
   try {
     const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
-    let inboxUrl = base + '/' + cfg.node + '_inbox/orders.json';
+    let inboxUrl = base + (cfg.node ? ('/' + cfg.node + '_inbox/') : '/inbox/') + 'orders.json';
     if (cfg.apiKey) inboxUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
     await fetch(inboxUrl, {
       method: 'POST',
@@ -5671,7 +5681,7 @@ async function sendInteractionToFirebaseInbox(eventObj) {
   if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
   try {
     const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
-    let inboxUrl = base + '/' + cfg.node + '_inbox/interactions.json';
+    let inboxUrl = base + (cfg.node ? ('/' + cfg.node + '_inbox/') : '/inbox/') + 'interactions.json';
     if (cfg.apiKey) inboxUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
     const resp = await fetch(inboxUrl, {
       method: 'POST',
@@ -5693,7 +5703,7 @@ async function pullInteractionsForVisitorReadOnly() {
   isVisitorInboxPullInFlight = true;
   try {
     const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
-    let inboxUrl = base + '/' + cfg.node + '_inbox/interactions.json';
+    let inboxUrl = base + (cfg.node ? ('/' + cfg.node + '_inbox/') : '/inbox/') + 'interactions.json';
     if (cfg.apiKey) inboxUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
     const resp = await fetch(inboxUrl, { cache: 'no-store' });
     if (!resp.ok) return;
@@ -5742,7 +5752,7 @@ async function pullInteractionsFromFirebaseInbox() {
   isInteractionsPullInFlight = true;
   try {
     const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
-    let inboxUrl = base + '/' + cfg.node + '_inbox/interactions.json';
+    let inboxUrl = base + (cfg.node ? ('/' + cfg.node + '_inbox/') : '/inbox/') + 'interactions.json';
     if (cfg.apiKey) inboxUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
     const resp = await fetch(inboxUrl, { cache: 'no-store' });
     if (!resp.ok) return;
@@ -5796,7 +5806,7 @@ async function deleteFromFirebaseInboxPath(subPath) {
   if (!cfg.url || detectDbProvider(cfg) !== 'firebase') return;
   try {
     const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
-    let delUrl = base + '/' + cfg.node + '_inbox/' + subPath + '.json';
+    let delUrl = base + (cfg.node ? ('/' + cfg.node + '_inbox/') : '/inbox/') + '' + subPath + '.json';
     if (cfg.apiKey) delUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
     await fetch(delUrl, { method: 'DELETE' });
   } catch (e) {}
@@ -5811,7 +5821,7 @@ async function pullOrdersFromFirebaseInbox() {
   isOrdersPullInFlight = true;
   try {
     const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
-    let inboxUrl = base + '/' + cfg.node + '_inbox/orders.json';
+    let inboxUrl = base + (cfg.node ? ('/' + cfg.node + '_inbox/') : '/inbox/') + 'orders.json';
     if (cfg.apiKey) inboxUrl += '?auth=' + encodeURIComponent(cfg.apiKey);
     const resp = await fetch(inboxUrl, { cache: 'no-store' });
     if (!resp.ok) return;
@@ -5876,13 +5886,20 @@ function mergeItemArraysById(localArr, remoteArr, tombstones) {
   return Array.from(map.values());
 }
 
-async function syncBidirectionalOnDbConnect(statusEl) {
+async function syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch = false) {
   const cfg = getAllUniversalDbConfig();
   if (!cfg.url) return false;
-  if (statusEl) statusEl.textContent = '⏳ خەریکی گێڕانەوەی داتا کۆنەکانی داتابەیس و ناردنی داتاکانی سایتە...';
-  setSyncStatusIndicator('🔄 هاوکاتکردنی هەردوو لا...', false);
+  if (statusEl) statusEl.textContent = '⏳ خەریکی گێڕانەوەی خۆکاری هەموو کاڵا، پۆست، ستۆری، هەواڵ، داواکاری و داتاکانی ترە لە داتابەیس...';
+  setSyncStatusIndicator('🔄 گێڕانەوەی هەموو داتاکان...', false);
 
-  let pulledRemoteCount = 0;
+  let pulledProductsCount = 0;
+  let pulledPostsCount = 0;
+  let pulledStoriesCount = 0;
+  let pulledNewsCount = 0;
+  let pulledOrdersCount = 0;
+  let pulledTrackingCount = 0;
+  let remoteHadData = false;
+
   try {
     const req = buildUniversalDbRequest(cfg, 'GET', null);
     const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
@@ -5893,36 +5910,83 @@ async function syncBidirectionalOnDbConnect(statusEl) {
       else if (rawJson && rawJson.data && typeof rawJson.data === 'object') remote = rawJson.data;
 
       if (remote && typeof remote === 'object') {
+        remoteHadData = true;
         const safeRemote = sanitizeIncomingUntrustedState(remote);
-        const mergedTombs = { ...(state.deletedTombstones || {}) };
-        if (safeRemote.deletedTombstones && typeof safeRemote.deletedTombstones === 'object') {
-          Object.keys(safeRemote.deletedTombstones).forEach(k => {
-            mergedTombs[k] = Math.max(Number(mergedTombs[k] || 0), Number(safeRemote.deletedTombstones[k] || 0));
+        const isTrustedOwner = validateCurrentDeviceAdminAccess();
+        if (isTrustedOwner) {
+          if (Array.isArray(remote.orders)) safeRemote.orders = stripDangerousProtoKeys(remote.orders);
+          if (Array.isArray(remote.repeatCustomers)) safeRemote.repeatCustomers = stripDangerousProtoKeys(remote.repeatCustomers);
+        }
+
+        // On DB switch, use ONLY remote tombstones so stale local deletions from another DB never hide restored items
+        const remoteTombs = (safeRemote.deletedTombstones && typeof safeRemote.deletedTombstones === 'object') ? safeRemote.deletedTombstones : {};
+        const mergedTombs = isEndpointSwitch ? { ...remoteTombs } : { ...(state.deletedTombstones || {}) };
+        if (!isEndpointSwitch) {
+          Object.keys(remoteTombs).forEach(k => {
+            mergedTombs[k] = Math.max(Number(mergedTombs[k] || 0), Number(remoteTombs[k] || 0));
           });
         }
         state.deletedTombstones = mergedTombs;
 
-        const mergedProducts = mergeItemArraysById(state.products, safeRemote.products, mergedTombs);
-        const mergedTextPosts = mergeItemArraysById(state.textPosts, safeRemote.textPosts, mergedTombs);
-        const mergedStories = mergeItemArraysById(state.stories, safeRemote.stories, mergedTombs);
-        const mergedNews = mergeItemArraysById(state.dailyNewsItems, safeRemote.dailyNewsItems, mergedTombs);
+        const rProducts = Array.isArray(safeRemote.products) ? safeRemote.products : [];
+        const rPosts = Array.isArray(safeRemote.textPosts) ? safeRemote.textPosts : [];
+        const rStories = Array.isArray(safeRemote.stories) ? safeRemote.stories : [];
+        const rNews = Array.isArray(safeRemote.dailyNewsItems) ? safeRemote.dailyNewsItems : [];
+        const rOrders = Array.isArray(safeRemote.orders) ? safeRemote.orders : [];
+        const rRepeat = Array.isArray(safeRemote.repeatCustomers) ? safeRemote.repeatCustomers : [];
+        const rTrackings = (safeRemote.orderTrackings && typeof safeRemote.orderTrackings === 'object') ? safeRemote.orderTrackings : {};
 
-        pulledRemoteCount = (Array.isArray(safeRemote.products) ? safeRemote.products.length : 0)
-          + (Array.isArray(safeRemote.textPosts) ? safeRemote.textPosts.length : 0)
-          + (Array.isArray(safeRemote.stories) ? safeRemote.stories.length : 0)
-          + (Array.isArray(safeRemote.dailyNewsItems) ? safeRemote.dailyNewsItems.length : 0);
+        pulledProductsCount = rProducts.length;
+        pulledPostsCount = rPosts.length;
+        pulledStoriesCount = rStories.length;
+        pulledNewsCount = rNews.length;
+        pulledOrdersCount = rOrders.length;
+        pulledTrackingCount = Object.keys(rTrackings).length;
 
-        const mergedPostInter = { ...(safeRemote.postInteractions || {}), ...(state.postInteractions || {}) };
+        const mergedProducts = isEndpointSwitch && rProducts.length > 0
+          ? mergeItemArraysById(rProducts, state.products, mergedTombs)
+          : mergeItemArraysById(state.products, rProducts, mergedTombs);
+        const mergedTextPosts = isEndpointSwitch && rPosts.length > 0
+          ? mergeItemArraysById(rPosts, state.textPosts, mergedTombs)
+          : mergeItemArraysById(state.textPosts, rPosts, mergedTombs);
+        const mergedStories = isEndpointSwitch && rStories.length > 0
+          ? mergeItemArraysById(rStories, state.stories, mergedTombs)
+          : mergeItemArraysById(state.stories, rStories, mergedTombs);
+        const mergedNews = isEndpointSwitch && rNews.length > 0
+          ? mergeItemArraysById(rNews, state.dailyNewsItems, mergedTombs)
+          : mergeItemArraysById(state.dailyNewsItems, rNews, mergedTombs);
+        const mergedOrders = isEndpointSwitch && rOrders.length > 0
+          ? mergeItemArraysById(rOrders, state.orders, mergedTombs)
+          : mergeItemArraysById(state.orders, rOrders, mergedTombs);
+        const mergedRepeat = mergeItemArraysById(state.repeatCustomers, rRepeat, {});
+
+        const mergedPostInter = isEndpointSwitch
+          ? { ...(state.postInteractions || {}), ...(safeRemote.postInteractions || {}) }
+          : { ...(safeRemote.postInteractions || {}), ...(state.postInteractions || {}) };
         const mergedSavedLists = mergeItemArraysById(state.twoMonthSavedLists, safeRemote.twoMonthSavedLists, mergedTombs);
         const mergedProdInter = mergeItemArraysById(state.productInteractions, safeRemote.productInteractions, mergedTombs);
+        const mergedVault = mergeItemArraysById(state.previousDataVault, safeRemote.previousDataVault, mergedTombs);
+
+        // Merge orderTrackings (preferring newer updatedAt per order)
+        const nextTrackings = { ...(state.orderTrackings || {}) };
+        Object.keys(rTrackings).forEach(oid => {
+          const rt = rTrackings[oid];
+          if (!rt || typeof rt !== 'object') return;
+          const lt = nextTrackings[oid];
+          if (!lt || Number(rt.updatedAt || 0) >= Number(lt.updatedAt || 0)) {
+            nextTrackings[oid] = stripDangerousProtoKeys(rt);
+          }
+        });
 
         const localHasContent = (state.products && state.products.length > 0) || (state.textPosts && state.textPosts.length > 0);
-        // If local site has no shop info yet, adopt from remote
-        if (!localHasContent) {
+        // Adopt shop settings/profile from remote automatically when switching DB or when local has no content
+        if (isEndpointSwitch || !localHasContent) {
           ['shopName', 'address', 'mapLocation', 'phone', 'whatsapp', 'viber', 'fbPage', 'messengerPageLink',
            'instagramLink', 'tiktokLink', 'telegramLink', 'imoLink', 'coverType', 'coverYoutubeId',
            'coverImg', 'coverVideo', 'coverVideoSound', 'avatarImg', 'themeColors', 'channelVisibility',
-           'orderChannels', 'maintenanceMessages', 'maintenanceContact'].forEach(k => {
+           'orderChannels', 'maintenanceMessages', 'maintenanceContact', 'deliveryTimeConfig',
+           'showVisitorDeliveryMap', 'sitePaused', 'siteBurned', 'clockVisible', 'clockOffsetMs',
+           'securityLocationPreset'].forEach(k => {
             if (safeRemote[k] !== undefined && safeRemote[k] !== null && safeRemote[k] !== '') {
               state[k] = safeRemote[k];
             }
@@ -5935,9 +5999,14 @@ async function syncBidirectionalOnDbConnect(statusEl) {
         state.textPosts = mergedTextPosts;
         state.stories = mergedStories;
         state.dailyNewsItems = mergedNews;
+        state.orders = mergedOrders;
+        state.repeatCustomers = mergedRepeat;
+        state.orderTrackings = nextTrackings;
         state.postInteractions = mergedPostInter;
         state.twoMonthSavedLists = mergedSavedLists;
         state.productInteractions = mergedProdInter;
+        state.previousDataVault = mergedVault;
+        state._remoteSyncedAt = Number(remote.updatedAt || Date.now());
         ensureStateArrays();
       }
     }
@@ -5945,7 +6014,14 @@ async function syncBidirectionalOnDbConnect(statusEl) {
 
   state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
   saveState(true);
+
+  // Pull inbox orders, interactions, and tracking lite automatically
+  try { await pullOrdersFromFirebaseInbox(); } catch (e) {}
+  try { await pullInteractionsFromFirebaseInbox(); } catch (e) {}
+  try { await pullOrderTrackingsLite(); } catch (e) {}
+
   applyThemeColors();
+  applyDarkMode();
   applyShopProfile();
   renderDailyNewsTicker();
   renderAdminDailyNewsList();
@@ -5953,17 +6029,38 @@ async function syncBidirectionalOnDbConnect(statusEl) {
   updateBadges();
   renderAdminStoriesList();
   renderAdminProductsManageList();
+  if (typeof renderAdminOrdersList === 'function') { try { renderAdminOrdersList(); } catch (e) {} }
+  if (typeof renderAdminTrackingList === 'function') { try { renderAdminTrackingList(); } catch (e) {} }
+
+  const totalRestored = pulledProductsCount + pulledPostsCount + pulledStoriesCount + pulledNewsCount + pulledOrdersCount + pulledTrackingCount;
+  const summaryText = 'کاڵا: ' + localizeDigits(pulledProductsCount)
+    + ' • پۆست/نوسین: ' + localizeDigits(pulledPostsCount)
+    + ' • ستۆری: ' + localizeDigits(pulledStoriesCount)
+    + ' • هەواڵ: ' + localizeDigits(pulledNewsCount)
+    + ' • داواکاری: ' + localizeDigits(pulledOrdersCount)
+    + ' • چاودێری: ' + localizeDigits(pulledTrackingCount);
+
+  if (remoteHadData) {
+    setSyncStatusIndicator('🌐 داتابەیس بەستراوە (' + localizeDigits(totalRestored) + ' بڕگە گەڕێندرایەوە)', false);
+    if (statusEl) {
+      statusEl.textContent = '✅ داتابەیس بەسترایەوە و هەموو داتاکان خۆکار گەڕێندرانەوە! (' + summaryText + ')';
+    }
+    showToast('✅ هەموو داتاکانی داتابەیس گەڕێندرانەوە (' + localizeDigits(totalRestored) + ' بڕگە)');
+    // Push merged state only if autoSync is enabled
+    if (cfg.autoSync) { try { await pushStateToUniversalDb(true); } catch (e) {} }
+    return true;
+  }
 
   const pushedOk = await pushStateToUniversalDb(true);
   if (pushedOk) {
     if (statusEl) {
-      statusEl.textContent = '✅ داتابەیس بەسترایەوە! هەموو داتا کۆنەکانی داتابەیس گەڕێندرانەوە (' + localizeDigits(pulledRemoteCount) + ' بڕگە) و هەموو داتاکانی سایتیش بە سەرکەوتوویی نێردران بۆ داتابەیس.';
+      statusEl.textContent = '✅ داتابەیس بەسترایەوە! (هیچ داتای کۆن لەو Nodeـەدا نەبوو؛ داتاکانی ئێستای سایت نێردران بۆ داتابەیس).';
     }
-    showToast('🔄 داتای داتابەیس گەڕایەوە و هەموو داتای سایتیش نێردرا');
+    showToast('✅ داتابەیس بەسترایەوە');
     return true;
   } else {
     if (statusEl) {
-      statusEl.textContent = '⚠️ داتا کۆنەکان گەڕێندرانەوە، بەڵام ناردن بۆ داتابەیس سەرکەوتوو نەبوو. تکایە لینک و دەسەڵاتی داتابەیس بپشکنە.';
+      statusEl.textContent = '⚠️ پەیوەندی بە داتابەیس سەرکەوتوو نەبوو. تکایە لینک و ناوی Node و دەسەڵاتی داتابەیس بپشکنە.';
     }
     return false;
   }
@@ -5972,20 +6069,28 @@ async function syncBidirectionalOnDbConnect(statusEl) {
 async function saveDatabaseSettings() {
   if (!validateCurrentDeviceAdminAccess()) return;
   const urlVal = (document.getElementById('dbFirebaseUrlInput')?.value || '').trim().replace(/\/+$/, '');
-  const nodeVal = (document.getElementById('dbNodePathInput')?.value || '').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'qaladiza_spare_parts_main';
+  const nodeVal = sanitizeDbNodePath(document.getElementById('dbNodePathInput')?.value || '');
   const typeVal = document.getElementById('dbProviderTypeSelect')?.value || 'auto';
   const keyVal = (document.getElementById('dbApiKeyInput')?.value || '').trim();
   if (urlVal && !/^https:\/\//i.test(urlVal)) {
     showToast('⚠️ لینکی داتابەیس دەبێت بە https:// دەست پێبکات بۆ ئاسایش');
     return;
   }
-  const autoVal = !!document.getElementById('autoDbPushToggle')?.checked;
+  const autoToggleEl = document.getElementById('autoDbPushToggle') || document.getElementById('dbAutoSyncCheckbox');
+  const autoVal = autoToggleEl ? !!autoToggleEl.checked : true;
 
+  let isEndpointSwitch = false;
   try {
+    const prevUrl = (localStorage.getItem(FIREBASE_URL_KEY) || '').trim().replace(/\/+$/, '');
+    const prevNode = sanitizeDbNodePath(localStorage.getItem(FIREBASE_NODE_KEY) || '');
+    isEndpointSwitch = (urlVal !== prevUrl) || (nodeVal !== prevNode);
+
     if (urlVal) localStorage.setItem(FIREBASE_URL_KEY, urlVal);
     else localStorage.removeItem(FIREBASE_URL_KEY);
 
-    localStorage.setItem(FIREBASE_NODE_KEY, nodeVal);
+    if (nodeVal) localStorage.setItem(FIREBASE_NODE_KEY, nodeVal);
+    else localStorage.removeItem(FIREBASE_NODE_KEY);
+
     localStorage.setItem(DB_PROVIDER_TYPE_KEY, typeVal);
 
     if (keyVal) localStorage.setItem(DB_API_KEY_STORAGE, keyVal);
@@ -6001,10 +6106,11 @@ async function saveDatabaseSettings() {
     if (statusEl) statusEl.textContent = '⚠️ لینکی داتابەیس بەتاڵە؛ تکایە لینکی داتابەیس بنووسە.';
     return;
   }
+  window.__DB_ENDPOINT_CHANGED__ = true;
   state._remoteSyncedAt = 0;
   saveState(true);
   startUniversalDbAutoSyncLoop();
-  await syncBidirectionalOnDbConnect(statusEl);
+  await syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch);
 }
 
 function updateServerConnectionStatusUi() {
@@ -6159,7 +6265,7 @@ async function pushStateToUniversalDb(silent = false) {
 
 function getFirebaseMetaUpdatedAtUrl(cfg) {
   if (!cfg || !cfg.url || detectDbProvider(cfg) !== 'firebase') return '';
-  let base = cfg.url.endsWith('.json') ? cfg.url.slice(0, -5) : (cfg.url + '/' + cfg.node);
+  let base = cfg.url.endsWith('.json') ? cfg.url.slice(0, -5) : (cfg.node ? (cfg.url + '/' + cfg.node) : cfg.url);
   let url = base.replace(/\/+$/, '') + '/updatedAt.json';
   if (cfg.apiKey) url += '?auth=' + encodeURIComponent(cfg.apiKey);
   return url;
@@ -6169,8 +6275,8 @@ function getFirebaseTrackingLiteUrl(cfg) {
   if (!cfg || !cfg.url || detectDbProvider(cfg) !== 'firebase') return '';
   let base = cfg.url.endsWith('.json')
     ? cfg.url.slice(0, -5).replace(/\/+$/, '')
-    : (cfg.url.replace(/\/+$/, '') + '/' + cfg.node);
-  let url = base + '_tracking.json';
+    : (cfg.url.replace(/\/+$/, '') + (cfg.node ? ('/' + cfg.node) : ''));
+  let url = cfg.node ? (base + '_tracking.json') : (base + '/tracking.json');
   if (cfg.apiKey) url += '?auth=' + encodeURIComponent(cfg.apiKey);
   return url;
 }
@@ -6709,7 +6815,7 @@ function downloadSiteCodeAndDataHtmlToMobile() {
     cfgScript.type = 'application/json';
     cfgScript.textContent = buildSafeJsonScriptText({
       url: cfg.url || '',
-      node: cfg.node || 'qaladiza_spare_parts_main',
+      node: cfg.node || '',
       providerType: cfg.providerType || 'auto',
       apiKey: '',
       otpEndpoint: cfg.otpEndpoint || '',
@@ -6833,7 +6939,7 @@ async function uploadFullSiteOrBackupFromMobile(e) {
     const cfgTag = '<script id="embedded-db-config" type="application/json">' +
       buildSafeJsonScriptText({
         url: cfg.url || '',
-        node: cfg.node || 'qaladiza_spare_parts_main',
+        node: cfg.node || '',
         providerType: cfg.providerType || 'auto',
         apiKey: '',
         otpEndpoint: cfg.otpEndpoint || '',
