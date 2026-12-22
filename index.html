@@ -5433,7 +5433,7 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
     'products', 'textPosts', 'dailyNewsItems', 'stories',
     'productInteractions', 'twoMonthSavedLists', 'previousDataVault'
   ].forEach(k => {
-    if (!Array.isArray(safeRemote[k])) safeRemote[k] = [];
+    safeRemote[k] = toObjectArray(safeRemote[k]);
   });
   if (!safeRemote.postInteractions || typeof safeRemote.postInteractions !== 'object') {
     safeRemote.postInteractions = {};
@@ -5501,13 +5501,13 @@ function mergeRemoteDbPayloadIntoState(remote, forceOverwrite = false) {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
   } catch (e) {}
 
-  enforceDeviceAdminSecurity(false);
-  applyThemeColors();
-  applyDarkMode();
-  applyShopProfile();
-  renderDailyNewsTicker();
-  renderAdminDailyNewsList();
-  renderFeed();
+  try { enforceDeviceAdminSecurity(false); } catch (e) {}
+  try { applyThemeColors(); } catch (e) {}
+  try { applyDarkMode(); } catch (e) {}
+  try { applyShopProfile(); } catch (e) {}
+  try { renderDailyNewsTicker(); } catch (e) {}
+  try { renderAdminDailyNewsList(); } catch (e) {}
+  try { renderFeed(); } catch (e) {}
   updateBadges();
   renderAdminOrders();
   renderRepeatCustomers();
@@ -5861,6 +5861,12 @@ async function pullOrdersFromFirebaseInbox() {
   }
 }
 
+function toObjectArray(val) {
+  if (Array.isArray(val)) return val.filter(x => x && typeof x === 'object');
+  if (val && typeof val === 'object') return Object.values(val).filter(x => x && typeof x === 'object');
+  return [];
+}
+
 function mergeItemArraysById(localArr, remoteArr, tombstones) {
   const map = new Map();
   const tombs = (tombstones && typeof tombstones === 'object') ? tombstones : {};
@@ -6030,12 +6036,12 @@ async function syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch = false) 
         }
         state.deletedTombstones = mergedTombs;
 
-        const rProducts = Array.isArray(safeRemote.products) ? safeRemote.products : [];
-        const rPosts = Array.isArray(safeRemote.textPosts) ? safeRemote.textPosts : [];
-        const rStories = Array.isArray(safeRemote.stories) ? safeRemote.stories : [];
-        const rNews = Array.isArray(safeRemote.dailyNewsItems) ? safeRemote.dailyNewsItems : [];
-        const rOrders = Array.isArray(safeRemote.orders) ? safeRemote.orders : [];
-        const rRepeat = Array.isArray(safeRemote.repeatCustomers) ? safeRemote.repeatCustomers : [];
+        const rProducts = toObjectArray(safeRemote.products);
+        const rPosts = toObjectArray(safeRemote.textPosts);
+        const rStories = toObjectArray(safeRemote.stories);
+        const rNews = toObjectArray(safeRemote.dailyNewsItems);
+        const rOrders = toObjectArray(safeRemote.orders);
+        const rRepeat = toObjectArray(safeRemote.repeatCustomers);
         const rTrackings = (safeRemote.orderTrackings && typeof safeRemote.orderTrackings === 'object') ? safeRemote.orderTrackings : {};
 
         pulledProductsCount = rProducts.length;
@@ -6111,7 +6117,9 @@ async function syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch = false) 
         state._remoteSyncedAt = Number(remote.updatedAt || Date.now());
         ensureStateArrays();
       }
-  } catch (e) {}
+  } catch (e) {
+    if (statusEl) statusEl.textContent = '⚠️ هەڵە لە خوێندنەوەی داتا: ' + (e && e.message ? e.message : String(e));
+  }
 
   state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
   saveState(true);
@@ -6121,15 +6129,15 @@ async function syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch = false) 
   try { await pullInteractionsFromFirebaseInbox(); } catch (e) {}
   try { await pullOrderTrackingsLite(); } catch (e) {}
 
-  applyThemeColors();
-  applyDarkMode();
-  applyShopProfile();
-  renderDailyNewsTicker();
-  renderAdminDailyNewsList();
-  renderFeed();
-  updateBadges();
-  renderAdminStoriesList();
-  renderAdminProductsManageList();
+  try { applyThemeColors(); } catch (e) {}
+  try { applyDarkMode(); } catch (e) {}
+  try { applyShopProfile(); } catch (e) {}
+  try { renderDailyNewsTicker(); } catch (e) {}
+  try { renderAdminDailyNewsList(); } catch (e) {}
+  try { renderFeed(); } catch (e) {}
+  try { updateBadges(); } catch (e) {}
+  try { renderAdminStoriesList(); } catch (e) {}
+  try { renderAdminProductsManageList(); } catch (e) {}
   if (typeof renderAdminOrdersList === 'function') { try { renderAdminOrdersList(); } catch (e) {} }
   if (typeof renderAdminTrackingList === 'function') { try { renderAdminTrackingList(); } catch (e) {} }
 
@@ -11424,7 +11432,7 @@ function buildOrderTrackingShareMessage(ord, shareUrl, lang) {
       items: '🛍️ کەلوپەلێن داخوازکری:',
       qty: 'دانە',
       ship: '🚚 کرێیا گەهاندنێ:',
-      total: '?? کۆما گشتی:',
+      total: '💵 کۆما گشتی:',
       statusLbl: '📊 رەوش:',
       review: '🔍 د قۆناغا هەلسەنگاندن و ئامادەکرنێ دایە',
       transit: '🚚 د قۆناغا ڤەگوهاستنێ دایە',
