@@ -1580,7 +1580,7 @@
     </select>
     <div class="top-action-item" onclick="openVisitorOrderHistoryModal()">
       <button type="button" id="topOrderHistoryBtn" class="icon-btn" title="Sent Orders" aria-label="Sent Orders">
-        📦 <span class="badge" id="visitorOrderHistoryBadge">0</span>
+        🚚 <span class="badge" id="visitorOrderHistoryBadge">0</span>
       </button>
       <span class="top-icon-label" data-t="top_lbl_orders">چاودێری گواستنەوەی کاڵا</span>
     </div>
@@ -2939,7 +2939,7 @@
 <div id="visitorOrderHistoryModal" class="modal">
   <div class="modal-box" style="max-width:520px;">
     <div class="modal-head">
-      <strong id="visitorOrderHistoryTitle">📦 داواکارییە نێردراوەکانم (<span id="visitorOrderHistoryModalCount">0</span>)</strong>
+      <strong id="visitorOrderHistoryTitle">🚚 داواکارییە نێردراوەکانم (<span id="visitorOrderHistoryModalCount">0</span>)</strong>
       <button type="button" class="close-x" onclick="closeModal('visitorOrderHistoryModal')">✕</button>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
@@ -2953,7 +2953,7 @@
 <div id="sharedTrackModal" class="modal" style="z-index:2840;">
   <div class="modal-box" style="max-width:560px; padding:12px;">
     <div class="modal-head">
-      <strong id="sharedTrackModalTitle">📦 چاودێری گەیاندنی داواکاری</strong>
+      <strong id="sharedTrackModalTitle">🚚 چاودێری گەیاندنی داواکاری</strong>
       <button type="button" class="close-x" onclick="closeSharedTrackModal()">✕</button>
     </div>
     <div id="sharedTrackBody" style="max-height:76vh; overflow-y:auto; padding:2px;"></div>
@@ -5891,44 +5891,76 @@ async function fetchFirebaseNodeChunked(cfg, statusEl) {
   const base = cfg.url.endsWith('.json')
     ? cfg.url.slice(0, -5).replace(/\/+$/, '')
     : (cfg.url.replace(/\/+$/, '') + (cfg.node ? ('/' + cfg.node) : ''));
-  const authQ = cfg.apiKey ? ('?auth=' + encodeURIComponent(cfg.apiKey)) : '';
-  const getJson = async (subPath) => {
-    const resp = await fetch(base + subPath + authQ, { method: 'GET', cache: 'no-store' });
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    return resp.json();
+  const authParam = cfg.apiKey ? ('auth=' + encodeURIComponent(cfg.apiKey)) : '';
+  const buildUrl = (subPath) => {
+    let u = base + subPath;
+    if (authParam) u += (u.includes('?') ? '&' : '?') + authParam;
+    return u;
   };
-  const shallow = await getJson('.json?shallow=true').catch(() => null);
+  const getJson = async (subPath, retries = 2) => {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        const resp = await fetch(buildUrl(subPath), { method: 'GET', cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return await resp.json();
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('fetch_failed');
+  };
+  const fetchListItemByItem = async (colKey, label) => {
+    try {
+      const sShallow = await getJson('/' + encodeURIComponent(colKey) + '.json?shallow=true', 2);
+      if (sShallow && typeof sShallow === 'object') {
+        const sKeys = Object.keys(sShallow).sort((a, b) => {
+          const na = Number(a), nb = Number(b);
+          if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+          return String(a).localeCompare(String(b));
+        });
+        const list = [];
+        for (let i = 0; i < sKeys.length; i++) {
+          const sk = sKeys[i];
+          if (statusEl && label) {
+            statusEl.textContent = '⏳ خەریکی دابەزاندنی ' + label + ' (' + localizeDigits(i + 1) + '/' + localizeDigits(sKeys.length) + ')...';
+          }
+          try {
+            const item = await getJson('/' + encodeURIComponent(colKey) + '/' + encodeURIComponent(sk) + '.json', 3);
+            if (item && typeof item === 'object') list.push(item);
+          } catch (errItem) {}
+        }
+        return list;
+      }
+    } catch (errS) {}
+    try {
+      const whole = await getJson('/' + encodeURIComponent(colKey) + '.json', 1);
+      if (Array.isArray(whole)) return whole.filter(x => x && typeof x === 'object');
+      if (whole && typeof whole === 'object') return Object.values(whole).filter(x => x && typeof x === 'object');
+    } catch (errW) {}
+    return [];
+  };
+
+  const shallow = await getJson('.json?shallow=true', 2).catch(() => null);
   if (!shallow || typeof shallow !== 'object') return null;
   const keys = Object.keys(shallow);
   if (!keys.length) return {};
 
   const out = {};
+  const listLabels = {
+    products: 'کاڵا و وێنەکان',
+    textPosts: 'پۆست و نووسینەکان',
+    stories: 'ستۆرییەکان',
+    dailyNewsItems: 'هەواڵی ڕۆژانە',
+    orders: 'داواکارییەکان'
+  };
   for (const k of keys) {
-    if (k === 'stories') {
-      if (statusEl) statusEl.textContent = '⏳ خەریکی دابەزاندنی ستۆرییەکانە (بە شێوەی بەش بە بەش)...';
-      try {
-        const sShallow = await getJson('/stories.json?shallow=true');
-        if (sShallow && typeof sShallow === 'object') {
-          const sKeys = Object.keys(sShallow).sort((a, b) => Number(a) - Number(b));
-          const list = [];
-          for (const sk of sKeys) {
-            try {
-              const item = await getJson('/stories/' + encodeURIComponent(sk) + '.json');
-              if (item && typeof item === 'object') list.push(item);
-            } catch (errStory) {}
-          }
-          out.stories = list;
-        }
-      } catch (errS) {
-        try { out.stories = await getJson('/stories.json'); } catch (e2) {}
-      }
+    if (listLabels[k]) {
+      out[k] = await fetchListItemByItem(k, listLabels[k]);
       continue;
     }
-    if (k === 'products' && statusEl) {
-      statusEl.textContent = '⏳ خەریکی دابەزاندنی کاڵا و وێنەکانە...';
-    }
     try {
-      out[k] = await getJson('/' + encodeURIComponent(k) + '.json');
+      out[k] = await getJson('/' + encodeURIComponent(k) + '.json', 2);
     } catch (errK) {}
   }
   return out;
@@ -6499,16 +6531,28 @@ async function pullStateFromUniversalDb(silent = false, forceBypassTs = false) {
       }
     }
 
-    const req = buildUniversalDbRequest(cfg, 'GET', null);
-    const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    if (silent && isOwner && (isDbPushInFlight || AUTO_DB_PUSH_CONF.pushTimer !== null || (Date.now() - lastLocalMutationAt < 8000))) {
-      return false;
+    let remote = null;
+    try {
+      const req = buildUniversalDbRequest(cfg, 'GET', null);
+      const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      if (silent && isOwner && (isDbPushInFlight || AUTO_DB_PUSH_CONF.pushTimer !== null || (Date.now() - lastLocalMutationAt < 8000))) {
+        return false;
+      }
+      const rawJson = await resp.json();
+      if (Array.isArray(rawJson) && rawJson[0] && rawJson[0].payload) remote = rawJson[0].payload;
+      else if (rawJson && rawJson.data && typeof rawJson.data === 'object') remote = rawJson.data;
+      else remote = rawJson;
+    } catch (fullPullErr) {
+      if (detectDbProvider(cfg) === 'firebase') {
+        remote = await fetchFirebaseNodeChunked(cfg, !silent ? statusEl : null);
+      } else {
+        throw fullPullErr;
+      }
     }
-    const rawJson = await resp.json();
-    let remote = rawJson;
-    if (Array.isArray(rawJson) && rawJson[0] && rawJson[0].payload) remote = rawJson[0].payload;
-    else if (rawJson && rawJson.data && typeof rawJson.data === 'object') remote = rawJson.data;
+    if ((!remote || typeof remote !== 'object') && detectDbProvider(cfg) === 'firebase') {
+      remote = await fetchFirebaseNodeChunked(cfg, !silent ? statusEl : null);
+    }
 
     setSyncStatusIndicator('🌐 پەیوەستە بە داتابەیس', false);
     if (!remote || typeof remote !== 'object') {
@@ -10919,11 +10963,75 @@ function renderVerticalDeliveryTrackHtml(orderId, govKey, qazaId, nahyaId, regio
     '</div>' +
     '<div class="delivery-track-meta">' + metaHtml + '</div>' +
     '<div class="delivery-node" style="margin-top:4px; color:' + (st.status === 'delivered' ? '#15803d' : 'var(--muted)') + ';">' + T.end + '</div>' +
-    '<button type="button" class="sm-btn blue" style="margin-top:6px; width:100%; font-size:10px; padding:4px 6px;" onclick="openOrderGpsMap(\'' + safeId(orderId) + '\', \'' + safeId(govKey || '') + '\', \'' + safeId(qazaId || '') + '\', \'' + safeId(nahyaId || '') + '\', \'' + escapeHtml(String(regionStr || '')).replace(/'/g, '') + '\')">🗺️ GPS</button>' +
+    '<div class="inline-gps-map-box" data-gps-order="' + safeId(orderId) + '" data-gps-gov="' + safeId(govKey || '') + '" data-gps-qaza="' + safeId(qazaId || '') + '" data-gps-nahya="' + safeId(nahyaId || '') + '" data-gps-region="' + escapeHtml(String(regionStr || '')).replace(/"/g, '&quot;') + '" data-gps-lang="' + escapeHtml(lang) + '" style="width:100%; height:175px; border-radius:10px; overflow:hidden; border:1px solid #bfdbfe; margin-top:8px; background:#f1f5f9;"></div>' +
+    '<button type="button" class="sm-btn blue" style="margin-top:5px; width:100%; font-size:10px; padding:4px 6px;" onclick="openOrderGpsMap(\'' + safeId(orderId) + '\', \'' + safeId(govKey || '') + '\', \'' + safeId(qazaId || '') + '\', \'' + safeId(nahyaId || '') + '\', \'' + escapeHtml(String(regionStr || '')).replace(/'/g, '') + '\')">🗺️ ' + (lang === 'ar' ? 'تكبير الخريطة (GPS)' : (lang === 'en' ? 'Fullscreen Map (GPS)' : (lang === 'kmr' ? 'مەزنکرنا نەخشەیێ (GPS)' : 'گەورەکردنی نەخشە (GPS)'))) + '</button>' +
   '</div>';
 }
 
 let _gpsLeafletMapInstance = null;
+let _inlineGpsMapInstances = [];
+function destroyInlineOrderGpsMaps() {
+  if (Array.isArray(_inlineGpsMapInstances)) {
+    _inlineGpsMapInstances.forEach(m => { try { m.remove(); } catch (e) {} });
+  }
+  _inlineGpsMapInstances = [];
+}
+function initInlineOrderGpsMaps(rootEl) {
+  if (!rootEl || typeof L === 'undefined') return;
+  destroyInlineOrderGpsMaps();
+  const boxes = rootEl.querySelectorAll('.inline-gps-map-box');
+  boxes.forEach(mapBox => {
+    const orderId = mapBox.getAttribute('data-gps-order') || '';
+    const govKey = mapBox.getAttribute('data-gps-gov') || '';
+    const qazaId = mapBox.getAttribute('data-gps-qaza') || '';
+    const nahyaId = mapBox.getAttribute('data-gps-nahya') || '';
+    const regionStr = mapBox.getAttribute('data-gps-region') || '';
+    const lang = mapBox.getAttribute('data-gps-lang') || (currentLang || 'ckb');
+    try {
+      const route = buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang);
+      const tr = getOrderTrackingRecord(orderId, govKey, regionStr);
+      const st = computeOrderTrackingState(tr, route.borderFrac);
+      mapBox.innerHTML = '';
+      const map = L.map(mapBox, { zoomControl: false, attributionControl: false, scrollWheelZoom: false });
+      _inlineGpsMapInstances.push(map);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17 }).addTo(map);
+      const frac = Math.max(0, Math.min(1, st.pct / 100));
+      const split = buildSplitPolylinesAtFraction(route.coords, frac);
+      if (split.remaining.length >= 2) {
+        L.polyline(split.remaining, { color: '#64748b', weight: 3.5, opacity: 0.6, dashArray: '6, 6' }).addTo(map);
+      }
+      if (split.passed.length >= 2) {
+        L.polyline(split.passed, { color: '#16a34a', weight: 5, opacity: 0.92 }).addTo(map);
+      }
+      route.coords.forEach((pt, idx) => {
+        const isStart = idx === 0;
+        const isEnd = idx === route.coords.length - 1;
+        L.circleMarker(pt, {
+          radius: (isStart || isEnd) ? 5.5 : 3.5,
+          color: '#0f172a', weight: 1,
+          fillColor: isEnd ? '#ef4444' : (isStart ? '#22c55e' : '#facc15'),
+          fillOpacity: 1
+        }).addTo(map);
+      });
+      const truckPt = interpolatePolylineAtFraction(route.coords, frac);
+      const truckIcon = L.divIcon({
+        className: 'inline-truck-marker',
+        html: '<div style="font-size:20px; line-height:1; filter:drop-shadow(0 1px 3px rgba(0,0,0,0.45));">🚚</div>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+      L.marker(truckPt, { icon: truckIcon }).addTo(map);
+      try {
+        map.fitBounds(L.latLngBounds(route.coords), { padding: [18, 18] });
+      } catch (eB) {
+        map.setView(truckPt, 9);
+      }
+      setTimeout(() => { try { map.invalidateSize(); } catch (eS) {} }, 180);
+    } catch (errM) {
+      mapBox.innerHTML = '<div style="padding:12px; font-size:11px; text-align:center; color:#64748b;">🗺️ GPS</div>';
+    }
+  });
+}
 function interpolatePolylineAtFraction(coords, frac) {
   if (!coords || !coords.length) return [36.1836, 45.1268];
   if (coords.length === 1 || frac <= 0) return coords[0];
@@ -11316,7 +11424,7 @@ function buildOrderTrackingShareMessage(ord, shareUrl, lang) {
       items: '🛍️ کەلوپەلێن داخوازکری:',
       qty: 'دانە',
       ship: '🚚 کرێیا گەهاندنێ:',
-      total: '💵 کۆما گشتی:',
+      total: '?? کۆما گشتی:',
       statusLbl: '📊 رەوش:',
       review: '🔍 د قۆناغا هەلسەنگاندن و ئامادەکرنێ دایە',
       transit: '🚚 د قۆناغا ڤەگوهاستنێ دایە',
@@ -11584,7 +11692,7 @@ function renderSharedTrackModalContent(orderId) {
   }
   const T = {
     ckb: {
-      title: '📦 چاودێری گەیاندنی داواکاری',
+      title: '🚚 چاودێری گەیاندنی داواکاری',
       refresh: '🔄 نوێکردنەوەی بارودۆخ',
       items: '🛍️ کاڵا داواکراوەکان:',
       zoomHint: 'پەنجە لە وێنەی هەر کاڵایەک بدە بۆ کردنەوەو زومکردن 🔍',
@@ -11598,7 +11706,7 @@ function renderSharedTrackModalContent(orderId) {
       backMain: '⬅️ گەڕانەوە بۆ لیستی سەرەکی'
     },
     kmr: {
-      title: '📦 چاڤدێریا گەهاندنا داخوازیێ',
+      title: '🚚 چاڤدێریا گەهاندنا داخوازیێ',
       refresh: '🔄 نویکرنا رەوشێ',
       items: '🛍️ کەلوپەلێن داخوازکری:',
       zoomHint: 'پەنجێ ل وێنێ هەر کەلوپەلەکی بدە بۆ ڤەکرن و زومێ 🔍',
@@ -11612,7 +11720,7 @@ function renderSharedTrackModalContent(orderId) {
       backMain: '⬅️ زڤرین بۆ لیستا سەرەکی'
     },
     ar: {
-      title: '📦 تتبع توصيل الطلبية',
+      title: '🚚 تتبع توصيل الطلبية',
       refresh: '🔄 تحديث الحالة',
       items: '🛍️ المواد المطلوبة:',
       zoomHint: 'اضغط على صورة أي مادة حتى تفتحها وتكبرها 🔍',
@@ -11626,7 +11734,7 @@ function renderSharedTrackModalContent(orderId) {
       backMain: '⬅️ العودة إلى القائمة الرئيسية'
     },
     en: {
-      title: '📦 Live Order Delivery Tracking',
+      title: '🚚 Live Order Delivery Tracking',
       refresh: '🔄 Refresh Status',
       items: '🛍️ Ordered Items:',
       zoomHint: 'Tap any product photo to view and zoom 🔍',
@@ -11745,7 +11853,7 @@ function checkAndOpenSharedTrackingFromUrl() {
           ? '⏳ Loading order items and delivery status...'
           : '⏳ لە هێنانی زانیاری کاڵاکان و گەیاندندایە...');
     if (body) body.innerHTML = '<div style="text-align:center; padding:22px; color:var(--muted); font-size:13px;">' + loadingText + '</div>';
-    if (modal) modal.classList.add('open');
+    if (modal) { modal.classList.add('open'); setTimeout(() => initInlineOrderGpsMaps(modal), 220); }
     pullOrderTrackingsLite().finally(() => {
       renderSharedTrackModalContent(trackId);
     });
@@ -11871,7 +11979,7 @@ function openVisitorOrderHistoryModal(skipRemotePull = false) {
   }
   const labels = {
     ckb: {
-      title: '📦 داواکارییە نێردراوەکانم',
+      title: '🚚 داواکارییە نێردراوەکانم',
       note: '⏳ تا ١ ساڵ دەمێنێتەوە و دواتر خۆکار دەسڕێتەوە (پەنجە بدە لە وێنە بۆ زوم)',
       clearAll: '🗑️ سڕینەوەی هەمووی',
       empty: 'هێشتا هیچ داواکارییەکت نەناردووە (٠)',
@@ -11882,7 +11990,7 @@ function openVisitorOrderHistoryModal(skipRemotePull = false) {
       msg: '⚡ مەسنجەر'
     },
     kmr: {
-      title: '📦 داخوازیێن من یێن هنارتی',
+      title: '🚚 داخوازیێن من یێن هنارتی',
       note: '⏳ هەتا ١ سال دمینیت و پاشان ب خۆکار دهێتە ژێبرن (پەنجێ ل وێنەی بدە بۆ زوم)',
       clearAll: '🗑️ ژێبرنا هەمیێ',
       empty: 'هێشتا تە چ داخوازی نەهنارتینە (٠)',
@@ -11893,7 +12001,7 @@ function openVisitorOrderHistoryModal(skipRemotePull = false) {
       msg: '⚡ مەسنجەر'
     },
     ar: {
-      title: '📦 طلباتي المرسلة',
+      title: '🚚 طلباتي المرسلة',
       note: '⏳ تبقى محفوظة لمدة سنة واحدة ثم تُحذف تلقائياً (اضغط على الصورة للتكبير)',
       clearAll: '🗑️ حذف الكل',
       empty: 'لم تقم بإرسال أي طلبات بعد (0)',
@@ -11904,7 +12012,7 @@ function openVisitorOrderHistoryModal(skipRemotePull = false) {
       msg: '⚡ ماسنجر'
     },
     en: {
-      title: '📦 My Sent Orders',
+      title: '🚚 My Sent Orders',
       note: '⏳ Kept for 1 year, then automatically deleted (tap photo to zoom)',
       clearAll: '🗑️ Delete All',
       empty: 'You have not sent any orders yet (0)',
@@ -11967,7 +12075,10 @@ function openVisitorOrderHistoryModal(skipRemotePull = false) {
   }
 
   const modalEl = document.getElementById('visitorOrderHistoryModal');
-  if (modalEl) modalEl.classList.add('open');
+  if (modalEl) {
+    modalEl.classList.add('open');
+    setTimeout(() => initInlineOrderGpsMaps(modalEl), 220);
+  }
 }
 
 
