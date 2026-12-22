@@ -5886,6 +5886,54 @@ function mergeItemArraysById(localArr, remoteArr, tombstones) {
   return Array.from(map.values());
 }
 
+async function fetchFirebaseNodeChunked(cfg, statusEl) {
+  if (!cfg || !cfg.url || detectDbProvider(cfg) !== 'firebase') return null;
+  const base = cfg.url.endsWith('.json')
+    ? cfg.url.slice(0, -5).replace(/\/+$/, '')
+    : (cfg.url.replace(/\/+$/, '') + (cfg.node ? ('/' + cfg.node) : ''));
+  const authQ = cfg.apiKey ? ('?auth=' + encodeURIComponent(cfg.apiKey)) : '';
+  const getJson = async (subPath) => {
+    const resp = await fetch(base + subPath + authQ, { method: 'GET', cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    return resp.json();
+  };
+  const shallow = await getJson('.json?shallow=true').catch(() => null);
+  if (!shallow || typeof shallow !== 'object') return null;
+  const keys = Object.keys(shallow);
+  if (!keys.length) return {};
+
+  const out = {};
+  for (const k of keys) {
+    if (k === 'stories') {
+      if (statusEl) statusEl.textContent = '⏳ خەریکی دابەزاندنی ستۆرییەکانە (بە شێوەی بەش بە بەش)...';
+      try {
+        const sShallow = await getJson('/stories.json?shallow=true');
+        if (sShallow && typeof sShallow === 'object') {
+          const sKeys = Object.keys(sShallow).sort((a, b) => Number(a) - Number(b));
+          const list = [];
+          for (const sk of sKeys) {
+            try {
+              const item = await getJson('/stories/' + encodeURIComponent(sk) + '.json');
+              if (item && typeof item === 'object') list.push(item);
+            } catch (errStory) {}
+          }
+          out.stories = list;
+        }
+      } catch (errS) {
+        try { out.stories = await getJson('/stories.json'); } catch (e2) {}
+      }
+      continue;
+    }
+    if (k === 'products' && statusEl) {
+      statusEl.textContent = '⏳ خەریکی دابەزاندنی کاڵا و وێنەکانە...';
+    }
+    try {
+      out[k] = await getJson('/' + encodeURIComponent(k) + '.json');
+    } catch (errK) {}
+  }
+  return out;
+}
+
 async function syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch = false) {
   const cfg = getAllUniversalDbConfig();
   if (!cfg.url) return false;
@@ -5899,18 +5947,40 @@ async function syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch = false) 
   let pulledOrdersCount = 0;
   let pulledTrackingCount = 0;
   let remoteHadData = false;
+  let fetchSucceeded = false;
 
   try {
-    const req = buildUniversalDbRequest(cfg, 'GET', null);
-    const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
-    if (resp.ok) {
-      const rawJson = await resp.json();
-      let remote = rawJson;
-      if (Array.isArray(rawJson) && rawJson[0] && rawJson[0].payload) remote = rawJson[0].payload;
-      else if (rawJson && rawJson.data && typeof rawJson.data === 'object') remote = rawJson.data;
+    let remote = null;
+    try {
+      const req = buildUniversalDbRequest(cfg, 'GET', null);
+      const resp = await fetch(req.endpoint, { method: 'GET', headers: req.headers, cache: 'no-store' });
+      if (resp.ok) {
+        const rawJson = await resp.json();
+        fetchSucceeded = true;
+        if (Array.isArray(rawJson) && rawJson[0] && rawJson[0].payload) remote = rawJson[0].payload;
+        else if (rawJson && rawJson.data && typeof rawJson.data === 'object') remote = rawJson.data;
+        else remote = rawJson;
+      }
+    } catch (fullErr) {
+      if (detectDbProvider(cfg) === 'firebase') {
+        const chunked = await fetchFirebaseNodeChunked(cfg, statusEl);
+        if (chunked && typeof chunked === 'object') {
+          remote = chunked;
+          fetchSucceeded = true;
+        }
+      }
+    }
 
-      if (remote && typeof remote === 'object') {
-        remoteHadData = true;
+    if (!remote && !fetchSucceeded && detectDbProvider(cfg) === 'firebase') {
+      const chunked = await fetchFirebaseNodeChunked(cfg, statusEl);
+      if (chunked && typeof chunked === 'object') {
+        remote = chunked;
+        fetchSucceeded = true;
+      }
+    }
+
+    if (remote && typeof remote === 'object') {
+      remoteHadData = true;
         const safeRemote = sanitizeIncomingUntrustedState(remote);
         const isTrustedOwner = validateCurrentDeviceAdminAccess();
         if (isTrustedOwner) {
@@ -6009,7 +6079,6 @@ async function syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch = false) 
         state._remoteSyncedAt = Number(remote.updatedAt || Date.now());
         ensureStateArrays();
       }
-    }
   } catch (e) {}
 
   state.updatedAt = Math.max(Date.now(), Number(state.updatedAt || 0) + 1);
@@ -6049,6 +6118,15 @@ async function syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch = false) 
     // Push merged state only if autoSync is enabled
     if (cfg.autoSync) { try { await pushStateToUniversalDb(true); } catch (e) {} }
     return true;
+  }
+
+  if (!fetchSucceeded) {
+    setSyncStatusIndicator('⚠️ هێڵی ئینتەرنێت یان قەبارەی داتابەیس ڕێگر بوو', true);
+    if (statusEl) {
+      statusEl.textContent = '⚠️ نەتوانرا داتاکان لە داتابەیس دابەزێنرێن (دەکرێت بەهۆی قەبارەی گەورەی ستۆرییەکان یان هێڵی ئینتەرنێت بێت). داتاکانی ناو داتابەیس دەستکاری نەکران.';
+    }
+    showToast('⚠️ دابەزاندن سەرکەوتوو نەبوو؛ دوبارە هەوڵ بدەرەوە');
+    return false;
   }
 
   const pushedOk = await pushStateToUniversalDb(true);
