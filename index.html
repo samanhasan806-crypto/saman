@@ -3010,6 +3010,19 @@
   </div>
 </div>
 
+<div id="adminOrderDeviceModal" class="modal" style="z-index:2900;">
+  <div class="modal-box" style="max-width:420px; padding:14px;">
+    <div class="modal-head">
+      <strong>🛡️ زانیاری ئامێر و ئایدی (تەنها بۆ بەڕێوبەر)</strong>
+      <button type="button" class="close-x" onclick="closeModal('adminOrderDeviceModal')">✕</button>
+    </div>
+    <div id="adminOrderDeviceModalBody" style="font-size:12.5px; line-height:1.8; direction:ltr; text-align:left; word-break:break-word; padding:10px; background:var(--soft-surface); border:1px solid var(--border); border-radius:10px;"></div>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button type="button" id="btnCopyAdminDeviceModal" class="btn-full" style="background:var(--primary); font-size:13px; padding:9px;">📋 کۆپیکردنی زانیارییەکان</button>
+    </div>
+  </div>
+</div>
+
 <div id="messengerGuideModal" class="modal" style="z-index:2800;">
   <div class="modal-box" style="max-width:440px;">
     <div class="modal-head">
@@ -11749,7 +11762,7 @@ function buildOrderTrackingShareMessage(ord, shareUrl, lang) {
     region: '📍 ناوچە:', items: '🛍️ کاڵا داواکراوەکان:', qty: 'دانە', ship: '🚚 کرێی گەیاندن:',
     total: '💵 کۆی گشتی:', statusLbl: '📊 بارودۆخ:', review: '🔍 لە قۆناغی هەڵسەنگاندندایە',
     transit: '🚚 لە قۆناغی گواستنەوەدایە', delivered: '✅ گەیشتە دەست مشتەری',
-    cta: '🗺️ بۆ بینینی هەموو کاڵاکان و چاودێری گەیاندن پەنجە لەم لینکە بدە:'
+    cta: '??️ بۆ بینینی هەموو کاڵاکان و چاودێری گەیاندن پەنجە لەم لینکە بدە:'
   };
 
   const statusText = st.status === 'delivered'
@@ -12713,6 +12726,32 @@ function copyAdminOrderDeviceMeta(orderId) {
   showToast('📋 زانیاری ئامێر و IP کۆپی کرا');
 }
 
+function openAdminOrderDeviceModal(orderId) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const o = state.orders.find(x => x.id === orderId || safeId(x.id) === orderId);
+  if (!o) return;
+  const body = document.getElementById('adminOrderDeviceModalBody');
+  const dm = o.deviceMeta;
+  if (body) {
+    if (dm) {
+      body.innerHTML =
+        '<div><strong>Order:</strong> ' + escapeHtml(o.code || o.id) + '</div>' +
+        '<div><strong>ID:</strong> ' + escapeHtml(dm.visitorId || '-') + '</div>' +
+        '<div><strong>Device:</strong> ' + escapeHtml(dm.device || '-') + '</div>' +
+        '<div><strong>IP:</strong> ' + escapeHtml(dm.ip || '—') + '</div>' +
+        '<div><strong>Screen:</strong> ' + escapeHtml(dm.screen || '-') + '</div>' +
+        '<div><strong>Lang / TZ:</strong> ' + escapeHtml([dm.lang, dm.timezone].filter(Boolean).join(' · ') || '-') + '</div>' +
+        '<div style="margin-top:4px; font-size:11px; color:var(--muted);"><strong>User-Agent:</strong> ' + escapeHtml(dm.userAgent || '-') + '</div>';
+    } else {
+      body.innerHTML = '<div style="direction:rtl; text-align:right; color:var(--muted);">ℹ️ ئەم داواکارییە پێش زیادکردنی ئەم تایبەتمەندییە نێردراوە.</div>';
+    }
+  }
+  const btn = document.getElementById('btnCopyAdminDeviceModal');
+  if (btn) btn.onclick = () => copyAdminOrderDeviceMeta(o.id);
+  const m = document.getElementById('adminOrderDeviceModal');
+  if (m) m.classList.add('open');
+}
+
 function submitOrder(channel) {
   const oc = state.orderChannels || { whatsapp: true, messenger: true };
   if (oc[channel] === false) {
@@ -13104,26 +13143,10 @@ function renderAdminOrders() {
         '<span style="font-size:11.5px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(o.ts) + '</span>' +
       '</div>' +
       '<div style="font-size:12.5px; margin-bottom:8px;">📞 ' + escapeHtml(o.customerPhone) + ' • 📍 ' + escapeHtml(o.region) + (o.address ? ' - ' + escapeHtml(o.address) : '') + '</div>' +
-      '<div style="margin-bottom:8px; background:rgba(15,23,42,0.04); border:1px solid #cbd5e1; border-radius:8px; padding:7px 9px; font-size:11.5px;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">' +
-          '<strong style="color:#0f172a;">🛡️ زانیاری ئامێر و ئایدی (تەنها بۆ بەڕێوبەر)</strong>' +
-          '<button type="button" class="sm-btn blue" style="font-size:10.5px; padding:3px 7px;" onclick="copyAdminOrderDeviceMeta(\'' + oid + '\')">📋 کۆپی</button>' +
-        '</div>' +
-        (o.deviceMeta ? (
-          '<div style="line-height:1.65; direction:ltr; text-align:left; word-break:break-word; color:#1e293b;">' +
-            '<div><strong>ID:</strong> ' + escapeHtml(o.deviceMeta.visitorId || '-') + '</div>' +
-            '<div><strong>Device:</strong> ' + escapeHtml(o.deviceMeta.device || '-') + '</div>' +
-            '<div><strong>IP:</strong> ' + escapeHtml(o.deviceMeta.ip || '—') + '</div>' +
-            '<div><strong>Screen:</strong> ' + escapeHtml(o.deviceMeta.screen || '-') + ' | <strong>Lang/TZ:</strong> ' + escapeHtml([o.deviceMeta.lang, o.deviceMeta.timezone].filter(Boolean).join(' · ') || '-') + '</div>' +
-            '<div style="font-size:10px; color:var(--muted);">' + escapeHtml(o.deviceMeta.userAgent || '') + '</div>' +
-          '</div>'
-        ) : (
-          '<div style="color:var(--muted); font-size:11px;">ℹ️ ئەم داواکارییە پێش زیادکردنی ئەم تایبەتمەندییە نێردراوە (بۆ داواکاری نوێیەکان بە خۆکاری تۆمار دەکرێت).</div>'
-        )) +
-      '</div>' +
-      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">' +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">' +
         (waDigits ? '<button type="button" class="sm-btn green" onclick="openCustomerWhatsAppByOrder(\'' + oid + '\')">💬 چوونە ناو واتسئاپی مشتەری</button>' : '') +
         '<button type="button" class="sm-btn messenger" onclick="openCustomerMessengerByOrder(\'' + oid + '\')">⚡ چوونە ناو مەسنجەری مشتەری</button>' +
+        '<button type="button" class="sm-btn" style="background:#0f172a; color:#fff; border-color:#0f172a; padding:5px 8px; font-size:13px;" onclick="openAdminOrderDeviceModal(\'' + oid + '\')" title="زانیاری ئامێر، ئایدی و IP (تەنها بۆ بەڕێوبەر)">🛡️</button>' +
       '</div>' +
       '<div class="order-thumbs-strip">' + thumbsHtml + '</div>' +
       '<div class="delivery-split-wrap">' +
