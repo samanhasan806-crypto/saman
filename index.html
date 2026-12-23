@@ -6368,6 +6368,29 @@ async function pushStateToUniversalDb(silent = false) {
   try {
     setSyncStatusIndicator('🔄 خەریکی ناردنی ئۆتۆماتیکیە بۆ داتابەیس...', false);
     const payload = buildPublicShareableDbPayload();
+    // Safety guard: NEVER let a freshly cleared/empty browser overwrite a non-empty Firebase DB!
+    const localTotal =
+      (Array.isArray(payload.products) ? payload.products.length : 0) +
+      (Array.isArray(payload.textPosts) ? payload.textPosts.length : 0) +
+      (Array.isArray(payload.stories) ? payload.stories.length : 0) +
+      (Array.isArray(payload.orders) ? payload.orders.length : 0);
+    if (localTotal === 0 && (!cfg.providerType || cfg.providerType === 'auto' || cfg.providerType === 'firebase')) {
+      try {
+        const baseCheck = cfg.url.replace(/\/+$/, '') + '/' + (cfg.node ? cfg.node.replace(/^\/+|\/+$/g, '') + '/' : '');
+        const [pChk, sChk] = await Promise.all([
+          fetch(baseCheck + 'products.json?shallow=true', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch(baseCheck + 'stories.json?shallow=true', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+        ]);
+        const remoteHasData = (pChk && typeof pChk === 'object' && Object.keys(pChk).length > 0) ||
+                              (sChk && typeof sChk === 'object' && Object.keys(sChk).length > 0);
+        if (remoteHasData) {
+          setSyncStatusIndicator('🛡️ پاراستنی داتا: داتابەیس داتای تێدایە', true);
+          if (statusEl) statusEl.textContent = '🛡️ ناردنی داتای بەتاڵ ڕاگیرا تا داتاکانی ناو داتابەیس نەسڕێنەوە — سەرەتا داتاکان دابەزێنە.';
+          showToast('🛡️ ناردنی بەتاڵ ڕاگیرا! داتابەیسەکەت پارێزرا.');
+          return false;
+        }
+      } catch (eGuard) {}
+    }
     const req = buildUniversalDbRequest(cfg, 'PUT', payload);
     const resp = await fetch(req.endpoint, { method: req.method, headers: req.headers, body: req.body });
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
