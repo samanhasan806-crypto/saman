@@ -2885,7 +2885,14 @@
       </div>
       <div class="form-group">
         <label class="form-label" data-t="exact_addr">ناونیشانی ورد</label>
-        <input id="custAddr" class="form-input">
+        <input id="custAddr" class="form-input" placeholder="نموونە: گەڕەک، شەقام، کۆڵان، نزیک شوێنی دیار">
+        <input id="custGpsLat" type="hidden" value="">
+        <input id="custGpsLng" type="hidden" value="">
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+          <button type="button" class="sm-btn blue" style="font-size:11.5px; padding:6px 10px;" onclick="captureCustomerOrderGps()">📍 دیاریکردنی شوێنم بە GPS (ئارەزوومەندانە)</button>
+          <button type="button" id="btnClearCustGps" class="sm-btn red hidden" style="font-size:11px; padding:5px 8px;" onclick="clearCustomerOrderGps()">✕ لابردن</button>
+        </div>
+        <div id="custGpsStatus" style="font-size:11.5px; color:#15803d; margin-top:4px; font-weight:700;"></div>
       </div>
 
       <div id="cartTotalsSummaryBox" class="cart-totals-box">
@@ -10664,6 +10671,132 @@ function getDeliveryDurationMsForRegion(govKey, regionStr) {
   return getDeliveryScheduleForRegion(govKey, regionStr).totalMs;
 }
 
+function parseLatLngFromText(rawText) {
+  const raw = String(rawText || '').trim();
+  if (!raw) return null;
+  const patterns = [
+    /[?&]q=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i,
+    /[?&]query=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i,
+    /[?&]ll=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i,
+    /@(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/,
+    /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+    /(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})/
+  ];
+  for (const rx of patterns) {
+    const m = raw.match(rx);
+    if (m) {
+      const lat = parseFloat(m[1]);
+      const lng = parseFloat(m[2]);
+      if (isFinite(lat) && isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        return [lat, lng];
+      }
+    }
+  }
+  return null;
+}
+
+function captureCustomerOrderGps() {
+  if (!navigator.geolocation) {
+    showToast('⚠️ مۆبایلەکەت پشتگیری GPS ناکات');
+    return;
+  }
+  const stEl = document.getElementById('custGpsStatus');
+  if (stEl) { stEl.style.color = '#0369a1'; stEl.textContent = '📡 خەریکی وەرگرتنی شوێنی GPS...'; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude.toFixed(6);
+    const lng = pos.coords.longitude.toFixed(6);
+    const latEl = document.getElementById('custGpsLat');
+    const lngEl = document.getElementById('custGpsLng');
+    if (latEl) latEl.value = lat;
+    if (lngEl) lngEl.value = lng;
+    const clr = document.getElementById('btnClearCustGps');
+    if (clr) clr.classList.remove('hidden');
+    if (stEl) { stEl.style.color = '#15803d'; stEl.textContent = '✅ شوێنی وردت بە GPS تۆمار کرا (' + lat + ', ' + lng + ')'; }
+    showToast('✅ شوێنی گەیاندنەکەت بە GPS دیاری کرا');
+  }, () => {
+    if (stEl) { stEl.style.color = '#b91c1c'; stEl.textContent = '⚠️ تکایە ڕێگە بە GPS بدە لە مۆبایلەکەت'; }
+    showToast('⚠️ تکایە ڕێگە بە GPS بدە');
+  }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+function clearCustomerOrderGps() {
+  const latEl = document.getElementById('custGpsLat');
+  const lngEl = document.getElementById('custGpsLng');
+  if (latEl) latEl.value = '';
+  if (lngEl) lngEl.value = '';
+  const clr = document.getElementById('btnClearCustGps');
+  if (clr) clr.classList.add('hidden');
+  const stEl = document.getElementById('custGpsStatus');
+  if (stEl) stEl.textContent = '';
+}
+
+const GEOCODE_CACHE_KEY = 'qaladiza_geocode_cache_v1';
+function _getGeocodeCache() {
+  try { return JSON.parse(localStorage.getItem(GEOCODE_CACHE_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function _setGeocodeCache(k, coords) {
+  try {
+    const c = _getGeocodeCache();
+    c[k] = coords;
+    const keys = Object.keys(c);
+    if (keys.length > 80) delete c[keys[0]];
+    localStorage.setItem(GEOCODE_CACHE_KEY, JSON.stringify(c));
+  } catch (e) {}
+}
+
+async function resolveExactDestinationCoordsAsync(addressStr, regionStr, custLat, custLng) {
+  const nLat = parseFloat(custLat);
+  const nLng = parseFloat(custLng);
+  if (isFinite(nLat) && isFinite(nLng) && Math.abs(nLat) > 0.01 && Math.abs(nLng) > 0.01) {
+    return { coords: [nLat, nLng], source: 'gps' };
+  }
+  const parsedFromAddr = parseLatLngFromText(addressStr);
+  if (parsedFromAddr) {
+    return { coords: parsedFromAddr, source: 'gps' };
+  }
+  const addrClean = String(addressStr || '').trim();
+  const regParts = String(regionStr || '').split(' - ').map(x => x.trim()).filter(Boolean);
+  const regSpecific = regParts.length ? regParts[regParts.length - 1] : '';
+  const regCity = regParts.length ? regParts[0] : '';
+
+  const candidates = [];
+  if (addrClean && regSpecific) candidates.push(addrClean + ', ' + regSpecific + ', Iraq');
+  if (addrClean && regCity && regCity !== regSpecific) candidates.push(addrClean + ', ' + regCity + ', Iraq');
+  if (addrClean) candidates.push(addrClean + ', Kurdistan, Iraq');
+  if (regSpecific) candidates.push(regSpecific + (regCity && regCity !== regSpecific ? (', ' + regCity) : '') + ', Iraq');
+  if (!candidates.length) return null;
+
+  const cache = _getGeocodeCache();
+  for (const q of candidates) {
+    if (cache[q] && Array.isArray(cache[q]) && cache[q].length === 2) {
+      return { coords: cache[q], source: 'geocode', query: q };
+    }
+    try {
+      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=iq&q=' + encodeURIComponent(q);
+      const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!resp.ok) continue;
+      const arr = await resp.json();
+      if (Array.isArray(arr) && arr[0] && arr[0].lat && arr[0].lon) {
+        const pt = [parseFloat(arr[0].lat), parseFloat(arr[0].lon)];
+        if (isFinite(pt[0]) && isFinite(pt[1])) {
+          _setGeocodeCache(q, pt);
+          return { coords: pt, source: 'geocode', query: q };
+        }
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+function getOrderAddressMeta(orderId) {
+  const o = (typeof state !== 'undefined' && Array.isArray(state.orders)) ? state.orders.find(x => x && x.id === orderId) : null;
+  if (o) return { address: o.address || '', lat: o.customerLat || '', lng: o.customerLng || '' };
+  const tr = (typeof state !== 'undefined' && state.orderTrackings && state.orderTrackings[orderId]) ? state.orderTrackings[orderId] : null;
+  const s = tr && tr.summary ? tr.summary : null;
+  if (s) return { address: s.address || '', lat: s.customerLat || '', lng: s.customerLng || '' };
+  return { address: '', lat: '', lng: '' };
+}
+
 function getShopGpsCoords() {
   const fallback = [36.1836, 45.1268];
   const raw = String((typeof state !== 'undefined' && state.mapLocation) || '').trim();
@@ -11101,6 +11234,23 @@ function initInlineOrderGpsMaps(rootEl) {
       } catch (eB) {
         map.setView(truckPt, 11);
       }
+      const addrMeta = getOrderAddressMeta(orderId);
+      if (addrMeta.address || (addrMeta.lat && addrMeta.lng) || regionStr) {
+        resolveExactDestinationCoordsAsync(addrMeta.address, regionStr, addrMeta.lat, addrMeta.lng).then(res => {
+          if (!res || !res.coords) return;
+          try {
+            const labelTxt = addrMeta.address ? (addrMeta.address + (regionStr ? ' — ' + regionStr : '')) : regionStr;
+            L.circleMarker(res.coords, {
+              radius: 7, color: '#ffffff', weight: 2.5, fillColor: '#dc2626', fillOpacity: 1
+            }).addTo(map).bindTooltip('🏁 ' + labelTxt, { permanent: false, direction: 'top' });
+            if (route.coords.length >= 2) {
+              const prevPt = route.coords[route.coords.length - 2];
+              L.polyline([prevPt, res.coords], { color: '#ffffff', weight: 6, opacity: 0.75 }).addTo(map);
+              L.polyline([prevPt, res.coords], { color: '#dc2626', weight: 3, opacity: 0.9, dashArray: '5, 5' }).addTo(map);
+            }
+          } catch (eG) {}
+        });
+      }
       setTimeout(() => { try { map.invalidateSize(); } catch (eS) {} }, 180);
     } catch (errM) {
       mapBox.innerHTML = '<div style="padding:12px; font-size:11px; text-align:center; color:#64748b;">🗺️ GPS</div>';
@@ -11300,12 +11450,40 @@ function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
     const bounds = L.latLngBounds(route.coords);
     map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
 
+    let activeDestPt = destPt;
     const bQ = document.getElementById('btnGpsZoomQaladiza');
     if (bQ) bQ.onclick = () => map.flyTo(getShopGpsCoords(), 17, { duration: 1.0 });
     const bD = document.getElementById('btnGpsZoomDest');
-    if (bD) bD.onclick = () => map.flyTo(destPt, 15, { duration: 1.0 });
+    if (bD) bD.onclick = () => map.flyTo(activeDestPt, 16, { duration: 1.0 });
     const bA = document.getElementById('btnGpsZoomAll');
     if (bA) bA.onclick = () => map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+
+    const addrMetaM = getOrderAddressMeta(orderId);
+    if (addrMetaM.address && legendEl) {
+      legendEl.textContent = T.legend + ' — ' + route.stops.join(' ← ') + ' | 📍 ' + addrMetaM.address;
+    }
+    if (addrMetaM.address || (addrMetaM.lat && addrMetaM.lng) || regionStr) {
+      resolveExactDestinationCoordsAsync(addrMetaM.address, regionStr, addrMetaM.lat, addrMetaM.lng).then(res => {
+        if (!res || !res.coords) return;
+        try {
+          activeDestPt = res.coords;
+          const labelTxt = addrMetaM.address ? (addrMetaM.address + (regionStr ? ' — ' + regionStr : '')) : regionStr;
+          const pin = L.circleMarker(res.coords, {
+            radius: 9, color: '#ffffff', weight: 3, fillColor: '#dc2626', fillOpacity: 1
+          }).addTo(map);
+          pin.bindPopup('<strong>🏁 ' + escapeHtml(labelTxt) + '</strong>' + (res.source === 'gps' ? '<br><span>✅ GPS</span>' : '')).openPopup();
+          if (route.coords.length >= 2) {
+            const prevPt = route.coords[route.coords.length - 2];
+            L.polyline([prevPt, res.coords], { color: '#ffffff', weight: 7, opacity: 0.78 }).addTo(map);
+            L.polyline([prevPt, res.coords], { color: '#dc2626', weight: 3.5, opacity: 0.92, dashArray: '6, 6' }).addTo(map);
+          }
+          const gmLink = qaEl ? qaEl.querySelector('a.sm-btn.green') : null;
+          if (gmLink) {
+            gmLink.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(res.coords[0] + ',' + res.coords[1]);
+          }
+        } catch (eGM) {}
+      });
+    }
     setTimeout(() => { try { map.invalidateSize(); } catch (eS) {} }, 220);
   }, 120);
 }
@@ -11350,6 +11528,9 @@ function buildSafeOrderTrackingSummary(ord) {
     govKey: String(ord.govKey || ''),
     qazaId: String(ord.qazaId || ''),
     nahyaId: String(ord.nahyaId || ''),
+    address: String(ord.address || '').slice(0, 180),
+    customerLat: String(ord.customerLat || '').slice(0, 24),
+    customerLng: String(ord.customerLng || '').slice(0, 24),
     ts: Number(ord.ts || Date.now()),
     totalIqd: Number(ord.totalIqd || 0),
     usdSubtotal: Number(ord.usdSubtotal || 0),
@@ -12469,6 +12650,76 @@ function normalizePhoneKey(raw) {
   return String(raw || '').replace(/[^\d]/g, '').replace(/^964/, '0');
 }
 
+function _parseReadableDeviceName(ua) {
+  const s = String(ua || '');
+  let os = 'نادیار';
+  if (/iPhone/i.test(s)) os = 'iPhone (iOS)';
+  else if (/iPad/i.test(s)) os = 'iPad (iPadOS)';
+  else if (/Android/i.test(s)) {
+    const m = s.match(/Android\s+([\d.]+)/i);
+    const modelM = s.match(/Android[^;]*;\s*([^;)]+)\s*(?:Build|\))/i);
+    os = 'Android' + (m ? ' ' + m[1] : '') + (modelM && modelM[1] ? ' · ' + modelM[1].trim() : '');
+  } else if (/Windows/i.test(s)) os = 'Windows PC';
+  else if (/Macintosh|Mac OS X/i.test(s)) os = 'Mac';
+  else if (/Linux/i.test(s)) os = 'Linux';
+
+  let br = '';
+  if (/Edg\//i.test(s)) br = 'Edge';
+  else if (/SamsungBrowser/i.test(s)) br = 'Samsung Internet';
+  else if (/Chrome\//i.test(s)) br = 'Chrome';
+  else if (/Firefox\//i.test(s)) br = 'Firefox';
+  else if (/Safari\//i.test(s) && !/Chrome/i.test(s)) br = 'Safari';
+  return br ? (os + ' · ' + br) : os;
+}
+
+window._cachedClientIp = '';
+(function _prefetchClientIpOnce() {
+  try {
+    fetch('https://api.ipify.org?format=json', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (d && d.ip) window._cachedClientIp = String(d.ip).trim(); })
+      .catch(() => {});
+  } catch (e) {}
+})();
+
+function collectOrderDeviceMeta() {
+  let tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  const ua = String(navigator.userAgent || '').slice(0, 220);
+  const vid = (typeof visitorProfile !== 'undefined' && visitorProfile && visitorProfile.id) ? String(visitorProfile.id) : '';
+  return {
+    visitorId: vid,
+    device: _parseReadableDeviceName(ua),
+    screen: (typeof screen !== 'undefined' ? (screen.width + '×' + screen.height) : ''),
+    lang: String(navigator.language || ''),
+    timezone: tz,
+    ip: String(window._cachedClientIp || ''),
+    userAgent: ua,
+    recordedAt: new Date().toISOString()
+  };
+}
+
+function copyAdminOrderDeviceMeta(orderId) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const o = state.orders.find(x => x.id === orderId || safeId(x.id) === orderId);
+  if (!o) return;
+  const dm = o.deviceMeta || {};
+  const lines = [
+    'داواکاری: ' + (o.code || o.id),
+    'ناوی کڕیار: ' + (o.customerName || '-'),
+    'مۆبایل: ' + (o.customerPhone || '-'),
+    'کات و بەروار: ' + formatFullDateTimeDisplay(o.ts),
+    'ئایدی وێبگەڕ (Browser ID): ' + (dm.visitorId || '-'),
+    'ئامێر و مۆدێل: ' + (dm.device || '-'),
+    'IP: ' + (dm.ip || 'نەزانراو'),
+    'شاشە: ' + (dm.screen || '-'),
+    'زمان/کات: ' + ([dm.lang, dm.timezone].filter(Boolean).join(' · ') || '-'),
+    'User-Agent: ' + (dm.userAgent || '-')
+  ];
+  copyTextReliably(lines.join('\n'));
+  showToast('📋 زانیاری ئامێر و IP کۆپی کرا');
+}
+
 function submitOrder(channel) {
   const oc = state.orderChannels || { whatsapp: true, messenger: true };
   if (oc[channel] === false) {
@@ -12511,6 +12762,8 @@ function submitOrder(channel) {
     nahyaId: totals.deliv.nahyaId || '',
     region: totals.deliv.fullRegionLabel,
     address: addr,
+    customerLat: (document.getElementById('custGpsLat')?.value || '').trim(),
+    customerLng: (document.getElementById('custGpsLng')?.value || '').trim(),
     items: itemsDetail,
     iqdSubtotal: totals.iqdSubtotal,
     usdSubtotal: totals.usdSubtotal,
@@ -12519,11 +12772,26 @@ function submitOrder(channel) {
     deliveryDays: totals.deliv.daysText,
     channel,
     isRead: false,
+    deviceMeta: collectOrderDeviceMeta(),
     ts: now
   };
 
   state.orders.unshift(orderObj);
   sendOrderToFirebaseInbox(orderObj);
+  if (!orderObj.deviceMeta.ip) {
+    try {
+      fetch('https://api.ipify.org?format=json', { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d && d.ip) {
+            window._cachedClientIp = String(d.ip).trim();
+            orderObj.deviceMeta.ip = window._cachedClientIp;
+            saveState();
+            sendOrderToFirebaseInbox(orderObj);
+          }
+        }).catch(() => {});
+    } catch (e) {}
+  }
   addOrderToVisitorHistory(orderObj, totals.grandStr);
   state.lastSentOrder = { code: orderCode, ts: now };
 
@@ -12843,6 +13111,19 @@ function renderAdminOrders() {
         '<span style="font-size:11.5px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(o.ts) + '</span>' +
       '</div>' +
       '<div style="font-size:12.5px; margin-bottom:8px;">📞 ' + escapeHtml(o.customerPhone) + ' • 📍 ' + escapeHtml(o.region) + (o.address ? ' - ' + escapeHtml(o.address) : '') + '</div>' +
+      (o.deviceMeta ? (
+        '<details style="margin-bottom:8px; background:var(--soft-surface); border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:11.5px;">' +
+          '<summary style="cursor:pointer; font-weight:800; color:#475569;">🛡️ زانیاری ئامێر و ئایدی (تەنها بۆ بەڕێوبەر)</summary>' +
+          '<div style="margin-top:6px; line-height:1.7; direction:ltr; text-align:left; word-break:break-word;">' +
+            '<div><strong>ID:</strong> ' + escapeHtml(o.deviceMeta.visitorId || '-') + '</div>' +
+            '<div><strong>Device:</strong> ' + escapeHtml(o.deviceMeta.device || '-') + '</div>' +
+            '<div><strong>IP:</strong> ' + escapeHtml(o.deviceMeta.ip || '—') + '</div>' +
+            '<div><strong>Screen:</strong> ' + escapeHtml(o.deviceMeta.screen || '-') + ' | <strong>Lang/TZ:</strong> ' + escapeHtml([o.deviceMeta.lang, o.deviceMeta.timezone].filter(Boolean).join(' · ') || '-') + '</div>' +
+            '<div style="font-size:10.5px; color:var(--muted);">' + escapeHtml(o.deviceMeta.userAgent || '') + '</div>' +
+          '</div>' +
+          '<button type="button" class="sm-btn blue" style="margin-top:6px; font-size:11px; padding:4px 8px;" onclick="copyAdminOrderDeviceMeta(\'' + oid + '\')">📋 کۆپیکردنی زانیارییەکان</button>' +
+        '</details>'
+      ) : '') +
       '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">' +
         (waDigits ? '<button type="button" class="sm-btn green" onclick="openCustomerWhatsAppByOrder(\'' + oid + '\')">💬 چوونە ناو واتسئاپی مشتەری</button>' : '') +
         '<button type="button" class="sm-btn messenger" onclick="openCustomerMessengerByOrder(\'' + oid + '\')">⚡ چوونە ناو مەسنجەری مشتەری</button>' +
