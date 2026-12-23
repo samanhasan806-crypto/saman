@@ -3134,7 +3134,7 @@
   </div>
 </div>
 
-<div id="zoomModal" class="zoom-modal">
+<div id="zoomModal" class="zoom-modal" style="z-index:9999;">
   <div class="zoom-toolbar">
     <span id="zoomScaleBadge" class="zoom-badge">1.0x</span>
     <button type="button" class="zoom-close-btn" onclick="closeZoom()">✕</button>
@@ -8134,15 +8134,20 @@ function renderMediaPreviewChips(boxId, mediaArr, removeFnName) {
   if (!box) return;
   box.innerHTML = (mediaArr || []).map((m, idx) => {
     let inner = '';
+    let clickAction = '';
     if (m.type === 'video') {
-      inner = '<video src="' + safeUrl(m.url, '') + '" muted></video><span class="thumb-vid-badge">▶</span>';
+      inner = '<video src="' + safeUrl(m.url, '') + '" muted playsinline></video><span class="thumb-vid-badge">▶</span>';
+      clickAction = ' onclick="openSafeExternalUrl(this.querySelector(\'video\').src)" title="پەنجە بدە بۆ بینینی ڤیدیۆ" style="cursor:pointer;"';
     } else if (m.type === 'youtube') {
-      inner = '<img src="' + safeUrl(getYouTubeThumbUrl(m.youtubeId), DEFAULT_AVATAR) + '" alt="YouTube"><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.65);">▶</span>';
+      const thumb = safeUrl(getYouTubeThumbUrl(m.youtubeId), DEFAULT_AVATAR);
+      inner = '<img src="' + thumb + '" alt="YouTube"><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.75);">▶</span>';
+      clickAction = ' onclick="openZoom(this.querySelector(\'img\').src)" title="پەنجە بدە بۆ بینین و زوومکردن" style="cursor:pointer;"';
     } else {
-      inner = '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">';
+      inner = '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt=""><span style="position:absolute; left:3px; bottom:3px; background:rgba(15,23,42,0.68); color:#fff; font-size:9.5px; line-height:1; padding:2px 4px; border-radius:4px; pointer-events:none;">🔍</span>';
+      clickAction = ' onclick="openZoom(this.querySelector(\'img\').src)" title="پەنجە بدە بۆ بینین و زوومکردن" style="cursor:pointer;"';
     }
-    return '<div class="edit-media-chip">' + inner +
-      (removeFnName ? '<button type="button" class="edit-media-del" onclick="' + removeFnName + '(' + idx + ')">✕</button>' : '') +
+    return '<div class="edit-media-chip"' + clickAction + '>' + inner +
+      (removeFnName ? '<button type="button" class="edit-media-del" onclick="event.stopPropagation(); ' + removeFnName + '(' + idx + ')" title="لابردن">✕</button>' : '') +
       '</div>';
   }).join('');
 }
@@ -11762,7 +11767,7 @@ function buildOrderTrackingShareMessage(ord, shareUrl, lang) {
     region: '📍 ناوچە:', items: '🛍️ کاڵا داواکراوەکان:', qty: 'دانە', ship: '🚚 کرێی گەیاندن:',
     total: '💵 کۆی گشتی:', statusLbl: '📊 بارودۆخ:', review: '🔍 لە قۆناغی هەڵسەنگاندندایە',
     transit: '🚚 لە قۆناغی گواستنەوەدایە', delivered: '✅ گەیشتە دەست مشتەری',
-    cta: '??️ بۆ بینینی هەموو کاڵاکان و چاودێری گەیاندن پەنجە لەم لینکە بدە:'
+    cta: '🗺️ بۆ بینینی هەموو کاڵاکان و چاودێری گەیاندن پەنجە لەم لینکە بدە:'
   };
 
   const statusText = st.status === 'delivered'
@@ -14682,7 +14687,7 @@ async function attemptAdminLogin() {
     saveState();
     closeModal('loginModal');
     enterAdminMode();
-    showToast('🛡️ هەژماری بەڕێوەبەر دروستکرا و جێگیر بوو');
+    showToast('??️ هەژماری بەڕێوەبەر دروستکرا و جێگیر بوو');
     return;
   }
 
