@@ -2886,13 +2886,6 @@
       <div class="form-group">
         <label class="form-label" data-t="exact_addr">ناونیشانی ورد</label>
         <input id="custAddr" class="form-input" placeholder="نموونە: گەڕەک، شەقام، کۆڵان، نزیک شوێنی دیار">
-        <input id="custGpsLat" type="hidden" value="">
-        <input id="custGpsLng" type="hidden" value="">
-        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
-          <button type="button" class="sm-btn blue" style="font-size:11.5px; padding:6px 10px;" onclick="captureCustomerOrderGps()">📍 دیاریکردنی شوێنم بە GPS (ئارەزوومەندانە)</button>
-          <button type="button" id="btnClearCustGps" class="sm-btn red hidden" style="font-size:11px; padding:5px 8px;" onclick="clearCustomerOrderGps()">✕ لابردن</button>
-        </div>
-        <div id="custGpsStatus" style="font-size:11.5px; color:#15803d; margin-top:4px; font-weight:700;"></div>
       </div>
 
       <div id="cartTotalsSummaryBox" class="cart-totals-box">
@@ -12762,8 +12755,8 @@ function submitOrder(channel) {
     nahyaId: totals.deliv.nahyaId || '',
     region: totals.deliv.fullRegionLabel,
     address: addr,
-    customerLat: (document.getElementById('custGpsLat')?.value || '').trim(),
-    customerLng: (document.getElementById('custGpsLng')?.value || '').trim(),
+    customerLat: '',
+    customerLng: '',
     items: itemsDetail,
     iqdSubtotal: totals.iqdSubtotal,
     usdSubtotal: totals.usdSubtotal,
@@ -13111,19 +13104,23 @@ function renderAdminOrders() {
         '<span style="font-size:11.5px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(o.ts) + '</span>' +
       '</div>' +
       '<div style="font-size:12.5px; margin-bottom:8px;">📞 ' + escapeHtml(o.customerPhone) + ' • 📍 ' + escapeHtml(o.region) + (o.address ? ' - ' + escapeHtml(o.address) : '') + '</div>' +
-      (o.deviceMeta ? (
-        '<details style="margin-bottom:8px; background:var(--soft-surface); border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:11.5px;">' +
-          '<summary style="cursor:pointer; font-weight:800; color:#475569;">🛡️ زانیاری ئامێر و ئایدی (تەنها بۆ بەڕێوبەر)</summary>' +
-          '<div style="margin-top:6px; line-height:1.7; direction:ltr; text-align:left; word-break:break-word;">' +
+      '<div style="margin-bottom:8px; background:rgba(15,23,42,0.04); border:1px solid #cbd5e1; border-radius:8px; padding:7px 9px; font-size:11.5px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">' +
+          '<strong style="color:#0f172a;">🛡️ زانیاری ئامێر و ئایدی (تەنها بۆ بەڕێوبەر)</strong>' +
+          '<button type="button" class="sm-btn blue" style="font-size:10.5px; padding:3px 7px;" onclick="copyAdminOrderDeviceMeta(\'' + oid + '\')">📋 کۆپی</button>' +
+        '</div>' +
+        (o.deviceMeta ? (
+          '<div style="line-height:1.65; direction:ltr; text-align:left; word-break:break-word; color:#1e293b;">' +
             '<div><strong>ID:</strong> ' + escapeHtml(o.deviceMeta.visitorId || '-') + '</div>' +
             '<div><strong>Device:</strong> ' + escapeHtml(o.deviceMeta.device || '-') + '</div>' +
             '<div><strong>IP:</strong> ' + escapeHtml(o.deviceMeta.ip || '—') + '</div>' +
             '<div><strong>Screen:</strong> ' + escapeHtml(o.deviceMeta.screen || '-') + ' | <strong>Lang/TZ:</strong> ' + escapeHtml([o.deviceMeta.lang, o.deviceMeta.timezone].filter(Boolean).join(' · ') || '-') + '</div>' +
-            '<div style="font-size:10.5px; color:var(--muted);">' + escapeHtml(o.deviceMeta.userAgent || '') + '</div>' +
-          '</div>' +
-          '<button type="button" class="sm-btn blue" style="margin-top:6px; font-size:11px; padding:4px 8px;" onclick="copyAdminOrderDeviceMeta(\'' + oid + '\')">📋 کۆپیکردنی زانیارییەکان</button>' +
-        '</details>'
-      ) : '') +
+            '<div style="font-size:10px; color:var(--muted);">' + escapeHtml(o.deviceMeta.userAgent || '') + '</div>' +
+          '</div>'
+        ) : (
+          '<div style="color:var(--muted); font-size:11px;">ℹ️ ئەم داواکارییە پێش زیادکردنی ئەم تایبەتمەندییە نێردراوە (بۆ داواکاری نوێیەکان بە خۆکاری تۆمار دەکرێت).</div>'
+        )) +
+      '</div>' +
       '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">' +
         (waDigits ? '<button type="button" class="sm-btn green" onclick="openCustomerWhatsAppByOrder(\'' + oid + '\')">💬 چوونە ناو واتسئاپی مشتەری</button>' : '') +
         '<button type="button" class="sm-btn messenger" onclick="openCustomerMessengerByOrder(\'' + oid + '\')">⚡ چوونە ناو مەسنجەری مشتەری</button>' +
