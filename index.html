@@ -8747,9 +8747,9 @@ function captureCurrentGpsLocation() {
     const url = 'https://maps.google.com/?q=' + lat + ',' + lng;
     document.getElementById('setMapLocation').value = url;
     state.mapLocation = url;
-    saveState();
+    saveState(false, true);
     applyShopProfile();
-    showToast('✅ لوکەیشنی ئێستا جێگیر کرا');
+    showToast('✅ لوکەیشنی دوکان و خاڵی ناردنی کاڵا جێگیر کرا');
   }, () => {
     showToast('⚠️ تکایە ڕێگە بە GPS بدە لە ڕێکخستنەکانی مۆبایل');
   }, { enableHighAccuracy: true, timeout: 10000 });
@@ -10664,6 +10664,31 @@ function getDeliveryDurationMsForRegion(govKey, regionStr) {
   return getDeliveryScheduleForRegion(govKey, regionStr).totalMs;
 }
 
+function getShopGpsCoords() {
+  const fallback = [36.1836, 45.1268];
+  const raw = String((typeof state !== 'undefined' && state.mapLocation) || '').trim();
+  if (!raw) return fallback;
+  const patterns = [
+    /[?&]q=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i,
+    /[?&]query=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i,
+    /[?&]ll=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i,
+    /@(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/,
+    /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+    /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/
+  ];
+  for (const rx of patterns) {
+    const m = raw.match(rx);
+    if (m) {
+      const lat = parseFloat(m[1]);
+      const lng = parseFloat(m[2]);
+      if (isFinite(lat) && isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        return [lat, lng];
+      }
+    }
+  }
+  return fallback;
+}
+
 function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
   const L = lang || 'ckb';
   const g = inferGovKeyFromRegion(govKey, regionStr);
@@ -10771,7 +10796,7 @@ function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
     : 1;
 
   const gpsCoordsMap = {
-    qaladiza: [36.1836, 45.1268],
+    qaladiza: getShopGpsCoords(),
     sangasar: [36.2356, 44.9714],
     ranya: [36.2564, 44.8819],
     chwarqurna: [36.2089, 44.8017],
@@ -11083,7 +11108,7 @@ function initInlineOrderGpsMaps(rootEl) {
   });
 }
 function interpolatePolylineAtFraction(coords, frac) {
-  if (!coords || !coords.length) return [36.1836, 45.1268];
+  if (!coords || !coords.length) return getShopGpsCoords();
   if (coords.length === 1 || frac <= 0) return coords[0];
   if (frac >= 1) return coords[coords.length - 1];
   const segLens = [];
@@ -11200,7 +11225,7 @@ function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
   const legendEl = document.getElementById('gpsMapRouteLegend');
   if (legendEl) legendEl.textContent = T.legend + ' — ' + route.stops.join(' ← ');
 
-  const destPt = (route.coords && route.coords.length) ? route.coords[route.coords.length - 1] : [36.1836, 45.1268];
+  const destPt = (route.coords && route.coords.length) ? route.coords[route.coords.length - 1] : getShopGpsCoords();
   const btnLbl = {
     ckb: { q: '📍 زووم لە قەڵادزێ', d: '🏁 شوێنی مەبەست', all: '🗺️ هەموو ڕێگاکە', gm: '🔗 کردنەوە لە Google Maps' },
     kmr: { q: '📍 زووم ل قەلادزێ', d: '🏁 جهێ مەبەستێ', all: '🗺️ هەمی رێک', gm: '🔗 ڤەکرن ل Google Maps' },
@@ -11276,7 +11301,7 @@ function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
     map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
 
     const bQ = document.getElementById('btnGpsZoomQaladiza');
-    if (bQ) bQ.onclick = () => map.flyTo([36.1836, 45.1268], 15, { duration: 1.0 });
+    if (bQ) bQ.onclick = () => map.flyTo(getShopGpsCoords(), 17, { duration: 1.0 });
     const bD = document.getElementById('btnGpsZoomDest');
     if (bD) bD.onclick = () => map.flyTo(destPt, 15, { duration: 1.0 });
     const bA = document.getElementById('btnGpsZoomAll');
