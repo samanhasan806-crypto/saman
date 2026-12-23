@@ -2998,13 +2998,14 @@
 </div>
 
 <div id="gpsRouteMapModal" class="modal" style="z-index:2850;">
-  <div class="modal-box" style="max-width:620px; padding:12px;">
+  <div class="modal-box" style="max-width:720px; padding:12px;">
     <div class="modal-head">
       <strong id="gpsMapModalTitle">🗺️ نەخشەی ڕێگای گەیاندن (GPS)</strong>
       <button type="button" class="close-x" onclick="closeModal('gpsRouteMapModal')">✕</button>
     </div>
     <div id="gpsMapStatusBar" style="font-size:12.5px; font-weight:800; padding:8px 10px; border-radius:8px; background:var(--soft-surface); border:1px solid var(--border); margin-bottom:8px;"></div>
-    <div id="gpsLeafletMapBox" style="width:100%; height:340px; border-radius:10px; border:1px solid var(--border); overflow:hidden; background:#e2e8f0;"></div>
+    <div id="gpsMapQuickActions" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+    <div id="gpsLeafletMapBox" style="width:100%; height:410px; border-radius:10px; border:1px solid var(--border); overflow:hidden; background:#e2e8f0;"></div>
     <div id="gpsMapRouteLegend" style="font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.5;"></div>
   </div>
 </div>
@@ -10971,7 +10972,7 @@ function renderVerticalDeliveryTrackHtml(orderId, govKey, qazaId, nahyaId, regio
     '</div>' +
     '<div class="delivery-track-meta">' + metaHtml + '</div>' +
     '<div class="delivery-node" style="margin-top:4px; color:' + (st.status === 'delivered' ? '#15803d' : 'var(--muted)') + ';">' + T.end + '</div>' +
-    '<div class="inline-gps-map-box" data-gps-order="' + safeId(orderId) + '" data-gps-gov="' + safeId(govKey || '') + '" data-gps-qaza="' + safeId(qazaId || '') + '" data-gps-nahya="' + safeId(nahyaId || '') + '" data-gps-region="' + escapeHtml(String(regionStr || '')).replace(/"/g, '&quot;') + '" data-gps-lang="' + escapeHtml(lang) + '" style="width:100%; height:175px; border-radius:10px; overflow:hidden; border:1px solid #bfdbfe; margin-top:8px; background:#f1f5f9;"></div>' +
+    '<div class="inline-gps-map-box" data-gps-order="' + safeId(orderId) + '" data-gps-gov="' + safeId(govKey || '') + '" data-gps-qaza="' + safeId(qazaId || '') + '" data-gps-nahya="' + safeId(nahyaId || '') + '" data-gps-region="' + escapeHtml(String(regionStr || '')).replace(/"/g, '&quot;') + '" data-gps-lang="' + escapeHtml(lang) + '" style="width:100%; height:215px; border-radius:10px; overflow:hidden; border:1px solid #93c5fd; margin-top:8px; background:#f1f5f9;"></div>' +
     '<button type="button" class="sm-btn blue" style="margin-top:5px; width:100%; font-size:10px; padding:4px 6px;" onclick="openOrderGpsMap(\'' + safeId(orderId) + '\', \'' + safeId(govKey || '') + '\', \'' + safeId(qazaId || '') + '\', \'' + safeId(nahyaId || '') + '\', \'' + escapeHtml(String(regionStr || '')).replace(/'/g, '') + '\')">🗺️ ' + (lang === 'ar' ? 'تكبير الخريطة (GPS)' : (lang === 'en' ? 'Fullscreen Map (GPS)' : (lang === 'kmr' ? 'مەزنکرنا نەخشەیێ (GPS)' : 'گەورەکردنی نەخشە (GPS)'))) + '</button>' +
   '</div>';
 }
@@ -10984,6 +10985,35 @@ function destroyInlineOrderGpsMaps() {
   }
   _inlineGpsMapInstances = [];
 }
+function createDeliveryBaseLayers(lang) {
+  const Lbl = {
+    ckb: { sat: '🛰️ سەتەلایت (ڕاستەقینە)', str: '🗺️ نەخشەی شەقام', osm: '🌍 OpenStreetMap' },
+    kmr: { sat: '🛰️ سەتەلایت (راستەقینە)', str: '🗺️ نەخشەیا جادان', osm: '🌍 OpenStreetMap' },
+    ar: { sat: '🛰️ قمر صناعي (حقيقي)', str: '🗺️ خريطة الشوارع', osm: '🌍 OpenStreetMap' },
+    en: { sat: '🛰️ Satellite (HD)', str: '🗺️ Street Map', osm: '🌍 OpenStreetMap' }
+  }[lang || 'ckb'] || { sat: '🛰️ Satellite', str: '🗺️ Streets', osm: '🌍 OSM' };
+
+  const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+    maxZoom: 20,
+    maxNativeZoom: 20,
+    attribution: '&copy; Google Maps'
+  });
+  const googleStreets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+    maxZoom: 20,
+    maxNativeZoom: 20,
+    attribution: '&copy; Google Maps'
+  });
+  const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  });
+  const baseMaps = {};
+  baseMaps[Lbl.sat] = googleHybrid;
+  baseMaps[Lbl.str] = googleStreets;
+  baseMaps[Lbl.osm] = osmLayer;
+  return { defaultLayer: googleHybrid, baseMaps };
+}
+
 function initInlineOrderGpsMaps(rootEl) {
   if (!rootEl || typeof L === 'undefined') return;
   destroyInlineOrderGpsMaps();
@@ -11000,39 +11030,51 @@ function initInlineOrderGpsMaps(rootEl) {
       const tr = getOrderTrackingRecord(orderId, govKey, regionStr);
       const st = computeOrderTrackingState(tr, route.borderFrac);
       mapBox.innerHTML = '';
-      const map = L.map(mapBox, { zoomControl: false, attributionControl: false, scrollWheelZoom: false });
+      const map = L.map(mapBox, {
+        zoomControl: true,
+        attributionControl: false,
+        scrollWheelZoom: true,
+        touchZoom: true,
+        dragging: true,
+        maxZoom: 20
+      });
       _inlineGpsMapInstances.push(map);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 17 }).addTo(map);
+      const layers = createDeliveryBaseLayers(lang);
+      layers.defaultLayer.addTo(map);
+      L.control.layers(layers.baseMaps, null, { position: 'topright', collapsed: true }).addTo(map);
+
       const frac = Math.max(0, Math.min(1, st.pct / 100));
       const split = buildSplitPolylinesAtFraction(route.coords, frac);
       if (split.remaining.length >= 2) {
-        L.polyline(split.remaining, { color: '#64748b', weight: 3.5, opacity: 0.6, dashArray: '6, 6' }).addTo(map);
+        L.polyline(split.remaining, { color: '#ffffff', weight: 6, opacity: 0.7 }).addTo(map);
+        L.polyline(split.remaining, { color: '#1e293b', weight: 3.5, opacity: 0.85, dashArray: '6, 6' }).addTo(map);
       }
       if (split.passed.length >= 2) {
-        L.polyline(split.passed, { color: '#16a34a', weight: 5, opacity: 0.92 }).addTo(map);
+        L.polyline(split.passed, { color: '#ffffff', weight: 8, opacity: 0.8 }).addTo(map);
+        L.polyline(split.passed, { color: '#16a34a', weight: 5, opacity: 0.96 }).addTo(map);
       }
       route.coords.forEach((pt, idx) => {
         const isStart = idx === 0;
         const isEnd = idx === route.coords.length - 1;
         L.circleMarker(pt, {
-          radius: (isStart || isEnd) ? 5.5 : 3.5,
-          color: '#0f172a', weight: 1,
-          fillColor: isEnd ? '#ef4444' : (isStart ? '#22c55e' : '#facc15'),
+          radius: (isStart || isEnd) ? 6 : 4,
+          color: '#ffffff', weight: 2,
+          fillColor: isEnd ? '#ef4444' : (isStart ? '#2563eb' : '#facc15'),
           fillOpacity: 1
-        }).addTo(map);
+        }).addTo(map).bindTooltip(route.stops[idx] || '', { permanent: false, direction: 'top' });
       });
       const truckPt = interpolatePolylineAtFraction(route.coords, frac);
       const truckIcon = L.divIcon({
         className: 'inline-truck-marker',
-        html: '<div style="font-size:20px; line-height:1; filter:drop-shadow(0 1px 3px rgba(0,0,0,0.45));">🚚</div>',
-        iconSize: [24, 24],
-        iconAnchor: [12, 12]
+        html: '<div style="font-size:21px; line-height:1; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.6));">🚚</div>',
+        iconSize: [26, 26],
+        iconAnchor: [13, 13]
       });
-      L.marker(truckPt, { icon: truckIcon }).addTo(map);
+      L.marker(truckPt, { icon: truckIcon, zIndexOffset: 500 }).addTo(map);
       try {
-        map.fitBounds(L.latLngBounds(route.coords), { padding: [18, 18] });
+        map.fitBounds(L.latLngBounds(route.coords), { padding: [22, 22], maxZoom: 14 });
       } catch (eB) {
-        map.setView(truckPt, 9);
+        map.setView(truckPt, 11);
       }
       setTimeout(() => { try { map.invalidateSize(); } catch (eS) {} }, 180);
     } catch (errM) {
@@ -11158,6 +11200,23 @@ function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
   const legendEl = document.getElementById('gpsMapRouteLegend');
   if (legendEl) legendEl.textContent = T.legend + ' — ' + route.stops.join(' ← ');
 
+  const destPt = (route.coords && route.coords.length) ? route.coords[route.coords.length - 1] : [36.1836, 45.1268];
+  const btnLbl = {
+    ckb: { q: '📍 زووم لە قەڵادزێ', d: '🏁 شوێنی مەبەست', all: '🗺️ هەموو ڕێگاکە', gm: '🔗 کردنەوە لە Google Maps' },
+    kmr: { q: '📍 زووم ل قەلادزێ', d: '🏁 جهێ مەبەستێ', all: '🗺️ هەمی رێک', gm: '🔗 ڤەکرن ل Google Maps' },
+    ar: { q: '📍 تكبير قلعة دزة', d: '🏁 وجهة التوصيل', all: '🗺️ كامل المسار', gm: '🔗 فتح في Google Maps' },
+    en: { q: '📍 Zoom Qaladiza', d: '🏁 Destination', all: '🗺️ Full Route', gm: '🔗 Open in Google Maps' }
+  }[lang] || { q: '📍 Qaladiza', d: '🏁 Destination', all: '🗺️ Full Route', gm: '🔗 Google Maps' };
+
+  const qaEl = document.getElementById('gpsMapQuickActions');
+  if (qaEl) {
+    qaEl.innerHTML =
+      '<button type="button" class="sm-btn blue" id="btnGpsZoomQaladiza" style="font-size:11px; padding:5px 9px;">' + btnLbl.q + '</button>' +
+      '<button type="button" class="sm-btn red" id="btnGpsZoomDest" style="font-size:11px; padding:5px 9px;">' + btnLbl.d + '</button>' +
+      '<button type="button" class="sm-btn" id="btnGpsZoomAll" style="font-size:11px; padding:5px 9px; background:#0f172a; color:#fff;">' + btnLbl.all + '</button>' +
+      '<a class="sm-btn green" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(destPt[0] + ',' + destPt[1]) + '" target="_blank" rel="noopener" style="font-size:11px; padding:5px 9px; text-decoration:none;">' + btnLbl.gm + '</a>';
+  }
+
   const modal = document.getElementById('gpsRouteMapModal');
   if (modal) modal.classList.add('open');
 
@@ -11173,41 +11232,56 @@ function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
       _gpsLeafletMapInstance = null;
     }
     mapBox.innerHTML = '';
-    const map = L.map(mapBox, { zoomControl: true });
+    const map = L.map(mapBox, {
+      zoomControl: true,
+      scrollWheelZoom: true,
+      touchZoom: true,
+      dragging: true,
+      maxZoom: 20
+    });
     _gpsLeafletMapInstance = map;
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18,
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(map);
+    const layers = createDeliveryBaseLayers(lang);
+    layers.defaultLayer.addTo(map);
+    L.control.layers(layers.baseMaps, null, { position: 'topright', collapsed: false }).addTo(map);
 
     const frac = Math.max(0, Math.min(1, st.pct / 100));
     const split = buildSplitPolylinesAtFraction(route.coords, frac);
 
     if (split.remaining.length >= 2) {
-      L.polyline(split.remaining, { color: '#64748b', weight: 4, opacity: 0.55, dashArray: '7, 7' }).addTo(map);
+      L.polyline(split.remaining, { color: '#ffffff', weight: 7, opacity: 0.7 }).addTo(map);
+      L.polyline(split.remaining, { color: '#1e293b', weight: 4, opacity: 0.85, dashArray: '7, 7' }).addTo(map);
     }
     if (split.passed.length >= 2) {
-      L.polyline(split.passed, { color: '#16a34a', weight: 6, opacity: 0.92 }).addTo(map);
+      L.polyline(split.passed, { color: '#ffffff', weight: 9, opacity: 0.85 }).addTo(map);
+      L.polyline(split.passed, { color: '#16a34a', weight: 6, opacity: 0.96 }).addTo(map);
     }
 
     route.coords.forEach((pt, idx) => {
       const isLast = idx === route.coords.length - 1;
       L.circleMarker(pt, {
-        radius: (idx === 0 || isLast) ? 7 : 5,
-        color: '#0f172a',
-        weight: 1.5,
+        radius: (idx === 0 || isLast) ? 7.5 : 5,
+        color: '#ffffff',
+        weight: 2,
         fillColor: (idx === 0) ? '#2563eb' : (isLast ? '#dc2626' : '#facc15'),
         fillOpacity: 1
       }).addTo(map).bindTooltip(route.stops[idx] || '', { permanent: false, direction: 'top' });
     });
 
     const carPos = interpolatePolylineAtFraction(route.coords, frac);
-    const carHtml = '<div style="font-size:24px; line-height:1; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));">🚚</div>';
-    const carIcon = L.divIcon({ html: carHtml, className: '', iconSize: [28, 28], iconAnchor: [14, 14] });
+    const carHtml = '<div style="font-size:26px; line-height:1; filter:drop-shadow(0 2px 5px rgba(0,0,0,0.65));">🚚</div>';
+    const carIcon = L.divIcon({ html: carHtml, className: '', iconSize: [30, 30], iconAnchor: [15, 15] });
     L.marker(carPos, { icon: carIcon, zIndexOffset: 500 }).addTo(map).bindPopup('<strong>' + (route.stops.join(' → ')) + '</strong>');
 
     const bounds = L.latLngBounds(route.coords);
-    map.fitBounds(bounds, { padding: [26, 26] });
+    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+
+    const bQ = document.getElementById('btnGpsZoomQaladiza');
+    if (bQ) bQ.onclick = () => map.flyTo([36.1836, 45.1268], 15, { duration: 1.0 });
+    const bD = document.getElementById('btnGpsZoomDest');
+    if (bD) bD.onclick = () => map.flyTo(destPt, 15, { duration: 1.0 });
+    const bA = document.getElementById('btnGpsZoomAll');
+    if (bA) bA.onclick = () => map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+    setTimeout(() => { try { map.invalidateSize(); } catch (eS) {} }, 220);
   }, 120);
 }
 
