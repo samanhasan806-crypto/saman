@@ -13573,7 +13573,7 @@ function compressVideoFileWithPreset(file, presetKey = 'medium') {
   });
 }
 
-async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vidPreset = 'medium') {
+async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vidPreset = 'medium', ikFolder = '/products') {
   const files = Array.from(fileList || []).slice(0, maxCount);
   const out = [];
   for (const file of files) {
@@ -13588,7 +13588,7 @@ async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vi
         let uploadedToCloud = false;
         if (isImageKitReady()) {
           try {
-            finalUrl = await uploadDataUrlToImageKit(finalUrl, file.name || ('img_' + Date.now() + '.jpg'), '/products');
+            finalUrl = await uploadDataUrlToImageKit(finalUrl, file.name || ('img_' + Date.now() + '.jpg'), ikFolder || '/products');
             uploadedToCloud = true;
             window._lastImageKitError = '';
           } catch (ikErr) {
@@ -13615,14 +13615,14 @@ async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vi
   return out;
 }
 
-function openMediaQualitySelector(files, maxCount, onReady) {
+function openMediaQualitySelector(files, maxCount, onReady, ikFolder = '/products') {
   const list = Array.from(files || []).slice(0, maxCount);
   if (!list.length) return;
   const imgCount = list.filter(f => !f.type || !f.type.startsWith('video/')).length;
   const vidCount = list.filter(f => f.type && f.type.startsWith('video/')).length;
   const totalBytes = list.reduce((s, f) => s + (f.size || 0), 0);
 
-  pendingQualityTask = { list, maxCount, totalBytes, onReady };
+  pendingQualityTask = { list, maxCount, totalBytes, onReady, ikFolder: ikFolder || '/products' };
 
   const parts = [];
   if (imgCount > 0) parts.push(localizeDigits(imgCount) + ' وێنە');
@@ -13647,7 +13647,7 @@ async function confirmMediaQualitySelection() {
   document.getElementById('mqConfirmBtn').disabled = true;
   document.getElementById('mqCancelBtn').disabled = true;
 
-  const mediaList = await readFilesAsMediaList(task.list, task.maxCount, imgPreset, vidPreset);
+  const mediaList = await readFilesAsMediaList(task.list, task.maxCount, imgPreset, vidPreset, task.ikFolder || '/products');
   const approxOutBytes = mediaList.reduce((s, m) => s + Math.round((m.url ? m.url.length : 0) * 0.75), 0);
   pendingQualityTask = null;
   closeModal('mediaQualityModal');
@@ -13682,7 +13682,7 @@ async function previewNewProductMedia(e) {
   openMediaQualitySelector(files, slotsLeft, (mediaList) => {
     pendingProductMedia = pendingProductMedia.concat(mediaList).slice(0, MAX_PRODUCT_MEDIA);
     renderMediaPreviewChips('newProdPreview', pendingProductMedia, 'removeNewProductMediaChip');
-  });
+  }, '/products');
 }
 
 async function publishProduct() {
@@ -14046,7 +14046,7 @@ async function previewNoteMedia(e) {
   openMediaQualitySelector(files, slotsLeft, (mediaList) => {
     pendingNoteMedia = pendingNoteMedia.concat(mediaList).slice(0, MAX_PRODUCT_MEDIA);
     renderMediaPreviewChips('npMediaPreview', pendingNoteMedia, 'removeNoteMediaChip');
-  });
+  }, '/posts');
 }
 
 async function publishTextPost() {
@@ -14194,7 +14194,7 @@ async function handleEditMediaAdd(e) {
   openMediaQualitySelector(files, slots, (added) => {
     pendingEditMedia = pendingEditMedia.concat(added).slice(0, MAX_PRODUCT_MEDIA);
     renderEditMediaChips();
-  });
+  }, (document.getElementById('editItemKind')?.value === 'note' ? '/posts' : '/products'));
 }
 
 function saveEditedItem() {
@@ -14263,7 +14263,7 @@ async function publishStory() {
     applyShopProfile();
     renderAdminStoriesList();
     showToast('⭕ ستۆری بڵاوکرایەوە و بۆ بینەران هاوبەش بوو');
-  });
+  }, '/stories');
 }
 
 function renderAdminStoriesList() {
@@ -14520,7 +14520,7 @@ async function handleCoverFileChange(e) {
       applyShopProfile();
       showToast('🖼️ وێنەی کەڤەر نوێکرایەوە');
     }
-  });
+  }, '/cover');
 }
 
 function confirmCoverVideoUpload(withSound) {
@@ -14553,7 +14553,7 @@ async function updateProfileMedia(e, target) {
       renderFeed();
       showToast('📷 وێنەی پڕۆفایل نوێکرایەوە');
     }
-  });
+  }, '/profile');
 }
 
 async function deleteProfileAvatar() {
@@ -14687,7 +14687,7 @@ async function attemptAdminLogin() {
     saveState();
     closeModal('loginModal');
     enterAdminMode();
-    showToast('??️ هەژماری بەڕێوەبەر دروستکرا و جێگیر بوو');
+    showToast('🛡️ هەژماری بەڕێوەبەر دروستکرا و جێگیر بوو');
     return;
   }
 
