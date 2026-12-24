@@ -3548,7 +3548,19 @@ function deleteImageKitFileViaServer(fileId, fileUrl) {
     let delUrl = ik.appsScriptUrl + sep + 'action=imagekitDelete';
     if (fid) delUrl += '&fileId=' + encodeURIComponent(fid);
     if (furl && /^https:\/\/ik\.imagekit\.io\//i.test(furl)) delUrl += '&fileUrl=' + encodeURIComponent(furl.split('?')[0]);
-    fetch(delUrl, { method: 'GET', cache: 'no-store', redirect: 'follow' }).catch(() => {});
+    fetch(delUrl, { method: 'GET', cache: 'no-store', redirect: 'follow' })
+      .then(r => r.json().catch(() => null))
+      .then(res => {
+        if (!res || typeof res !== 'object') return;
+        if (res.ok === true) {
+          showToast('🗑️ وێنەکە لە ImageKitـیش سڕایەوە');
+        } else if (res.status === 'ready') {
+          showToast('⚠️ سێرڤەر نوێ نەکراوەتەوە! لە Apps Script وەشانی نوێ Deploy بکە');
+        } else if (res.error) {
+          showToast('⚠️ ImageKit: ' + res.error);
+        }
+      })
+      .catch(() => {});
   } catch (e) {}
 }
 
@@ -8207,11 +8219,19 @@ function renderMediaPreviewChips(boxId, mediaArr, removeFnName) {
 }
 
 function removeNewProductMediaChip(idx) {
+  const removed = pendingProductMedia[idx];
+  if (removed && (removed.ikFileId || (typeof removed.url === 'string' && removed.url.includes('ik.imagekit.io/')))) {
+    deleteImageKitFileViaServer(removed.ikFileId || '', removed.url || '');
+  }
   pendingProductMedia.splice(idx, 1);
   renderMediaPreviewChips('newProdPreview', pendingProductMedia, 'removeNewProductMediaChip');
 }
 
 function removeNoteMediaChip(idx) {
+  const removed = pendingNoteMedia[idx];
+  if (removed && (removed.ikFileId || (typeof removed.url === 'string' && removed.url.includes('ik.imagekit.io/')))) {
+    deleteImageKitFileViaServer(removed.ikFileId || '', removed.url || '');
+  }
   pendingNoteMedia.splice(idx, 1);
   renderMediaPreviewChips('npMediaPreview', pendingNoteMedia, 'removeNoteMediaChip');
 }
@@ -14330,7 +14350,20 @@ function saveEditedItem() {
   item.title = (document.getElementById('editTitle').value || '').trim();
   item.year = normalizeYearValue(document.getElementById('editYear').value, item.createdAt);
   item.videoSound = !!document.getElementById('editVideoSound').checked;
-  item.media = pendingEditMedia.slice(0, MAX_PRODUCT_MEDIA);
+  const oldMediaArr = Array.isArray(item.media) ? item.media : [];
+  const nextMediaArr = pendingEditMedia.slice(0, MAX_PRODUCT_MEDIA);
+  const keptUrls = new Set(nextMediaArr.map(m => m && m.url ? String(m.url).split('?')[0] : '').filter(Boolean));
+  const keptIds = new Set(nextMediaArr.map(m => m && m.ikFileId ? String(m.ikFileId) : '').filter(Boolean));
+  oldMediaArr.forEach(m => {
+    if (!m) return;
+    const mUrl = m.url ? String(m.url).split('?')[0] : '';
+    const mId = m.ikFileId ? String(m.ikFileId) : '';
+    const stillKept = (mId && keptIds.has(mId)) || (mUrl && keptUrls.has(mUrl));
+    if (!stillKept && (mId || (mUrl && mUrl.includes('ik.imagekit.io/')))) {
+      deleteImageKitFileViaServer(mId, mUrl);
+    }
+  });
+  item.media = nextMediaArr;
 
   if (kind === 'note') {
     item.body = (document.getElementById('editDesc').value || '').trim();
