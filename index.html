@@ -1546,7 +1546,7 @@
     border-radius: 99px; padding: 1px 6px; font-size: 9.5px; font-weight: 900; margin-top: 3px;
   }
 </style>
-<script id="embedded-db-config" type="application/json">{"url":"","node":"","providerType":"auto","apiKey":"","otpEndpoint":"https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec","serverApiKey":""}</script>
+<script id="embedded-db-config" type="application/json">{"url": "https://saman-hasan-default-rtdb.europe-west1.firebasedatabase.app", "node": "saman-hasan", "providerType": "auto", "apiKey": "", "otpEndpoint": "https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec", "serverApiKey": ""}</script>
 <script id="embedded-site-snapshot" type="application/json">{}</script>
 </head>
 <body>
@@ -3423,16 +3423,17 @@ const LOCAL_DARK_MODE_KEY = 'qaladiza_local_dark_mode_v1';
 const IMAGEKIT_ENDPOINT_STORAGE = 'qaladiza_imagekit_endpoint_v1';
 const IMAGEKIT_PUBLIC_KEY_STORAGE = 'qaladiza_imagekit_public_key_v1';
 const DEFAULT_IMAGEKIT_ENDPOINT = 'https://ik.imagekit.io/3i0zpl0yj';
+const DEFAULT_IMAGEKIT_PUBLIC_KEY = 'public_TFtKrchA+XgD+Fxdobo7OQuFhnw=';
 
 function getImageKitConfig() {
   try {
     const endpoint = (localStorage.getItem(IMAGEKIT_ENDPOINT_STORAGE) || DEFAULT_IMAGEKIT_ENDPOINT).trim().replace(/\/+$/, '');
-    const publicKey = (localStorage.getItem(IMAGEKIT_PUBLIC_KEY_STORAGE) || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+    const publicKey = (localStorage.getItem(IMAGEKIT_PUBLIC_KEY_STORAGE) || DEFAULT_IMAGEKIT_PUBLIC_KEY).trim().replace(/^['"]+|['"]+$/g, '').trim();
     const cfg = typeof getAllUniversalDbConfig === 'function' ? getAllUniversalDbConfig() : {};
     const appsScriptUrl = (cfg.otpEndpoint || '').trim();
     return { endpoint, publicKey, appsScriptUrl };
   } catch (e) {
-    return { endpoint: DEFAULT_IMAGEKIT_ENDPOINT, publicKey: '', appsScriptUrl: '' };
+    return { endpoint: DEFAULT_IMAGEKIT_ENDPOINT, publicKey: DEFAULT_IMAGEKIT_PUBLIC_KEY, appsScriptUrl: '' };
   }
 }
 
