@@ -13841,15 +13841,34 @@ function cancelMediaQualitySelection() {
   closeModal('mediaQualityModal');
 }
 
+function buildDatedImageKitFolder(baseFolder, tsMs, seedId) {
+  const d = new Date(Number(tsMs) || Date.now());
+  const pad = n => String(n).padStart(2, '0');
+  const datePart = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const timePart = pad(d.getHours()) + '-' + pad(d.getMinutes()) + '-' + pad(d.getSeconds());
+  const cleanSeed = String(seedId || Math.random().toString(36).slice(2, 6))
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(-4) || Math.random().toString(36).slice(2, 6);
+  const root = String(baseFolder || '/products').replace(/\/+$/, '');
+  return root + '/' + datePart + '_' + timePart + '_' + cleanSeed;
+}
+
+window._pendingProductIkFolder = '';
+
 async function previewNewProductMedia(e) {
   const files = Array.from(e.target.files || []);
   if (!files.length) return;
   const slotsLeft = MAX_PRODUCT_MEDIA - pendingProductMedia.length;
   if (slotsLeft <= 0) { showToast('⚠️ زۆرترین ڕێژە ٦ فایلە'); return; }
+  if (!window._pendingProductIkFolder || pendingProductMedia.length === 0) {
+    const nowMs = (typeof getSimulatedNowMs === 'function') ? getSimulatedNowMs() : Date.now();
+    window._pendingProductIkFolder = buildDatedImageKitFolder('/products', nowMs);
+  }
+  const targetFolder = window._pendingProductIkFolder;
   openMediaQualitySelector(files, slotsLeft, (mediaList) => {
     pendingProductMedia = pendingProductMedia.concat(mediaList).slice(0, MAX_PRODUCT_MEDIA);
     renderMediaPreviewChips('newProdPreview', pendingProductMedia, 'removeNewProductMediaChip');
-  }, '/products');
+  }, targetFolder);
 }
 
 async function publishProduct() {
@@ -13872,12 +13891,14 @@ async function publishProduct() {
     title, cat, model, currency, price, year, pinned, desc,
     available: true,
     media: pendingProductMedia.slice(0, MAX_PRODUCT_MEDIA),
+    ikFolder: window._pendingProductIkFolder || '',
     videoSound,
     createdAt: nowMs,
     autoDateStamp: formatPlainStamp(nowMs)
   });
 
   pendingProductMedia = [];
+  window._pendingProductIkFolder = '';
   document.getElementById('pTitle').value = '';
   document.getElementById('pModel').value = '';
   document.getElementById('pPrice').value = '';
@@ -14371,10 +14392,24 @@ async function handleEditMediaAdd(e) {
   const files = Array.from(e.target.files || []);
   const slots = MAX_PRODUCT_MEDIA - pendingEditMedia.length;
   if (!files.length || slots <= 0) return;
+  const kind = document.getElementById('editItemKind')?.value;
+  let targetFolder = '/posts';
+  if (kind !== 'note') {
+    const id = document.getElementById('editItemId')?.value;
+    const prod = (state.products || []).find(x => x && x.id === id);
+    if (prod) {
+      if (!prod.ikFolder) {
+        prod.ikFolder = buildDatedImageKitFolder('/products', prod.createdAt || Date.now(), prod.id);
+      }
+      targetFolder = prod.ikFolder;
+    } else {
+      targetFolder = buildDatedImageKitFolder('/products', Date.now());
+    }
+  }
   openMediaQualitySelector(files, slots, (added) => {
     pendingEditMedia = pendingEditMedia.concat(added).slice(0, MAX_PRODUCT_MEDIA);
     renderEditMediaChips();
-  }, (document.getElementById('editItemKind')?.value === 'note' ? '/posts' : '/products'));
+  }, targetFolder);
 }
 
 function saveEditedItem() {
