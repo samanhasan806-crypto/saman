@@ -13499,10 +13499,35 @@ async function deleteAllRepeatCustomers() {
   renderRepeatCustomers();
 }
 
+let _isPruningExpiredStories = false;
 function getValidStories() {
   const now = Date.now();
   const limitMs = 100 * 3600 * 1000;
-  return state.stories.filter(s => (now - Number(s.createdAt || 0)) < limitMs);
+  const all = Array.isArray(state.stories) ? state.stories : [];
+  const valid = [];
+  const expired = [];
+  all.forEach(s => {
+    if (!s) return;
+    if ((now - Number(s.createdAt || 0)) < limitMs) valid.push(s);
+    else expired.push(s);
+  });
+  if (expired.length > 0 && !_isPruningExpiredStories && typeof validateCurrentDeviceAdminAccess === 'function' && validateCurrentDeviceAdminAccess()) {
+    _isPruningExpiredStories = true;
+    try {
+      expired.forEach(st => {
+        if (st.id) recordDeletedTombstone(st.id);
+        deleteImageKitFileViaServer(st.ikFileId || '', st.url || '');
+      });
+      state.stories = valid;
+      saveState(false, true);
+      if (typeof pushStateToUniversalDb === 'function') {
+        setTimeout(() => { pushStateToUniversalDb(true); }, 300);
+      }
+    } catch (e) {} finally {
+      _isPruningExpiredStories = false;
+    }
+  }
+  return valid;
 }
 
 function compressImageDataUrlIfNeeded(dataUrl, maxDim = 1280, quality = 0.82) {
@@ -14266,7 +14291,13 @@ async function deleteItem(kind, id) {
     recordDeletedTombstone(realId);
     recordDeletedTombstone(id);
     state.textPosts = state.textPosts.filter(x => !matchId(x));
-    if (state.postInteractions) delete state.postInteractions['note_' + realId];
+    if (state.postInteractions) {
+      delete state.postInteractions['note_' + realId];
+      delete state.postInteractions['note_' + id];
+    }
+    if (Array.isArray(state.productInteractions)) {
+      state.productInteractions = state.productInteractions.filter(pi => pi && pi.productId !== realId && pi.postId !== realId && safeId(pi.productId || pi.postId || '') !== id);
+    }
   } else {
     const targetProd = state.products.find(matchId);
     const realId = targetProd ? targetProd.id : id;
@@ -14276,9 +14307,16 @@ async function deleteItem(kind, id) {
     state.products = state.products.filter(x => !matchId(x));
     state.cart = (state.cart || []).filter(c => c.id !== realId && safeId(c.id) !== id);
     state.saved = (state.saved || []).filter(sid => sid !== realId && safeId(sid) !== id);
-    if (state.postInteractions) delete state.postInteractions['prod_' + realId];
+    if (state.postInteractions) {
+      delete state.postInteractions['prod_' + realId];
+      delete state.postInteractions['prod_' + id];
+    }
+    if (Array.isArray(state.productInteractions)) {
+      state.productInteractions = state.productInteractions.filter(pi => pi && pi.productId !== realId && pi.postId !== realId && safeId(pi.productId || pi.postId || '') !== id);
+    }
   }
   saveState(false, true);
+  if (typeof pushStateToUniversalDb === 'function') pushStateToUniversalDb(true);
   renderFeed();
   updateBadges();
   renderAdminCommentsList();
@@ -14457,6 +14495,7 @@ async function deleteStory(id) {
   recordDeletedTombstone(id);
   state.stories = state.stories.filter(s => s.id !== id && safeId(s.id) !== id);
   saveState(false, true);
+  if (typeof pushStateToUniversalDb === 'function') pushStateToUniversalDb(true);
   applyShopProfile();
   renderAdminStoriesList();
   renderRestoreArchiveList();
@@ -14473,6 +14512,7 @@ async function deleteAllStories() {
   });
   state.stories = [];
   saveState(false, true);
+  if (typeof pushStateToUniversalDb === 'function') pushStateToUniversalDb(true);
   applyShopProfile();
   renderAdminStoriesList();
   renderRestoreArchiveList();
