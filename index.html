@@ -3529,7 +3529,37 @@ async function uploadDataUrlToImageKit(dataUrl, fileName = 'img.jpg', folder = '
   if (!upResp.ok || !upJson || !upJson.url) {
     throw new Error((upJson && upJson.message) || ('Upload HTTP ' + upResp.status));
   }
+  window._lastUploadedIkFileId = String(upJson.fileId || '');
   return upJson.url + '?tr=w-1000,q-80,f-auto';
+}
+
+const _ikDeleteSentSet = new Set();
+function deleteImageKitFileViaServer(fileId, fileUrl) {
+  try {
+    const ik = getImageKitConfig();
+    if (!ik || !ik.appsScriptUrl || !isSafeHttpsEndpointUrl(ik.appsScriptUrl)) return;
+    const fid = String(fileId || '').trim();
+    const furl = String(fileUrl || '').trim();
+    if (!fid && !/^https:\/\/ik\.imagekit\.io\//i.test(furl)) return;
+    const dedupKey = fid || furl;
+    if (_ikDeleteSentSet.has(dedupKey)) return;
+    _ikDeleteSentSet.add(dedupKey);
+    const sep = ik.appsScriptUrl.includes('?') ? '&' : '?';
+    let delUrl = ik.appsScriptUrl + sep + 'action=imagekitDelete';
+    if (fid) delUrl += '&fileId=' + encodeURIComponent(fid);
+    if (furl && /^https:\/\/ik\.imagekit\.io\//i.test(furl)) delUrl += '&fileUrl=' + encodeURIComponent(furl.split('?')[0]);
+    fetch(delUrl, { method: 'GET', cache: 'no-store', redirect: 'follow' }).catch(() => {});
+  } catch (e) {}
+}
+
+function cleanupImageKitMediaList(mediaList) {
+  if (!Array.isArray(mediaList)) return;
+  mediaList.forEach(m => {
+    if (!m) return;
+    if (m.ikFileId || (typeof m.url === 'string' && m.url.includes('ik.imagekit.io/'))) {
+      deleteImageKitFileViaServer(m.ikFileId || '', m.url || '');
+    }
+  });
 }
 
 const IMGBB_API_KEY_STORAGE = 'qaladiza_imgbb_api_key_v1';
@@ -13292,6 +13322,59 @@ function toggleSelectAllAdminOrders(checked) {
   renderAdminOrders();
 }
 
+async function purgeOrdersFromFirebaseDb(orderIds, knownInboxKeys = []) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const cfg = getAllUniversalDbConfig();
+  if (!cfg || !cfg.url || detectDbProvider(cfg) !== 'firebase') return;
+  const idSet = new Set((orderIds || []).filter(Boolean));
+  if (!idSet.size && (!knownInboxKeys || !knownInboxKeys.length)) return;
+  const base = cfg.url.replace(/\.json$/i, '').replace(/\/+$/, '');
+  const nodePrefix = cfg.node ? ('/' + cfg.node.replace(/^\/+|\/+$/g, '')) : '';
+  const authQs = cfg.apiKey ? ('?auth=' + encodeURIComponent(cfg.apiKey)) : '';
+  const tasks = [];
+
+  // 1) Delete known inbox order keys immediately
+  const deletedKeys = new Set();
+  (knownInboxKeys || []).forEach(fbKey => {
+    if (!fbKey || deletedKeys.has(fbKey)) return;
+    deletedKeys.add(fbKey);
+    tasks.push(deleteFromFirebaseInboxPath('orders/' + fbKey));
+  });
+
+  // 2) Scan Firebase inbox/orders to remove any matching order IDs even if _fbInboxKey was missing
+  if (idSet.size > 0) {
+    try {
+      const inboxListUrl = base + (cfg.node ? (nodePrefix + '_inbox/') : '/inbox/') + 'orders.json' + authQs;
+      const resp = await fetch(inboxListUrl, { cache: 'no-store' });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && typeof data === 'object') {
+          Object.entries(data).forEach(([fbKey, o]) => {
+            if (!o || !o.id) return;
+            if (idSet.has(o.id) && !deletedKeys.has(fbKey)) {
+              deletedKeys.add(fbKey);
+              tasks.push(deleteFromFirebaseInboxPath('orders/' + fbKey));
+            }
+          });
+        }
+      }
+    } catch (e) {}
+
+    // 3) Remove matching orderTrackings entries from BOTH main node and _tracking node
+    idSet.forEach(oid => {
+      const safeOid = encodeURIComponent(String(oid));
+      const mainTrUrl = base + nodePrefix + '/orderTrackings/' + safeOid + '.json' + authQs;
+      const liteTrUrl = base + (cfg.node ? (nodePrefix + '_tracking') : '/tracking') + '/orderTrackings/' + safeOid + '.json' + authQs;
+      tasks.push(fetch(mainTrUrl, { method: 'DELETE' }).catch(() => {}));
+      tasks.push(fetch(liteTrUrl, { method: 'DELETE' }).catch(() => {}));
+    });
+  }
+
+  if (tasks.length) {
+    await Promise.allSettled(tasks);
+  }
+}
+
 async function deleteSelectedAdminOrders() {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ids = Array.from(window._selectedAdminOrderIds);
@@ -13301,36 +13384,48 @@ async function deleteSelectedAdminOrders() {
   }
   if (!(await openConfirmModal('دڵنیایت دەتەوێت ' + localizeDigits(ids.length) + ' داواکاری دیاریکراو لە لای خۆت و لە داتابەیس بسڕیتەوە؟'))) return;
   const idSet = new Set(ids);
-  const delPromises = [];
+  const inboxKeys = [];
   state.orders.forEach(o => {
     if (idSet.has(o.id)) {
       recordDeletedTombstone(o.id);
       markLocalDeletedOrderId(o.id);
-      if (o._fbInboxKey) delPromises.push(deleteFromFirebaseInboxPath('orders/' + o._fbInboxKey));
+      if (o._fbInboxKey) inboxKeys.push(o._fbInboxKey);
+    }
+  });
+  ids.forEach(id => {
+    recordDeletedTombstone(id);
+    markLocalDeletedOrderId(id);
+    if (state.orderTrackings && typeof state.orderTrackings === 'object') {
+      delete state.orderTrackings[id];
     }
   });
   state.orders = state.orders.filter(o => !idSet.has(o.id));
   window._selectedAdminOrderIds.clear();
   saveState(false, true);
-  if (delPromises.length) await Promise.allSettled(delPromises);
+  await purgeOrdersFromFirebaseDb(ids, inboxKeys);
+  try { await pushOrderTrackingsLite(); } catch (e) {}
   pushStateToUniversalDb(true);
   renderAdminOrders();
-  showToast('🗑️ ' + localizeDigits(ids.length) + ' داواکاری بە سەرکەوتوویی سڕانەوە');
+  showToast('🗑️ ' + localizeDigits(ids.length) + ' داواکاری بە تەواوی لە لای خۆت و داتابەیس سڕانەوە');
 }
 
 async function deleteAdminOrder(orderId) {
+  if (!validateCurrentDeviceAdminAccess()) return;
   if (!(await openConfirmModal('ئەم داواکارییە لە لای خۆت و لە ناو داتابەیس بسڕدرێتەوە؟'))) return;
   const target = state.orders.find(o => o.id === orderId);
+  const inboxKeys = (target && target._fbInboxKey) ? [target._fbInboxKey] : [];
   recordDeletedTombstone(orderId);
   markLocalDeletedOrderId(orderId);
-  if (target && target._fbInboxKey) {
-    await deleteFromFirebaseInboxPath('orders/' + target._fbInboxKey);
+  if (state.orderTrackings && typeof state.orderTrackings === 'object') {
+    delete state.orderTrackings[orderId];
   }
   state.orders = state.orders.filter(o => o.id !== orderId);
   saveState(false, true);
+  await purgeOrdersFromFirebaseDb([orderId], inboxKeys);
+  try { await pushOrderTrackingsLite(); } catch (e) {}
   pushStateToUniversalDb(true);
   renderAdminOrders();
-  showToast('🗑️ داواکارییەکە لە لای خۆت و داتابەیس سڕایەوە');
+  showToast('🗑️ داواکارییەکە بە تەواوی لە لای خۆت و داتابەیس سڕایەوە');
 }
 
 function renderRepeatCustomers() {
@@ -13610,9 +13705,12 @@ async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vi
       if (rawUrl) {
         let finalUrl = await compressImageWithPreset(rawUrl, imgPreset);
         let uploadedToCloud = false;
+        let uploadedIkFileId = '';
         if (isImageKitReady()) {
           try {
+            window._lastUploadedIkFileId = '';
             finalUrl = await uploadDataUrlToImageKit(finalUrl, file.name || ('img_' + Date.now() + '.jpg'), ikFolder || '/products');
+            uploadedIkFileId = window._lastUploadedIkFileId || '';
             uploadedToCloud = true;
             window._lastImageKitError = '';
           } catch (ikErr) {
@@ -13632,7 +13730,7 @@ async function readFilesAsMediaList(fileList, maxCount, imgPreset = 'medium', vi
             }
           }
         }
-        out.push({ type: 'image', url: finalUrl });
+        out.push(uploadedIkFileId ? { type: 'image', url: finalUrl, ikFileId: uploadedIkFileId } : { type: 'image', url: finalUrl });
       }
     }
   }
@@ -14144,7 +14242,7 @@ async function deleteItem(kind, id) {
   if (kind === 'note') {
     const targetNote = state.textPosts.find(matchId);
     const realId = targetNote ? targetNote.id : id;
-    if (targetNote) archiveItemToRestorePool('note', targetNote);
+    if (targetNote) { archiveItemToRestorePool('note', targetNote); cleanupImageKitMediaList(targetNote.media); }
     recordDeletedTombstone(realId);
     recordDeletedTombstone(id);
     state.textPosts = state.textPosts.filter(x => !matchId(x));
@@ -14152,7 +14250,7 @@ async function deleteItem(kind, id) {
   } else {
     const targetProd = state.products.find(matchId);
     const realId = targetProd ? targetProd.id : id;
-    if (targetProd) archiveItemToRestorePool('product', targetProd);
+    if (targetProd) { archiveItemToRestorePool('product', targetProd); cleanupImageKitMediaList(targetProd.media); }
     recordDeletedTombstone(realId);
     recordDeletedTombstone(id);
     state.products = state.products.filter(x => !matchId(x));
@@ -14274,6 +14372,7 @@ async function publishStory() {
         id: 'st_' + (now + i) + '_' + Math.random().toString(36).slice(2, 6),
         type: m.type,
         url: m.url,
+        ikFileId: m.ikFileId || '',
         caption,
         likes: 0,
         hearts: 0,
@@ -14320,6 +14419,7 @@ async function deleteStory(id) {
   if (targetStory) {
     archiveItemToRestorePool('story', targetStory);
     recordDeletedTombstone(targetStory.id);
+    deleteImageKitFileViaServer(targetStory.ikFileId || '', targetStory.url || '');
   }
   recordDeletedTombstone(id);
   state.stories = state.stories.filter(s => s.id !== id && safeId(s.id) !== id);
@@ -14336,6 +14436,7 @@ async function deleteAllStories() {
   (state.stories || []).forEach(st => {
     archiveItemToRestorePool('story', st);
     if (st && st.id) recordDeletedTombstone(st.id);
+    if (st) deleteImageKitFileViaServer(st.ikFileId || '', st.url || '');
   });
   state.stories = [];
   saveState(false, true);
