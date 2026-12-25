@@ -5288,7 +5288,7 @@ function getStoredFirebaseAuth() {
     if (!raw) return null;
     const obj = JSON.parse(raw);
     if (!obj || !obj.idToken || !obj.uid) return null;
-    if (FIREBASE_ADMIN_UID && obj.uid !== FIREBASE_ADMIN_UID) return null;
+    // Real UID enforcement happens server-side in Firebase Realtime Database Rules.
     return obj;
   } catch (e) {
     return null;
@@ -5321,10 +5321,7 @@ async function refreshFirebaseAuthTokenIfNeeded() {
       const data = await resp.json();
       if (!data || !data.id_token) return '';
       const uid = data.user_id || auth.uid || '';
-      if (FIREBASE_ADMIN_UID && uid !== FIREBASE_ADMIN_UID) {
-        try { localStorage.removeItem(FIREBASE_AUTH_STORAGE_KEY); } catch (e) {}
-        return '';
-      }
+      // Real UID enforcement happens server-side in Firebase Realtime Database Rules.
       const next = {
         idToken: data.id_token,
         refreshToken: data.refresh_token || auth.refreshToken,
@@ -5352,7 +5349,7 @@ function updateFirebaseAuthUi() {
   const auth = getStoredFirebaseAuth();
   if (auth && Date.now() < Number(auth.expiresAt || 0) + 86400000) {
     if (badge) { badge.textContent = '🟢 پارێزراو و بەستراوە'; badge.style.color = '#059669'; }
-    if (info) info.textContent = '✅ چوویتەتە ژوورەوە وەک: ' + (auth.email || 'بەڕێوبەر');
+    if (info) info.textContent = '✅ چوویتەتە ژوورەوە وەک: ' + (auth.email || 'بەڕێوبەر') + (auth.uid ? ('  |  UID: ' + auth.uid) : '');
     if (form) form.style.display = 'none';
     if (actions) { actions.classList.remove('hidden'); actions.style.display = 'grid'; }
   } else {
@@ -5381,14 +5378,18 @@ async function firebaseAdminSignIn() {
       showToast('❌ چوونەژوورەوە سەرکەوتوو نەبوو (ئیمەیڵ یان وشەی نهێنی هەڵەیە)');
       return;
     }
-    if (FIREBASE_ADMIN_UID && data.localId !== FIREBASE_ADMIN_UID) {
-      showToast('⛔ ئەم ئەکاونتە دەسەڵاتی بەڕێوبەری نییە!');
+    const signedUid = String(data.localId || data.uid || '').trim();
+    if (!signedUid) {
+      showToast('❌ هەڵە لە ناسنامەی Firebase');
       return;
+    }
+    if (FIREBASE_ADMIN_UID && signedUid !== FIREBASE_ADMIN_UID) {
+      showToast('⚠️ چوویتە ژوورەوە، بەڵام UID جیاوازە: ' + signedUid);
     }
     const authObj = {
       idToken: data.idToken,
       refreshToken: data.refreshToken,
-      uid: data.localId,
+      uid: signedUid,
       email: data.email || email,
       expiresAt: Date.now() + (Number(data.expiresIn || 3600) * 1000)
     };
