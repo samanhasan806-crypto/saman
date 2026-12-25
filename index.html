@@ -1,9 +1,13 @@
 ```html
-```html
 <!DOCTYPE html>
 <html lang="ku" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<link rel="dns-prefetch" href="https://ik.imagekit.io">
+<link rel="preconnect" href="https://ik.imagekit.io" crossorigin>
+<link rel="dns-prefetch" href="https://saman-hasan-default-rtdb.europe-west1.firebasedatabase.app">
+<link rel="preconnect" href="https://saman-hasan-default-rtdb.europe-west1.firebasedatabase.app" crossorigin>
+<link rel="dns-prefetch" href="https://unpkg.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -39,8 +43,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="پارچەی یەدەگی سەلاجە | قەڵادزێ">
 <meta name="twitter:description" content="فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""></noscript>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
 <style>
   :root {
     --bg: #f0f2f5;
@@ -459,7 +464,7 @@
       margin: 0 auto;
     }
   }
-  .media-blur-bg {
+  .media-blur-bg { will-change: auto; 
     position: absolute;
     inset: -14px;
     width: calc(100% + 28px);
@@ -3545,7 +3550,7 @@ async function uploadDataUrlToImageKit(dataUrl, fileName = 'img.jpg', folder = '
     throw new Error((upJson && upJson.message) || ('Upload HTTP ' + upResp.status));
   }
   window._lastUploadedIkFileId = String(upJson.fileId || '');
-  return upJson.url + '?tr=w-1000,q-80,f-auto';
+  return upJson.url + '?tr=w-800,q-72,f-auto';
 }
 
 const _ikDeleteSentSet = new Set();
@@ -3585,14 +3590,51 @@ function deleteImageKitFileViaServer(fileId, fileUrl) {
   } catch (e) {}
 }
 
-function cleanupImageKitMediaList(mediaList) {
-  if (!Array.isArray(mediaList)) return;
-  mediaList.forEach(m => {
+function deleteImageKitFolderViaServer(folderPath) {
+  try {
+    if (typeof validateCurrentDeviceAdminAccess === 'function' && !validateCurrentDeviceAdminAccess()) return;
+    const fp = String(folderPath || '').trim().replace(/\/+$/, '');
+    if (!fp.startsWith('/products/') || fp.length <= 10 || fp.includes('..') || /[\\?#]/.test(fp) || fp.slice(10).includes('/')) return;
+    const ik = getImageKitConfig();
+    if (!ik || !ik.appsScriptUrl || !isSafeHttpsEndpointUrl(ik.appsScriptUrl)) return;
+    const sep = ik.appsScriptUrl.includes('?') ? '&' : '?';
+    let delUrl = ik.appsScriptUrl + sep + 'action=imagekitDeleteFolder&folderPath=' + encodeURIComponent(fp);
+    try {
+      const dbCfg = getAllUniversalDbConfig();
+      const sKey = (dbCfg && dbCfg.serverApiKey ? String(dbCfg.serverApiKey).trim() : '');
+      if (sKey) delUrl += '&key=' + encodeURIComponent(sKey);
+    } catch (eKey) {}
+    fetch(delUrl, { method: 'GET', cache: 'no-store', redirect: 'follow', referrerPolicy: 'no-referrer' })
+      .then(r => r.json().catch(() => null))
+      .then(res => {
+        if (!res || typeof res !== 'object') return;
+        if (res.ok === true) {
+          showToast('📁 فۆڵدەرە بەتاڵەکەش لە ImageKit سڕایەوە');
+        }
+      })
+      .catch(() => {});
+  } catch (e) {}
+}
+
+function cleanupImageKitMediaList(mediaList, folderPath = '') {
+  const safeMedia = Array.isArray(mediaList) ? mediaList : [];
+  let deletedCount = 0;
+  let derivedFolder = String(folderPath || '').trim().replace(/\/+$/, '');
+  safeMedia.forEach(m => {
     if (!m) return;
     if (m.ikFileId || (typeof m.url === 'string' && m.url.includes('ik.imagekit.io/'))) {
       deleteImageKitFileViaServer(m.ikFileId || '', m.url || '');
+      deletedCount++;
+    }
+    if (!derivedFolder && typeof m.url === 'string') {
+      const match = m.url.match(/\/products\/([^/?#]+)\/[^/?#]+/);
+      if (match && match[1]) { try { derivedFolder = '/products/' + decodeURIComponent(match[1]); } catch (eD) { derivedFolder = '/products/' + match[1]; } }
     }
   });
+  if (derivedFolder && derivedFolder.startsWith('/products/') && derivedFolder.length > 10 && !derivedFolder.includes('..') && !derivedFolder.slice(10).includes('/')) {
+    const delayMs = deletedCount > 0 ? 1800 : 200;
+    setTimeout(() => deleteImageKitFolderViaServer(derivedFolder), delayMs);
+  }
 }
 
 const IMGBB_API_KEY_STORAGE = 'qaladiza_imgbb_api_key_v1';
@@ -5279,7 +5321,7 @@ function sanitizeDbNodePath(raw) {
 }
 
 const FIREBASE_WEB_API_KEY = 'AIzaSyBEb96tPrNHiNU6fckHaXgW6otctbqtk1Q';
-const FIREBASE_ADMIN_UID = 'XQCdy0tdUxXtiaIBMHCwN9oL8MF3';
+const FIREBASE_ADMIN_UID = 'xQCdy0tdUxXtiaIBMHCwN9oL8MF3';
 const FIREBASE_AUTH_STORAGE_KEY = 'qaladiza_fb_auth_v1';
 
 function getStoredFirebaseAuth() {
@@ -6553,7 +6595,7 @@ let isDbPushInFlight = false;
 let dbPushQueued = false;
 let lastLocalMutationAt = 0;
 
-async function pushStateToUniversalDb(silent = false) {
+async function pushStateToUniversalDb(silent = false, allowEmpty = false) {
   if (typeof validateCurrentDeviceAdminAccess === 'function' && !validateCurrentDeviceAdminAccess()) {
     return false;
   }
@@ -6587,7 +6629,8 @@ async function pushStateToUniversalDb(silent = false) {
       (Array.isArray(payload.textPosts) ? payload.textPosts.length : 0) +
       (Array.isArray(payload.stories) ? payload.stories.length : 0) +
       (Array.isArray(payload.orders) ? payload.orders.length : 0);
-    if (localTotal === 0 && (!cfg.providerType || cfg.providerType === 'auto' || cfg.providerType === 'firebase')) {
+    const hasTombstones = payload.deletedTombstones && typeof payload.deletedTombstones === 'object' && Object.keys(payload.deletedTombstones).length > 0;
+    if (!allowEmpty && !hasTombstones && localTotal === 0 && (!cfg.providerType || cfg.providerType === 'auto' || cfg.providerType === 'firebase')) {
       try {
         const baseCheck = cfg.url.replace(/\/+$/, '') + '/' + (cfg.node ? cfg.node.replace(/^\/+|\/+$/g, '') + '/' : '');
         const [pChk, sChk] = await Promise.all([
@@ -8379,7 +8422,7 @@ function renderMediaPreviewChips(boxId, mediaArr, removeFnName) {
       inner = '<img src="' + thumb + '" alt="YouTube"><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.75);">▶</span>';
       clickAction = ' onclick="openZoom(this.querySelector(\'img\').src)" title="پەنجە بدە بۆ بینین و زوومکردن" style="cursor:pointer;"';
     } else {
-      inner = '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt=""><span style="position:absolute; left:3px; bottom:3px; background:rgba(15,23,42,0.68); color:#fff; font-size:9.5px; line-height:1; padding:2px 4px; border-radius:4px; pointer-events:none;">🔍</span>';
+      inner = '<img loading="lazy" decoding="async" src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt=""><span style="position:absolute; left:3px; bottom:3px; background:rgba(15,23,42,0.68); color:#fff; font-size:9.5px; line-height:1; padding:2px 4px; border-radius:4px; pointer-events:none;">🔍</span>';
       clickAction = ' onclick="openZoom(this.querySelector(\'img\').src)" title="پەنجە بدە بۆ بینین و زوومکردن" style="cursor:pointer;"';
     }
     return '<div class="edit-media-chip"' + clickAction + '>' + inner +
@@ -9596,7 +9639,7 @@ function renderFeed() {
         ? '<video id="mainVid_' + safeId(item.id) + '" class="media-fg" src="' + safeUrl(m0.url, '') + '" controls ' + mutedAttr + ' playsinline></video>'
         : (m0.type === 'youtube'
           ? renderYoutubeIframeHtml(m0.youtubeId || extractYouTubeVideoId(m0.url), { mute: !item.videoSound, controls: 1, className: 'media-fg yt-embed-fg' })
-          : '<img class="media-blur-bg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" aria-hidden="true"><img id="mainImg_' + safeId(item.id) + '" class="media-fg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + safeId(item.id) + '\').src)">🔍 زوم</span>');
+          : '<img loading="lazy" decoding="async" class="media-blur-bg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" aria-hidden="true"><img loading="lazy" decoding="async" id="mainImg_' + safeId(item.id) + '" class="media-fg" src="' + safeUrl(m0.url, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)"><span class="zoom-hint" onclick="openZoom(document.getElementById(\'mainImg_' + safeId(item.id) + '\').src)">🔍 زوم</span>');
 
       const thumbsHtml = item.media.length > 1
         ? '<div class="thumb-strip">' + item.media.map((m, idx) =>
@@ -9604,8 +9647,8 @@ function renderFeed() {
               (m.type === 'video'
                 ? '<video src="' + safeUrl(m.url, '') + '" muted playsinline preload="metadata"></video><span class="thumb-vid-badge">▶</span>'
                 : (m.type === 'youtube'
-                  ? '<img src="' + safeUrl(getYouTubeThumbUrl(m.youtubeId || extractYouTubeVideoId(m.url)), DEFAULT_AVATAR) + '" alt=""><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.65);">▶</span>'
-                  : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">')) +
+                  ? '<img loading="lazy" decoding="async" src="' + safeUrl(getYouTubeThumbUrl(m.youtubeId || extractYouTubeVideoId(m.url)), DEFAULT_AVATAR) + '" alt=""><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.65);">▶</span>'
+                  : '<img loading="lazy" decoding="async" src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">')) +
             '</div>'
           ).join('') + '</div>'
         : '';
@@ -9633,7 +9676,7 @@ function renderFeed() {
           const isEditingThisRep = editingCommentKey === rReactKey;
 
           return '<div class="reply-item">' +
-            '<img class="reply-avatar" src="' + safeUrl(r.authorAvatar, DEFAULT_AVATAR) + '" alt="">' +
+            '<img loading="lazy" decoding="async" class="reply-avatar" src="' + safeUrl(r.authorAvatar, DEFAULT_AVATAR) + '" alt="">' +
             '<div class="comment-main-col">' +
               '<div class="comment-bubble">' +
                 '<div class="comment-author-row">' +
@@ -9669,7 +9712,7 @@ function renderFeed() {
           : '';
 
         return '<div class="comment-item">' +
-          '<img class="comment-avatar" src="' + safeUrl(c.authorAvatar, DEFAULT_AVATAR) + '" alt="">' +
+          '<img loading="lazy" decoding="async" class="comment-avatar" src="' + safeUrl(c.authorAvatar, DEFAULT_AVATAR) + '" alt="">' +
           '<div class="comment-main-col">' +
             '<div class="comment-bubble">' +
               '<div class="comment-author-row">' +
@@ -12325,7 +12368,7 @@ function renderSharedTrackModalContent(orderId) {
         const p = Number(it.price || 0);
         const subTotal = p * q;
         return '<div class="order-item-editor-row" style="margin-bottom:7px; padding:6px; border:1px solid var(--border); border-radius:9px; background:var(--card); align-items:center; gap:8px;">' +
-          '<img class="order-item-thumb" style="width:58px; height:58px; border-radius:8px; object-fit:cover; cursor:zoom-in; flex-shrink:0;" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="' + escapeHtml(T.zoomHint) + '">' +
+          '<img loading="lazy" decoding="async" class="order-item-thumb" style="width:58px; height:58px; border-radius:8px; object-fit:cover; cursor:zoom-in; flex-shrink:0;" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="' + escapeHtml(T.zoomHint) + '">' +
           '<div style="flex:1; min-width:0; font-size:12.5px; line-height:1.5;">' +
             '<div style="font-weight:800;">' + escapeHtml(it.title || '') + (it.model ? ' <span style="color:var(--muted); font-weight:700;">[' + escapeHtml(it.model) + ']</span>' : '') + '</div>' +
             '<div style="color:var(--muted); font-size:12px;">' + T.unitLabel + ' ' + formatCurrencyLocalized(p, curr, lang) + ' × ' + localizeDigits(q) + ' ' + T.qtyLabel + '</div>' +
@@ -12590,7 +12633,7 @@ function openVisitorOrderHistoryModal(skipRemotePull = false) {
           const liveProd = state.products.find(p => p.id === it.productId);
           const thumb = it.thumbUrl || (liveProd ? getProductPrimaryThumb(liveProd) : DEFAULT_AVATAR);
           return '<div style="display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px dashed var(--border);">' +
-            '<img src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" style="width:44px; height:44px; object-fit:cover; border-radius:8px; cursor:zoom-in; border:1px solid var(--border); flex-shrink:0;">' +
+            '<img loading="lazy" decoding="async" src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" style="width:44px; height:44px; object-fit:cover; border-radius:8px; cursor:zoom-in; border:1px solid var(--border); flex-shrink:0;">' +
             '<div style="flex:1; min-width:0; font-size:12.5px; color:var(--text);">' +
               '<div style="font-weight:800;">' + escapeHtml(translateTextByLang(it.title, currentLang)) + '</div>' +
               '<div style="font-size:11.5px; color:var(--muted);">× ' + localizeDigits(it.qty || 1) + ' — ' + formatCurrencyLocalized((Number(it.price || 0) * Number(it.qty || 1)), it.currency || 'IQD', currentLang) + '</div>' +
@@ -12691,7 +12734,7 @@ function openSavedModal() {
     box.innerHTML = items.map(p => {
       const thumb = getProductPrimaryThumb(p);
       return '<div class="cart-row">' +
-        '<img src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="پەنجە بدە بۆ زومکردن">' +
+        '<img loading="lazy" decoding="async" src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="پەنجە بدە بۆ زومکردن">' +
         '<div style="flex:1; min-width:0;">' +
           '<div style="font-weight:900; font-size:13.5px;">' + escapeHtml(translateTextByLang(p.title, currentLang)) + '</div>' +
           '<div style="font-size:12.5px; color:#137333; font-weight:800;">' + formatProductPrimaryPrice(p) + '</div>' +
@@ -12854,7 +12897,7 @@ function openCartModal() {
       const p = state.products.find(x => x.id === c.id);
       const thumb = getProductPrimaryThumb(p);
       return '<div class="cart-row">' +
-        '<img src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="پەنجە بدە بۆ زومکردن">' +
+        '<img loading="lazy" decoding="async" src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="پەنجە بدە بۆ زومکردن">' +
         '<div style="flex:1; min-width:0;">' +
           '<div style="font-weight:900; font-size:13.5px;">' + escapeHtml(translateTextByLang(p.title, currentLang)) + '</div>' +
           '<div style="font-size:12.5px; color:#137333; font-weight:800;">' + formatProductPrimaryPrice(p) + ' × ' + localizeDigits(c.qty) + '</div>' +
@@ -13352,7 +13395,7 @@ function renderAdminOrders() {
     const thumbsHtml = (o.items || []).map(it => {
       const prodObj = state.products.find(p => p.id === it.productId);
       const imgUrl = it.thumbUrl || getProductPrimaryThumb(prodObj);
-      return '<img class="order-item-thumb" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="' + escapeHtml(it.title) + ' — پەنجە بدە بۆ زومکردن">';
+      return '<img loading="lazy" decoding="async" class="order-item-thumb" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="' + escapeHtml(it.title) + ' — پەنجە بدە بۆ زومکردن">';
     }).join('');
 
     const itemsRows = (o.items || []).map((it, idx) => {
@@ -13360,7 +13403,7 @@ function renderAdminOrders() {
       const imgUrl = it.thumbUrl || getProductPrimaryThumb(prodObj);
       const curr = it.currency || (prodObj ? getProductCurrency(prodObj) : 'IQD');
       return '<div class="order-item-editor-row">' +
-        '<img class="order-item-thumb" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="پەنجە بدە بۆ زومکردن">' +
+        '<img loading="lazy" decoding="async" class="order-item-thumb" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)" title="پەنجە بدە بۆ زومکردن">' +
         '<div class="order-item-info-col" style="flex:1; min-width:0; font-size:12.5px;">' +
           '<strong>' + escapeHtml(it.title) + '</strong>' +
           (it.model ? ' <span style="color:var(--muted);">[' + escapeHtml(it.model) + ']</span>' : '') +
@@ -13636,7 +13679,7 @@ function renderRepeatCustomers() {
         const prodObj = state.products.find(p => p.id === it.productId);
         const imgUrl = it.thumbUrl || getProductPrimaryThumb(prodObj);
         return '<div style="display:flex; align-items:center; gap:8px; margin-top:4px;">' +
-          '<img class="order-item-thumb" style="width:42px; height:42px;" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)">' +
+          '<img loading="lazy" decoding="async" class="order-item-thumb" style="width:42px; height:42px;" src="' + safeUrl(imgUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)">' +
           '<span>' + escapeHtml(it.title) + ' × ' + localizeDigits(it.qty) + '</span>' +
         '</div>';
       }).join('');
@@ -14011,15 +14054,29 @@ function cancelMediaQualitySelection() {
   closeModal('mediaQualityModal');
 }
 
-function buildDatedImageKitFolder(baseFolder, tsMs, seedId) {
-  const d = new Date(Number(tsMs) || Date.now());
-  const pad = n => String(n).padStart(2, '0');
-  const datePart = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  const timePart = pad(d.getHours()) + '-' + pad(d.getMinutes()) + '-' + pad(d.getSeconds());
+function sanitizeImageKitFolderName(name) {
+  return String(name || '')
+    .trim()
+    .replace(/[\s/\\?#%:*|"<>]+/g, '_')
+    .replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '')
+    .replace(/_+/g, '_')
+    .replace(/^[_-]+|[_-]+$/g, '')
+    .slice(0, 60);
+}
+
+function buildDatedImageKitFolder(baseFolder, tsMs, seedId, productTitle = '') {
   const cleanSeed = String(seedId || Math.random().toString(36).slice(2, 6))
     .replace(/[^a-zA-Z0-9]/g, '')
     .slice(-4) || Math.random().toString(36).slice(2, 6);
   const root = String(baseFolder || '/products').replace(/\/+$/, '');
+  const cleanTitle = sanitizeImageKitFolderName(productTitle);
+  if (cleanTitle) {
+    return root + '/' + cleanTitle + '_' + cleanSeed;
+  }
+  const d = new Date(Number(tsMs) || Date.now());
+  const pad = n => String(n).padStart(2, '0');
+  const datePart = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const timePart = pad(d.getHours()) + '-' + pad(d.getMinutes()) + '-' + pad(d.getSeconds());
   return root + '/' + datePart + '_' + timePart + '_' + cleanSeed;
 }
 
@@ -14032,7 +14089,8 @@ async function previewNewProductMedia(e) {
   if (slotsLeft <= 0) { showToast('⚠️ زۆرترین ڕێژە ٦ فایلە'); return; }
   if (!window._pendingProductIkFolder || pendingProductMedia.length === 0) {
     const nowMs = (typeof getSimulatedNowMs === 'function') ? getSimulatedNowMs() : Date.now();
-    window._pendingProductIkFolder = buildDatedImageKitFolder('/products', nowMs);
+    const draftTitle = (document.getElementById('pTitle')?.value || '').trim();
+    window._pendingProductIkFolder = buildDatedImageKitFolder('/products', nowMs, '', draftTitle);
   }
   const targetFolder = window._pendingProductIkFolder;
   openMediaQualitySelector(files, slotsLeft, (mediaList) => {
@@ -14104,7 +14162,7 @@ function renderAdminProductsManageList() {
     const pid = safeId(p.id);
     return '<div class="admin-prod-manage-card">' +
       '<div class="admin-prod-manage-thumb-wrap" onclick="openZoom(this.querySelector(\'img\').src)" title="پەنجە بدە بۆ بینین و زومکردنی وێنە">' +
-        '<img src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="' + escapeHtml(p.title) + '" loading="lazy">' +
+        '<img loading="lazy" decoding="async" src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" alt="' + escapeHtml(p.title) + '" loading="lazy">' +
         '<span class="admin-prod-manage-zoom-pill">🔍 بینین</span>' +
       '</div>' +
       '<div class="admin-prod-manage-title">' + escapeHtml(p.title) + '</div>' +
@@ -14216,7 +14274,7 @@ function renderRestoreArchiveList() {
     }
     const aid = safeId(entry.archiveId);
     return '<div class="order-item-editor-row" style="flex-wrap:wrap;">' +
-      (thumbUrl ? '<img class="order-item-thumb" src="' + safeUrl(thumbUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)">' : '') +
+      (thumbUrl ? '<img loading="lazy" decoding="async" class="order-item-thumb" src="' + safeUrl(thumbUrl, DEFAULT_AVATAR) + '" alt="" onclick="openZoom(this.src)">' : '') +
       '<div style="flex:1; min-width:170px; font-size:12.5px;">' +
         '<span class="pin-tag">' + (kindLabels[entry.kind] || '📄 داتا') + '</span> ' +
         '<strong>' + escapeHtml(String(title).slice(0, 75)) + '</strong>' +
@@ -14492,7 +14550,7 @@ async function deleteItem(kind, id) {
   } else {
     const targetProd = state.products.find(matchId);
     const realId = targetProd ? targetProd.id : id;
-    if (targetProd) { archiveItemToRestorePool('product', targetProd); cleanupImageKitMediaList(targetProd.media); }
+    if (targetProd) { archiveItemToRestorePool('product', targetProd); cleanupImageKitMediaList(targetProd.media, targetProd.ikFolder || ''); }
     recordDeletedTombstone(realId);
     recordDeletedTombstone(id);
     state.products = state.products.filter(x => !matchId(x));
@@ -14507,13 +14565,20 @@ async function deleteItem(kind, id) {
     }
   }
   saveState(false, true);
-  if (typeof pushStateToUniversalDb === 'function') pushStateToUniversalDb(true);
   renderFeed();
   updateBadges();
   renderAdminCommentsList();
   renderAdminProductsManageList();
   renderRestoreArchiveList();
-  showToast('🗑️ بە یەکجاری لە سایت و داتابەیس سڕایەوە');
+  let dbSaved = true;
+  if (typeof pushStateToUniversalDb === 'function') {
+    dbSaved = await pushStateToUniversalDb(true, true);
+  }
+  if (dbSaved) {
+    showToast('🗑️ بە یەکجاری لە سایت و داتابەیس سڕایەوە');
+  } else {
+    showToast('⚠️ لە سایتەکەت سڕایەوە بەڵام لە Firebase پاشەکەوت نەبوو! لە قفڵی Firebase بچۆرە ژوورەوە');
+  }
 }
 
 function openEditModal(kind, id) {
@@ -15793,8 +15858,8 @@ function openQuickProductModal(prodId) {
         (m.type === 'video'
           ? '<video src="' + safeUrl(m.url, '') + '" muted playsinline preload="metadata"></video><span class="thumb-vid-badge">▶</span>'
           : (m.type === 'youtube'
-            ? '<img src="' + safeUrl(getYouTubeThumbUrl(m.youtubeId || extractYouTubeVideoId(m.url)), DEFAULT_AVATAR) + '" alt=""><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.65);">▶</span>'
-            : '<img src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">')) +
+            ? '<img loading="lazy" decoding="async" src="' + safeUrl(getYouTubeThumbUrl(m.youtubeId || extractYouTubeVideoId(m.url)), DEFAULT_AVATAR) + '" alt=""><span class="thumb-vid-badge" style="background:rgba(220,38,38,0.65);">▶</span>'
+            : '<img loading="lazy" decoding="async" src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt="">')) +
       '</div>'
     ).join('');
   } else {
@@ -16146,4 +16211,5 @@ function showFbExternalBrowserPromptIfNeeded() {
 </script>
 </body>
 </html>
+```
 ```
