@@ -2163,6 +2163,21 @@
           </label>
         </div>
 
+        <div style="background:rgba(16,185,129,0.08); border:1.5px solid rgba(16,185,129,0.35); border-radius:14px; padding:12px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <strong style="font-size:13.5px;">🔐 قفڵی ئاسایشی Firebase (چوونەژوورەوەی بەڕێوبەر)</strong>
+            <span id="fbAuthStatusBadge" style="font-size:11.5px; font-weight:700; color:#dc2626;">🔴 نەبەستراوە</span>
+          </div>
+          <div id="fbAuthEmailDisplay" style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">بۆ پاراستنی داتابەیس و داواکارییەکان، بە ئیمەیڵ و وشەی نهێنیی Firebase بچۆ ژوورەوە.</div>
+          <div id="fbAuthFormFields" style="display:grid; gap:8px;">
+            <input id="fbAuthEmailInput" type="email" class="form-input" placeholder="ئیمەیڵی بەڕێوبەر لە Firebase" autocomplete="username">
+            <input id="fbAuthPassInput" type="password" class="form-input" placeholder="وشەی نهێنیی Firebase" autocomplete="current-password">
+            <button type="button" class="btn green" onclick="firebaseAdminSignIn()">🔑 چوونەژوورەوە بۆ Firebase</button>
+          </div>
+          <div id="fbAuthSignedInActions" class="hidden" style="display:none; gap:8px;">
+            <button type="button" class="btn red" onclick="firebaseAdminSignOut()">🚪 دەرچوون لە ئەکاونتی Firebase</button>
+          </div>
+        </div>
         <div class="form-group">
           <label class="form-label">جۆری داتابەیس</label>
           <select id="dbProviderTypeSelect" class="form-input" onchange="updateDbProviderHint()">
@@ -3536,6 +3551,7 @@ async function uploadDataUrlToImageKit(dataUrl, fileName = 'img.jpg', folder = '
 const _ikDeleteSentSet = new Set();
 function deleteImageKitFileViaServer(fileId, fileUrl) {
   try {
+    if (typeof validateCurrentDeviceAdminAccess === 'function' && !validateCurrentDeviceAdminAccess()) return;
     const ik = getImageKitConfig();
     if (!ik || !ik.appsScriptUrl || !isSafeHttpsEndpointUrl(ik.appsScriptUrl)) return;
     const fid = String(fileId || '').trim();
@@ -3548,7 +3564,12 @@ function deleteImageKitFileViaServer(fileId, fileUrl) {
     let delUrl = ik.appsScriptUrl + sep + 'action=imagekitDelete';
     if (fid) delUrl += '&fileId=' + encodeURIComponent(fid);
     if (furl && /^https:\/\/ik\.imagekit\.io\//i.test(furl)) delUrl += '&fileUrl=' + encodeURIComponent(furl.split('?')[0]);
-    fetch(delUrl, { method: 'GET', cache: 'no-store', redirect: 'follow' })
+    try {
+      const dbCfg = getAllUniversalDbConfig();
+      const sKey = (dbCfg && dbCfg.serverApiKey ? String(dbCfg.serverApiKey).trim() : '');
+      if (sKey) delUrl += '&key=' + encodeURIComponent(sKey);
+    } catch (eKey) {}
+    fetch(delUrl, { method: 'GET', cache: 'no-store', redirect: 'follow', referrerPolicy: 'no-referrer' })
       .then(r => r.json().catch(() => null))
       .then(res => {
         if (!res || typeof res !== 'object') return;
@@ -3557,7 +3578,7 @@ function deleteImageKitFileViaServer(fileId, fileUrl) {
         } else if (res.status === 'ready') {
           showToast('⚠️ سێرڤەر نوێ نەکراوەتەوە! لە Apps Script وەشانی نوێ Deploy بکە');
         } else if (res.error) {
-          showToast('⚠️ ImageKit: ' + res.error);
+          showToast('⚠️ ImageKit: ' + String(res.error).slice(0, 80));
         }
       })
       .catch(() => {});
@@ -5257,6 +5278,143 @@ function sanitizeDbNodePath(raw) {
     .join('/');
 }
 
+const FIREBASE_WEB_API_KEY = 'AIzaSyBEb96tPrNHiNU6fckHaXgW6otctbqtk1Q';
+const FIREBASE_ADMIN_UID = 'XQCdy0tdUxXtiaIBMHCwN9oL8MF3';
+const FIREBASE_AUTH_STORAGE_KEY = 'qaladiza_fb_auth_v1';
+
+function getStoredFirebaseAuth() {
+  try {
+    const raw = localStorage.getItem(FIREBASE_AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || !obj.idToken || !obj.uid) return null;
+    if (FIREBASE_ADMIN_UID && obj.uid !== FIREBASE_ADMIN_UID) return null;
+    return obj;
+  } catch (e) {
+    return null;
+  }
+}
+
+function getStoredFirebaseAuthToken() {
+  const auth = getStoredFirebaseAuth();
+  if (!auth) return '';
+  if (Date.now() > Number(auth.expiresAt || 0) - 300000) {
+    refreshFirebaseAuthTokenIfNeeded().catch(() => {});
+  }
+  return Date.now() < Number(auth.expiresAt || 0) ? String(auth.idToken || '') : '';
+}
+
+let _fbRefreshInFlight = null;
+async function refreshFirebaseAuthTokenIfNeeded() {
+  const auth = getStoredFirebaseAuth();
+  if (!auth || !auth.refreshToken) return '';
+  if (Date.now() < Number(auth.expiresAt || 0) - 300000) return String(auth.idToken || '');
+  if (_fbRefreshInFlight) return _fbRefreshInFlight;
+  _fbRefreshInFlight = (async () => {
+    try {
+      const resp = await fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(FIREBASE_WEB_API_KEY), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(auth.refreshToken)
+      });
+      if (!resp.ok) return '';
+      const data = await resp.json();
+      if (!data || !data.id_token) return '';
+      const uid = data.user_id || auth.uid || '';
+      if (FIREBASE_ADMIN_UID && uid !== FIREBASE_ADMIN_UID) {
+        try { localStorage.removeItem(FIREBASE_AUTH_STORAGE_KEY); } catch (e) {}
+        return '';
+      }
+      const next = {
+        idToken: data.id_token,
+        refreshToken: data.refresh_token || auth.refreshToken,
+        uid,
+        email: auth.email || '',
+        expiresAt: Date.now() + (Number(data.expires_in || 3600) * 1000)
+      };
+      try { localStorage.setItem(FIREBASE_AUTH_STORAGE_KEY, JSON.stringify(next)); } catch (e) {}
+      updateFirebaseAuthUi();
+      return String(next.idToken);
+    } catch (e) {
+      return '';
+    } finally {
+      _fbRefreshInFlight = null;
+    }
+  })();
+  return _fbRefreshInFlight;
+}
+
+function updateFirebaseAuthUi() {
+  const badge = document.getElementById('fbAuthStatusBadge');
+  const info = document.getElementById('fbAuthEmailDisplay');
+  const form = document.getElementById('fbAuthFormFields');
+  const actions = document.getElementById('fbAuthSignedInActions');
+  const auth = getStoredFirebaseAuth();
+  if (auth && Date.now() < Number(auth.expiresAt || 0) + 86400000) {
+    if (badge) { badge.textContent = '🟢 پارێزراو و بەستراوە'; badge.style.color = '#059669'; }
+    if (info) info.textContent = '✅ چوویتەتە ژوورەوە وەک: ' + (auth.email || 'بەڕێوبەر');
+    if (form) form.style.display = 'none';
+    if (actions) { actions.classList.remove('hidden'); actions.style.display = 'grid'; }
+  } else {
+    if (badge) { badge.textContent = '🔴 نەبەستراوە'; badge.style.color = '#dc2626'; }
+    if (info) info.textContent = 'بۆ پاراستنی داتابەیس و داواکارییەکان، بە ئیمەیڵ و وشەی نهێنیی Firebase بچۆ ژوورەوە.';
+    if (form) form.style.display = 'grid';
+    if (actions) { actions.classList.add('hidden'); actions.style.display = 'none'; }
+  }
+}
+
+async function firebaseAdminSignIn() {
+  const email = (document.getElementById('fbAuthEmailInput')?.value || '').trim();
+  const password = document.getElementById('fbAuthPassInput')?.value || '';
+  if (!email || !password) {
+    showToast('⚠️ تکایە ئیمەیڵ و وشەی نهێنیی Firebase بنووسە');
+    return;
+  }
+  try {
+    const resp = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(FIREBASE_WEB_API_KEY), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.idToken) {
+      showToast('❌ چوونەژوورەوە سەرکەوتوو نەبوو (ئیمەیڵ یان وشەی نهێنی هەڵەیە)');
+      return;
+    }
+    if (FIREBASE_ADMIN_UID && data.localId !== FIREBASE_ADMIN_UID) {
+      showToast('⛔ ئەم ئەکاونتە دەسەڵاتی بەڕێوبەری نییە!');
+      return;
+    }
+    const authObj = {
+      idToken: data.idToken,
+      refreshToken: data.refreshToken,
+      uid: data.localId,
+      email: data.email || email,
+      expiresAt: Date.now() + (Number(data.expiresIn || 3600) * 1000)
+    };
+    localStorage.setItem(FIREBASE_AUTH_STORAGE_KEY, JSON.stringify(authObj));
+    const passEl = document.getElementById('fbAuthPassInput');
+    if (passEl) passEl.value = '';
+    updateFirebaseAuthUi();
+    showToast('🟢 بە سەرکەوتوویی چوویتە ژوورەوەی Firebase!');
+  } catch (e) {
+    showToast('❌ هەڵە لە پەیوەندی بە Firebase');
+  }
+}
+
+function firebaseAdminSignOut() {
+  try { localStorage.removeItem(FIREBASE_AUTH_STORAGE_KEY); } catch (e) {}
+  updateFirebaseAuthUi();
+  showToast('🚪 لە ئەکاونتی Firebase دەرچوویت');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    try { updateFirebaseAuthUi(); } catch (e) {}
+    try { refreshFirebaseAuthTokenIfNeeded(); } catch (e) {}
+  }, 400);
+});
+
 function getAllUniversalDbConfig() {
   const emb = (EMBEDDED_RUNTIME_DB_CONFIG && typeof EMBEDDED_RUNTIME_DB_CONFIG === 'object') ? EMBEDDED_RUNTIME_DB_CONFIG : {};
   let url = (emb.url && /^https?:\/\//i.test(emb.url)) ? emb.url : DEFAULT_DB_LINK_CONFIG.url;
@@ -5283,6 +5441,13 @@ function getAllUniversalDbConfig() {
     if (savedServerKey) serverApiKey = savedServerKey;
     if (savedAuto !== null) autoSync = savedAuto === 'true';
   } catch (e) {}
+
+  if (!apiKey && url && (url.includes('firebasedatabase.app') || url.includes('firebaseio.com'))) {
+    try {
+      const fbTok = getStoredFirebaseAuthToken();
+      if (fbTok) apiKey = fbTok;
+    } catch (eTok) {}
+  }
 
   return {
     url: url.replace(/\/+$/, ''),
@@ -6388,6 +6553,10 @@ let dbPushQueued = false;
 let lastLocalMutationAt = 0;
 
 async function pushStateToUniversalDb(silent = false) {
+  if (typeof validateCurrentDeviceAdminAccess === 'function' && !validateCurrentDeviceAdminAccess()) {
+    return false;
+  }
+  try { await refreshFirebaseAuthTokenIfNeeded(); } catch (eAuth) {}
   const cfg = getAllUniversalDbConfig();
   const statusEl = document.getElementById('dbActionStatus');
   if (!cfg.url) {
