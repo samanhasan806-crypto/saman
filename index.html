@@ -11028,7 +11028,7 @@ function clearCustomerOrderGps() {
   if (stEl) stEl.textContent = '';
 }
 
-const GEOCODE_CACHE_KEY = 'qaladiza_geocode_cache_v1';
+const GEOCODE_CACHE_KEY = 'qaladiza_geocode_cache_v2';
 function _getGeocodeCache() {
   try { return JSON.parse(localStorage.getItem(GEOCODE_CACHE_KEY) || '{}') || {}; } catch (e) { return {}; }
 }
@@ -11042,7 +11042,19 @@ function _setGeocodeCache(k, coords) {
   } catch (e) {}
 }
 
-async function resolveExactDestinationCoordsAsync(addressStr, regionStr, custLat, custLng) {
+function _haversineDistKm(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length < 2 || b.length < 2) return Infinity;
+  const R = 6371;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(b[0] - a[0]);
+  const dLng = toRad(b[1] - a[1]);
+  const s1 = Math.sin(dLat / 2);
+  const s2 = Math.sin(dLng / 2);
+  const h = s1 * s1 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * s2 * s2;
+  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+}
+
+async function resolveExactDestinationCoordsAsync(addressStr, regionStr, custLat, custLng, baseCoords) {
   const nLat = parseFloat(custLat);
   const nLng = parseFloat(custLng);
   if (isFinite(nLat) && isFinite(nLng) && Math.abs(nLat) > 0.01 && Math.abs(nLng) > 0.01) {
@@ -11053,32 +11065,50 @@ async function resolveExactDestinationCoordsAsync(addressStr, regionStr, custLat
     return { coords: parsedFromAddr, source: 'gps' };
   }
   const addrClean = String(addressStr || '').trim();
+  const addrTrimmed = addrClean
+    .replace(/\b(بەرامبەر|بەرابەر|نزیک|نزیك|تەنیشت|پشت|پێش|بەردەم|لای|شەقامی|گەڕەکی|مقابل|قرب|بجانب|خلف)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const regParts = String(regionStr || '').split(' - ').map(x => x.trim()).filter(Boolean);
   const regSpecific = regParts.length ? regParts[regParts.length - 1] : '';
   const regCity = regParts.length ? regParts[0] : '';
 
   const candidates = [];
-  if (addrClean && regSpecific) candidates.push(addrClean + ', ' + regSpecific + ', Iraq');
-  if (addrClean && regCity && regCity !== regSpecific) candidates.push(addrClean + ', ' + regCity + ', Iraq');
-  if (addrClean) candidates.push(addrClean + ', Kurdistan, Iraq');
+  if (addrTrimmed && regSpecific) candidates.push(addrTrimmed + ', ' + regSpecific + ', Iraq');
+  if (addrClean && addrClean !== addrTrimmed && regSpecific) candidates.push(addrClean + ', ' + regSpecific + ', Iraq');
+  if (addrTrimmed && regCity && regCity !== regSpecific) candidates.push(addrTrimmed + ', ' + regCity + ', Iraq');
   if (regSpecific) candidates.push(regSpecific + (regCity && regCity !== regSpecific ? (', ' + regCity) : '') + ', Iraq');
   if (!candidates.length) return null;
 
+  const hasBase = Array.isArray(baseCoords) && baseCoords.length === 2 && isFinite(baseCoords[0]) && isFinite(baseCoords[1]);
+  const maxKmFromCity = 25;
   const cache = _getGeocodeCache();
   for (const q of candidates) {
     if (cache[q] && Array.isArray(cache[q]) && cache[q].length === 2) {
-      return { coords: cache[q], source: 'geocode', query: q };
+      if (!hasBase || _haversineDistKm(baseCoords, cache[q]) <= maxKmFromCity) {
+        return { coords: cache[q], source: 'geocode', query: q };
+      }
+      continue;
     }
     try {
-      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=iq&q=' + encodeURIComponent(q);
+      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=iq&q=' + encodeURIComponent(q);
       const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!resp.ok) continue;
       const arr = await resp.json();
-      if (Array.isArray(arr) && arr[0] && arr[0].lat && arr[0].lon) {
-        const pt = [parseFloat(arr[0].lat), parseFloat(arr[0].lon)];
-        if (isFinite(pt[0]) && isFinite(pt[1])) {
-          _setGeocodeCache(q, pt);
-          return { coords: pt, source: 'geocode', query: q };
+      if (Array.isArray(arr) && arr.length) {
+        let bestPt = null;
+        for (const item of arr) {
+          if (!item || !item.lat || !item.lon) continue;
+          const pt = [parseFloat(item.lat), parseFloat(item.lon)];
+          if (!isFinite(pt[0]) || !isFinite(pt[1])) continue;
+          if (!hasBase || _haversineDistKm(baseCoords, pt) <= maxKmFromCity) {
+            bestPt = pt;
+            break;
+          }
+        }
+        if (bestPt) {
+          _setGeocodeCache(q, bestPt);
+          return { coords: bestPt, source: 'geocode', query: q };
         }
       }
     } catch (e) {}
@@ -11534,7 +11564,7 @@ function initInlineOrderGpsMaps(rootEl) {
       }
       const addrMeta = getOrderAddressMeta(orderId);
       if (addrMeta.address || (addrMeta.lat && addrMeta.lng) || regionStr) {
-        resolveExactDestinationCoordsAsync(addrMeta.address, regionStr, addrMeta.lat, addrMeta.lng).then(res => {
+        resolveExactDestinationCoordsAsync(addrMeta.address, regionStr, addrMeta.lat, addrMeta.lng, route.coords[route.coords.length - 1]).then(res => {
           if (!res || !res.coords) return;
           try {
             const labelTxt = addrMeta.address ? (addrMeta.address + (regionStr ? ' — ' + regionStr : '')) : regionStr;
@@ -11761,7 +11791,7 @@ function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
       legendEl.textContent = T.legend + ' — ' + route.stops.join(' ← ') + ' | 📍 ' + addrMetaM.address;
     }
     if (addrMetaM.address || (addrMetaM.lat && addrMetaM.lng) || regionStr) {
-      resolveExactDestinationCoordsAsync(addrMetaM.address, regionStr, addrMetaM.lat, addrMetaM.lng).then(res => {
+      resolveExactDestinationCoordsAsync(addrMetaM.address, regionStr, addrMetaM.lat, addrMetaM.lng, destPt).then(res => {
         if (!res || !res.coords) return;
         try {
           activeDestPt = res.coords;
