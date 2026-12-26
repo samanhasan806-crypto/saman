@@ -992,23 +992,17 @@
   }
   .media-main {
     position: relative; background: #0f1115; width: 100%;
-    min-height: 180px; max-height: 75vh;
+    height: 215px; min-height: 215px; max-height: 215px;
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   @media (min-width: 768px) {
-    .media-main { min-height: 300px; max-height: 68vh; }
+    .media-main { height: 300px; min-height: 300px; max-height: 300px; }
   }
   .media-main img.media-fg { cursor: zoom-in; }
   .media-main img.media-fg, .media-main video.media-fg {
     position: relative; z-index: 2;
-    width: 100%; height: auto; max-height: 75vh;
-    object-fit: cover; object-position: center center; display: block;
-  }
-  @media (min-width: 768px) {
-    .media-main img.media-fg, .media-main video.media-fg {
-      max-height: 68vh;
-      object-fit: contain;
-    }
+    width: 100%; height: 100%; max-height: 100%;
+    object-fit: contain; object-position: center center; display: block;
   }
   .zoom-hint {
     position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #fff;
@@ -1033,20 +1027,28 @@
     padding: 8px 12px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); font-weight: 700;
   }
   .post-actions {
-    display: grid; grid-template-columns: repeat(5, 1fr);
-    border-top: 1px solid var(--border); padding: 4px 6px; gap: 4px;
+    display: grid; grid-template-columns: 0.78fr 0.82fr 0.72fr 1.28fr 1.4fr;
+    border-top: 1px solid var(--border); padding: 6px 6px; gap: 5px; align-items: center;
   }
   .post-actions.note-actions { grid-template-columns: repeat(4, 1fr); }
   .post-actions.note-actions.comments-off { grid-template-columns: repeat(3, 1fr); }
   .act-btn {
     background: transparent; color: var(--text); padding: 8px 4px; border-radius: 8px;
-    font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap;
+  }
+  .act-btn.act-big {
+    padding: 10px 6px; font-size: 13.5px; border-radius: 10px; min-height: 40px;
+  }
+  .act-btn.save-btn {
+    background: rgba(217,119,6,0.10); color: #b45309; border: 1px solid rgba(217,119,6,0.28);
   }
   .act-btn:hover { background: var(--soft-surface); }
   .act-btn.liked { color: var(--primary); background: rgba(24,119,242,0.1); }
   .act-btn.hearted { color: var(--danger); background: rgba(228,30,63,0.1); }
-  .act-btn.saved { color: #d97706; background: rgba(217,119,6,0.12); }
-  .act-btn.cart-add { color: #15803d; }
+  .act-btn.saved { color: #92400e; background: rgba(217,119,6,0.22); border-color: #d97706; }
+  .act-btn.cart-add {
+    color: #15803d; background: rgba(22,163,74,0.12); border: 1px solid rgba(22,163,74,0.32);
+  }
   .act-btn.disabled-action { opacity: 0.45; }
 
   .admin-post-bar {
@@ -9812,12 +9814,12 @@ function renderFeed() {
       ? '<div class="admin-post-bar">' +
           '<span style="font-size:12px; font-weight:800;">🛠️ کۆنتڕۆڵی کاڵا:</span>' +
           '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+            '<button type="button" class="sm-btn blue" onclick="openEditModal(\'product\', \'' + safeId(item.id) + '\')">✏️ دەستکاری</button>' +
+            '<button type="button" class="sm-btn red" onclick="deleteItem(\'product\', \'' + safeId(item.id) + '\')">🗑️ سڕینەوە</button>' +
+            '<button type="button" class="sm-btn" onclick="togglePinItem(\'product\', \'' + safeId(item.id) + '\')">' + (item.pinned ? '📌 لابردنی پێشەنگ' : '📌 بێتە پێشەوە') + '</button>' +
             '<button type="button" class="sm-btn ' + (isAvail ? 'amber' : 'green') + '" onclick="toggleProductAvailability(\'' + safeId(item.id) + '\')">' +
               (isAvail ? '🚫 بەردەست نییە' : '✅ بەردەستە') +
             '</button>' +
-            '<button type="button" class="sm-btn" onclick="togglePinItem(\'product\', \'' + safeId(item.id) + '\')">' + (item.pinned ? '📌 لابردنی پێشەنگ' : '📌 بێتە پێشەوە') + '</button>' +
-            '<button type="button" class="sm-btn blue" onclick="openEditModal(\'product\', \'' + safeId(item.id) + '\')">✏️ دەستکاری</button>' +
-            '<button type="button" class="sm-btn red" onclick="deleteItem(\'product\', \'' + safeId(item.id) + '\')">🗑️ سڕینەوە</button>' +
           '</div>' +
         '</div>'
       : '';
@@ -9854,10 +9856,10 @@ function renderFeed() {
       '</div>' +
       '<div class="post-actions">' +
         '<button type="button" class="act-btn ' + (isLiked ? 'liked' : '') + '" onclick="togglePostReaction(\'' + safeId(key) + '\', \'like\')">👍 <span>' + t.like + '</span></button>' +
-        '<button type="button" class="act-btn ' + (isHearted ? 'hearted' : '') + '" onclick="togglePostReaction(\'' + safeId(key) + '\', \'heart\')">❤️ <span>' + t.heart + '</span></button>' +
-        '<button type="button" class="act-btn ' + (isSaved ? 'saved' : '') + '" onclick="toggleSave(\'' + safeId(item.id) + '\')">🔖 <span>' + (isSaved ? t.saved : t.save) + '</span></button>' +
-        '<button type="button" class="act-btn cart-add ' + (!isAvail ? 'disabled-action' : '') + '" onclick="addToCart(\'' + safeId(item.id) + '\')">🛒 <span>' + (isAvail ? t.add_cart : t.out_of_stock_btn) + '</span></button>' +
         '<button type="button" class="act-btn" onclick="openShareModal(\'product\', \'' + safeId(item.id) + '\')">📤 <span>' + t.share + '</span></button>' +
+        '<button type="button" class="act-btn ' + (isHearted ? 'hearted' : '') + '" onclick="togglePostReaction(\'' + safeId(key) + '\', \'heart\')">❤️ <span>' + t.heart + '</span></button>' +
+        '<button type="button" class="act-btn act-big save-btn ' + (isSaved ? 'saved' : '') + '" onclick="toggleSave(\'' + safeId(item.id) + '\')">🔖 <span>' + (isSaved ? t.saved : t.save) + '</span></button>' +
+        '<button type="button" class="act-btn act-big cart-add ' + (!isAvail ? 'disabled-action' : '') + '" onclick="addToCart(\'' + safeId(item.id) + '\')">🛒 <span>' + (isAvail ? t.add_cart : t.out_of_stock_btn) + '</span></button>' +
       '</div>' +
       adminProdBar +
       '<div class="similar-strip-slot" data-prod-id="' + safeId(item.id) + '">' + renderSimilarStripHtml(item) + '</div>' +
@@ -11500,11 +11502,88 @@ function createDeliveryBaseLayers(lang) {
   return { defaultLayer: googleHybrid, baseMaps };
 }
 
+function initSingleInlineOrderGpsMap(mapBox) {
+  if (!mapBox || typeof L === 'undefined') return;
+  if (mapBox.dataset.gpsInit === '1') return;
+  mapBox.dataset.gpsInit = '1';
+  const orderId = mapBox.getAttribute('data-gps-order') || '';
+  const govKey = mapBox.getAttribute('data-gps-gov') || '';
+  const qazaId = mapBox.getAttribute('data-gps-qaza') || '';
+  const nahyaId = mapBox.getAttribute('data-gps-nahya') || '';
+  const regionStr = mapBox.getAttribute('data-gps-region') || '';
+  const lang = mapBox.getAttribute('data-gps-lang') || (currentLang || 'ckb');
+  try {
+    const route = buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang);
+    const tr = getOrderTrackingRecord(orderId, govKey, regionStr);
+    const st = computeOrderTrackingState(tr, route.borderFrac);
+    mapBox.innerHTML = '';
+    const map = L.map(mapBox, {
+      zoomControl: true,
+      attributionControl: false,
+      scrollWheelZoom: true,
+      touchZoom: true,
+      dragging: true,
+      maxZoom: 20
+    });
+    _inlineGpsMapInstances.push(map);
+    const layers = createDeliveryBaseLayers(lang);
+    layers.defaultLayer.addTo(map);
+    L.control.layers(layers.baseMaps, null, { position: 'topright', collapsed: true }).addTo(map);
+    const frac = Math.max(0, Math.min(1, st.pct / 100));
+    const split = buildSplitPolylinesAtFraction(route.coords, frac);
+    if (split.remaining.length >= 2) {
+      L.polyline(split.remaining, { color: '#ffffff', weight: 6, opacity: 0.7 }).addTo(map);
+      L.polyline(split.remaining, { color: '#1e293b', weight: 3.5, opacity: 0.85, dashArray: '6, 6' }).addTo(map);
+    }
+    if (split.passed.length >= 2) {
+      L.polyline(split.passed, { color: '#ffffff', weight: 8, opacity: 0.8 }).addTo(map);
+      L.polyline(split.passed, { color: '#16a34a', weight: 5, opacity: 0.96 }).addTo(map);
+    }
+    route.coords.forEach((pt, idx) => {
+      const isStart = idx === 0;
+      const isEnd = idx === route.coords.length - 1;
+      L.circleMarker(pt, {
+        radius: (isStart || isEnd) ? 6 : 4,
+        color: '#ffffff', weight: 2,
+        fillColor: isEnd ? '#ef4444' : (isStart ? '#2563eb' : '#facc15'),
+        fillOpacity: 1
+      }).addTo(map).bindTooltip(route.stops[idx] || '', { permanent: false, direction: 'top' });
+    });
+    const truckPt = interpolatePolylineAtFraction(route.coords, frac);
+    const truckIcon = L.divIcon({
+      className: 'inline-truck-marker',
+      html: '<div style="font-size:21px; line-height:1; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.6));">🚚</div>',
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+    L.marker(truckPt, { icon: truckIcon, zIndexOffset: 500 }).addTo(map);
+    try { map.fitBounds(L.latLngBounds(route.coords), { padding: [22, 22], maxZoom: 14 }); } catch (eB) { map.setView(truckPt, 11); }
+    const addrMeta = getOrderAddressMeta(orderId);
+    if (addrMeta.address || (addrMeta.lat && addrMeta.lng) || regionStr) {
+      resolveExactDestinationCoordsAsync(addrMeta.address, regionStr, addrMeta.lat, addrMeta.lng, route.coords[route.coords.length - 1]).then(res => {
+        if (!res || !res.coords) return;
+        try {
+          const labelTxt = addrMeta.address ? (addrMeta.address + (regionStr ? ' — ' + regionStr : '')) : regionStr;
+          L.circleMarker(res.coords, {
+            radius: 7, color: '#ffffff', weight: 2.5, fillColor: '#dc2626', fillOpacity: 1
+          }).addTo(map).bindTooltip('🏁 ' + labelTxt, { permanent: false, direction: 'top' });
+          L.polyline([route.coords[route.coords.length - 1], res.coords], {
+            color: '#dc2626', weight: 2.5, dashArray: '4, 5', opacity: 0.85
+          }).addTo(map);
+          map.fitBounds(L.latLngBounds(route.coords.concat([res.coords])), { padding: [22, 22], maxZoom: 15 });
+        } catch (eD) {}
+      });
+    }
+    setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 180);
+  } catch (e) {}
+}
+
 function initInlineOrderGpsMaps(rootEl) {
   if (!rootEl || typeof L === 'undefined') return;
   destroyInlineOrderGpsMaps();
   const boxes = rootEl.querySelectorAll('.inline-gps-map-box');
   boxes.forEach(mapBox => {
+    if (mapBox.closest('details:not([open])')) return;
     const orderId = mapBox.getAttribute('data-gps-order') || '';
     const govKey = mapBox.getAttribute('data-gps-gov') || '';
     const qazaId = mapBox.getAttribute('data-gps-qaza') || '';
@@ -13473,7 +13552,10 @@ function renderAdminOrders() {
       '<div class="order-thumbs-strip">' + thumbsHtml + '</div>' +
       '<div class="delivery-split-wrap">' +
         '<div class="delivery-items-col">' + itemsRows + '</div>' +
-        renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.qazaId, o.nahyaId, o.region, 'ckb') +
+        ('<details class="admin-order-gps-details" style="margin-top:6px; width:100%;" ontoggle="if(this.open){var b=this.querySelector(\'.inline-gps-map-box\'); if(b && !b.dataset.gpsInit){initSingleInlineOrderGpsMap(b);}}">' +
+          '<summary style="cursor:pointer; list-style:none; padding:7px 10px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:8px; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:space-between;"><span>🗺️ نەخشەی GPS و چاودێری گەیاندن</span><span style="font-size:11px;">▼ پەنجە بدە بۆ کردنەوە</span></summary>' +
+          '<div style="margin-top:6px;">' + renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.qazaId, o.nahyaId, o.region, 'ckb') + '</div>' +
+        '</details>') +
       '</div>' +
       (() => {
         const tr = getOrderTrackingRecord(o.id, o.govKey, o.region);
