@@ -8456,12 +8456,49 @@ function renderYoutubeIframeHtml(videoId, opts = {}) {
   return '<iframe' + idAttr + ' class="' + cls + '" src="' + safeUrl(embedUrl, '') + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
 }
 
+function getMediaListRefByBoxId(boxId) {
+  if (boxId === 'newProdPreview') return pendingProductMedia;
+  if (boxId === 'npMediaPreview') return pendingNoteMedia;
+  if (boxId === 'editMediaChips') return pendingEditMedia;
+  return null;
+}
+
+function getRemoveFnNameByBoxId(boxId) {
+  if (boxId === 'newProdPreview') return 'removeNewProductMediaChip';
+  if (boxId === 'npMediaPreview') return 'removeNoteMediaChip';
+  if (boxId === 'editMediaChips') return 'removeEditMediaChip';
+  return '';
+}
+
+function setMediaChipAsMain(boxId, idx) {
+  const arr = getMediaListRefByBoxId(boxId);
+  if (!Array.isArray(arr) || idx <= 0 || idx >= arr.length) return;
+  const moved = arr.splice(idx, 1)[0];
+  arr.unshift(moved);
+  renderMediaPreviewChips(boxId, arr, getRemoveFnNameByBoxId(boxId));
+  showToast('⭐ ئەم وێنەیە کرایە وێنەی سەرەکی');
+}
+
+function moveMediaChip(boxId, idx, dir) {
+  const arr = getMediaListRefByBoxId(boxId);
+  if (!Array.isArray(arr)) return;
+  const next = idx + dir;
+  if (next < 0 || next >= arr.length) return;
+  const tmp = arr[idx];
+  arr[idx] = arr[next];
+  arr[next] = tmp;
+  renderMediaPreviewChips(boxId, arr, getRemoveFnNameByBoxId(boxId));
+}
+
 function renderMediaPreviewChips(boxId, mediaArr, removeFnName) {
   const box = document.getElementById(boxId);
   if (!box) return;
-  box.innerHTML = (mediaArr || []).map((m, idx) => {
+  const list = mediaArr || [];
+  const canReorder = !!getMediaListRefByBoxId(boxId) && list.length > 1;
+  box.innerHTML = list.map((m, idx) => {
     let inner = '';
     let clickAction = '';
+    const isMain = idx === 0;
     if (m.type === 'video') {
       inner = '<video src="' + safeUrl(m.url, '') + '" muted playsinline></video><span class="thumb-vid-badge">▶</span>';
       clickAction = ' onclick="openSafeExternalUrl(this.querySelector(\'video\').src)" title="پەنجە بدە بۆ بینینی ڤیدیۆ" style="cursor:pointer;"';
@@ -8473,9 +8510,22 @@ function renderMediaPreviewChips(boxId, mediaArr, removeFnName) {
       inner = '<img loading="lazy" decoding="async" src="' + safeUrl(m.url, DEFAULT_AVATAR) + '" alt=""><span style="position:absolute; left:3px; bottom:3px; background:rgba(15,23,42,0.68); color:#fff; font-size:9.5px; line-height:1; padding:2px 4px; border-radius:4px; pointer-events:none;">🔍</span>';
       clickAction = ' onclick="openZoom(this.querySelector(\'img\').src)" title="پەنجە بدە بۆ بینین و زوومکردن" style="cursor:pointer;"';
     }
-    return '<div class="edit-media-chip"' + clickAction + '>' + inner +
+    const mainBadge = isMain
+      ? '<span style="position:absolute; right:2px; top:2px; background:#16a34a; color:#fff; font-size:9px; font-weight:800; line-height:1; padding:2px 5px; border-radius:6px; z-index:4; box-shadow:0 1px 3px rgba(0,0,0,0.35);">⭐ سەرەکی</span>'
+      : (canReorder
+          ? '<button type="button" onclick="event.stopPropagation(); setMediaChipAsMain(\'' + boxId + '\',' + idx + ')" title="بیکە بە وێنەی سەرەکی" style="position:absolute; right:2px; top:2px; background:rgba(15,23,42,0.78); color:#fde047; border:1px solid rgba(253,224,71,0.6); font-size:10px; line-height:1; padding:2px 4px; border-radius:6px; cursor:pointer; z-index:4;">☆</button>'
+          : '');
+    const chipBorder = isMain ? 'border:2px solid #16a34a;' : '';
+    const moveRow = canReorder
+      ? '<div style="display:flex; justify-content:space-between; gap:2px; margin-top:2px;">' +
+          '<button type="button" onclick="event.stopPropagation(); moveMediaChip(\'' + boxId + '\',' + idx + ',-1)" ' + (idx === 0 ? 'disabled style="opacity:0.35;' : 'style="') + ' flex:1; padding:2px 0; font-size:10px; border-radius:5px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer;">▶</button>' +
+          '<button type="button" onclick="event.stopPropagation(); moveMediaChip(\'' + boxId + '\',' + idx + ',1)" ' + (idx === list.length - 1 ? 'disabled style="opacity:0.35;' : 'style="') + ' flex:1; padding:2px 0; font-size:10px; border-radius:5px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer;">◀</button>' +
+        '</div>'
+      : '';
+    return '<div style="display:flex; flex-direction:column; align-items:stretch;">' +
+      '<div class="edit-media-chip" style="' + chipBorder + '"' + clickAction + '>' + inner + mainBadge +
       (removeFnName ? '<button type="button" class="edit-media-del" onclick="event.stopPropagation(); ' + removeFnName + '(' + idx + ')" title="لابردن">✕</button>' : '') +
-      '</div>';
+      '</div>' + moveRow + '</div>';
   }).join('');
 }
 
