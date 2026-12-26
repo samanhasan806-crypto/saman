@@ -3139,9 +3139,21 @@
       <input id="editTitle" class="form-input">
     </div>
     <div id="editProductFields">
-      <div class="form-group">
-        <label class="form-label">مۆدێل</label>
-        <input id="editModel" class="form-input">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label class="form-label">جۆری ئامێر / بەش</label>
+          <select id="editCat" class="form-input">
+            <option value="fridge">سەلاجە و مجەمیدە</option>
+            <option value="ac">سپلیت و فێنککەرەوە</option>
+            <option value="washer">جلشۆر (غەسالە)</option>
+            <option value="dishwasher">قاپشۆر</option>
+            <option value="tools">ئامێری پشکنین و پارچەی تر</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">مۆدێل</label>
+          <input id="editModel" class="form-input">
+        </div>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div class="form-group">
@@ -9568,14 +9580,15 @@ function renderAdminCommentsList() {
 }
 
 function getCategoryIcon(cat) {
+  const s = 'width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-3px; flex-shrink:0;"';
   const map = {
-    fridge: '🧊',
-    ac: '❄️',
-    washer: '🧺',
-    dishwasher: '🍽️',
-    tools: '🔧'
+    fridge: '<svg ' + s + ' stroke="#0284c7"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="9" y1="5.5" x2="9" y2="7.5"/><line x1="9" y1="13" x2="9" y2="17"/></svg>',
+    ac: '<svg ' + s + ' stroke="#0891b2"><rect x="2" y="5" width="20" height="9" rx="2"/><line x1="6" y1="11" x2="18" y2="11"/><path d="M7 17c0 1.2-.8 2-1.5 2.5"/><path d="M12 17c0 1.2-.8 2-1.5 2.5"/><path d="M17 17c0 1.2-.8 2-1.5 2.5"/></svg>',
+    washer: '<svg ' + s + ' stroke="#4f46e5"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="4" y1="7" x2="20" y2="7"/><circle cx="12" cy="14.5" r="4.2"/><circle cx="8" cy="4.5" r=".7" fill="#4f46e5"/><circle cx="11" cy="4.5" r=".7" fill="#4f46e5"/></svg>',
+    dishwasher: '<svg ' + s + ' stroke="#0d9488"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="4" y1="7" x2="20" y2="7"/><line x1="9" y1="4.5" x2="15" y2="4.5"/><path d="M8 17h8"/><path d="M9 17v-3a3 3 0 0 1 6 0v3"/><circle cx="12" cy="10.2" r="0.8" fill="#0d9488"/></svg>',
+    tools: '<svg ' + s + ' stroke="#d97706"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/><circle cx="19" cy="19" r="3"/></svg>'
   };
-  return map[cat] || '🔧';
+  return map[cat] || map.tools;
 }
 function renderFeed() {
   const feed = document.getElementById('productsFeed');
@@ -9638,6 +9651,11 @@ function renderFeed() {
     combined.sort((a, b) => {
       const pa = a.item.pinned ? 1 : 0, pb = b.item.pinned ? 1 : 0;
       if (pb !== pa) return pb - pa;
+      if (pa && pb) {
+        const oa = Number(a.item.pinOrder) > 0 ? Number(a.item.pinOrder) : 9999;
+        const ob = Number(b.item.pinOrder) > 0 ? Number(b.item.pinOrder) : 9999;
+        if (oa !== ob) return oa - ob;
+      }
       return (b.item.createdAt || 0) - (a.item.createdAt || 0);
     });
   }
@@ -9792,7 +9810,7 @@ function renderFeed() {
         ? '<div class="admin-post-bar">' +
             '<span style="font-size:12px; font-weight:800;">🛠️ کۆنتڕۆڵی پۆستی نووسراو:</span>' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-              '<button type="button" class="sm-btn" onclick="togglePinItem(\'note\', \'' + safeId(item.id) + '\')">' + (item.pinned ? '📌 لابردنی پێشەنگ' : '📌 بێتە پێشەوە') + '</button>' +
+              '<button type="button" class="sm-btn" onclick="togglePinItem(\'note\', \'' + safeId(item.id) + '\')">' + (item.pinned ? ('📌 پێشەنگ #' + localizeDigits(Number(item.pinOrder) > 0 ? Number(item.pinOrder) : 1)) : '📌 بێتە پێشەوە') + '</button>' +
               '<button type="button" class="sm-btn" onclick="toggleNoteCommentsSetting(\'' + safeId(item.id) + '\')">' + (isCommentsOn ? '💬 لابردنی کۆمێنت' : '💬 دانەوەی کۆمێنت') + '</button>' +
               '<button type="button" class="sm-btn blue" onclick="openEditModal(\'note\', \'' + safeId(item.id) + '\')">✏️ دەستکاری</button>' +
               '<button type="button" class="sm-btn red" onclick="deleteItem(\'note\', \'' + safeId(item.id) + '\')">🗑️ سڕینەوە</button>' +
@@ -9860,7 +9878,7 @@ function renderFeed() {
           '<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; width:100%;">' +
             '<button type="button" class="sm-btn blue" style="justify-content:center; padding:7px 2px; font-size:11px; white-space:nowrap;" onclick="openEditModal(\'product\', \'' + safeId(item.id) + '\')">✏️ دەستکاری</button>' +
             '<button type="button" class="sm-btn red" style="justify-content:center; padding:7px 2px; font-size:11px; white-space:nowrap;" onclick="deleteItem(\'product\', \'' + safeId(item.id) + '\')">🗑️ سڕینەوە</button>' +
-            '<button type="button" class="sm-btn" style="justify-content:center; padding:7px 2px; font-size:10.5px; white-space:nowrap;" onclick="togglePinItem(\'product\', \'' + safeId(item.id) + '\')">' + (item.pinned ? '📌 پێشەنگ' : '📌 پێشەوە') + '</button>' +
+            '<button type="button" class="sm-btn" style="justify-content:center; padding:7px 2px; font-size:10.5px; white-space:nowrap;" onclick="togglePinItem(\'product\', \'' + safeId(item.id) + '\')">' + (item.pinned ? ('📌 #' + localizeDigits(Number(item.pinOrder) > 0 ? Number(item.pinOrder) : 1)) : '📌 پێشەوە') + '</button>' +
             '<button type="button" class="sm-btn ' + (isAvail ? 'amber' : 'green') + '" style="justify-content:center; padding:7px 2px; font-size:10.5px; white-space:nowrap;" onclick="toggleProductAvailability(\'' + safeId(item.id) + '\')">' +
               (isAvail ? '🚫 نییە' : '✅ بەردەستە') +
             '</button>' +
@@ -14670,9 +14688,65 @@ function togglePinItem(kind, id) {
   const list = kind === 'note' ? state.textPosts : state.products;
   const item = list.find(x => x.id === id);
   if (!item) return;
-  item.pinned = !item.pinned;
+  document.getElementById('pinOrderTargetKind').value = kind;
+  document.getElementById('pinOrderTargetId').value = id;
+  const customInp = document.getElementById('pinOrderCustomInput');
+  if (customInp) customInp.value = (item.pinned && Number(item.pinOrder) > 0) ? String(Number(item.pinOrder)) : '';
+  const remBtn = document.getElementById('btnRemovePinOrder');
+  if (remBtn) remBtn.style.display = item.pinned ? 'block' : 'none';
+  document.getElementById('pinOrderModal').classList.add('open');
+}
+
+function getAllFeedItemsForPin() {
+  return (Array.isArray(state.products) ? state.products : []).concat(Array.isArray(state.textPosts) ? state.textPosts : []);
+}
+
+function applyPinOrder(pos) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const kind = document.getElementById('pinOrderTargetKind').value;
+  const id = document.getElementById('pinOrderTargetId').value;
+  const list = kind === 'note' ? state.textPosts : state.products;
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+  const targetPos = Math.max(1, Math.min(99, parseInt(pos, 10) || 1));
+
+  // Shift other pinned items at or after targetPos down by 1 so no duplicates occur
+  const others = getAllFeedItemsForPin().filter(x => x && x.pinned && x.id !== id);
+  others.sort((a, b) => (Number(a.pinOrder) || 9999) - (Number(b.pinOrder) || 9999));
+  let cur = 1;
+  others.forEach(o => {
+    if (cur === targetPos) cur++;
+    o.pinOrder = cur;
+    cur++;
+  });
+
+  item.pinned = true;
+  item.pinOrder = targetPos;
+  closeModal('pinOrderModal');
   saveState(false, true);
   renderFeed();
+  showToast('📌 پۆستەکە دانرا لە شوێنی #' + localizeDigits(targetPos));
+}
+
+function removePinOrder() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const kind = document.getElementById('pinOrderTargetKind').value;
+  const id = document.getElementById('pinOrderTargetId').value;
+  const list = kind === 'note' ? state.textPosts : state.products;
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+  item.pinned = false;
+  delete item.pinOrder;
+
+  // Compact remaining pinned items cleanly 1, 2, 3...
+  const rem = getAllFeedItemsForPin().filter(x => x && x.pinned);
+  rem.sort((a, b) => (Number(a.pinOrder) || 9999) - (Number(b.pinOrder) || 9999));
+  rem.forEach((o, idx) => { o.pinOrder = idx + 1; });
+
+  closeModal('pinOrderModal');
+  saveState(false, true);
+  renderFeed();
+  showToast('📌 نیشانەکردنی پێشەنگ لابرا');
 }
 
 function toggleNoteCommentsSetting(noteId) {
@@ -14759,6 +14833,7 @@ function openEditModal(kind, id) {
   } else {
     prodFields.classList.remove('hidden');
     noteCommentBox.classList.add('hidden');
+    const eCat = document.getElementById('editCat'); if (eCat) eCat.value = item.cat || 'fridge';
     document.getElementById('editModel').value = item.model || '';
     document.getElementById('editCurrency').value = getProductCurrency(item);
     document.getElementById('editPrice').value = item.price || 0;
@@ -14834,6 +14909,7 @@ function saveEditedItem() {
     item.commentsEnabled = !!document.getElementById('editCommentsEnabled').checked;
   } else {
     item.desc = (document.getElementById('editDesc').value || '').trim();
+    const eCatEl = document.getElementById('editCat'); if (eCatEl && eCatEl.value) item.cat = eCatEl.value;
     item.model = (document.getElementById('editModel').value || '').trim();
     item.currency = document.getElementById('editCurrency').value || 'IQD';
     item.price = parsePriceInputValue(document.getElementById('editPrice').value, item.currency);
@@ -16365,6 +16441,30 @@ function showFbExternalBrowserPromptIfNeeded() {
   });
 })();
 </script>
+<div id="pinOrderModal" class="modal">
+  <div class="modal-box" style="max-width:340px;">
+    <div class="modal-head">
+      <strong>📌 دیاریکردنی شوێنی نیشانەکردن</strong>
+      <button type="button" class="close-x" onclick="closeModal('pinOrderModal')">✕</button>
+    </div>
+    <input type="hidden" id="pinOrderTargetKind">
+    <input type="hidden" id="pinOrderTargetId">
+    <p id="pinOrderHint" style="font-size:12.5px; color:var(--muted); margin:0 0 10px;">ژمارەی شوێنی ئەم پۆستە لە پێشەوەی سایت هەڵبژێرە (١ = یەکەم پۆست لە سەرەوە):</p>
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:10px;">
+      <button type="button" class="btn-full" style="padding:10px; background:#2563eb;" onclick="applyPinOrder(1)">#١ (یەکەم)</button>
+      <button type="button" class="btn-full" style="padding:10px; background:#2563eb;" onclick="applyPinOrder(2)">#٢</button>
+      <button type="button" class="btn-full" style="padding:10px; background:#2563eb;" onclick="applyPinOrder(3)">#٣</button>
+      <button type="button" class="btn-full" style="padding:10px; background:#3b82f6;" onclick="applyPinOrder(4)">#٤</button>
+      <button type="button" class="btn-full" style="padding:10px; background:#3b82f6;" onclick="applyPinOrder(5)">#٥</button>
+      <button type="button" class="btn-full" style="padding:10px; background:#3b82f6;" onclick="applyPinOrder(6)">#٦</button>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center; margin-bottom:10px;">
+      <input id="pinOrderCustomInput" type="number" min="1" max="99" class="form-input" placeholder="ژمارەی تر (وەک 7 یان 8)" style="flex:1;">
+      <button type="button" class="sm-btn blue" style="padding:9px 14px;" onclick="applyPinOrder(parseInt(document.getElementById('pinOrderCustomInput').value, 10) || 1)">دانان</button>
+    </div>
+    <button type="button" id="btnRemovePinOrder" class="btn-full" style="background:var(--danger); display:none;" onclick="removePinOrder()">🗑️ لابردنی نیشانەکردن</button>
+  </div>
+</div>
 </body>
 </html>
 ```
