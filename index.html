@@ -1002,7 +1002,7 @@
   .media-main img.media-fg, .media-main video.media-fg {
     position: relative; z-index: 2;
     width: 100%; height: 100%; max-height: 100%;
-    object-fit: contain; object-position: center center; display: block;
+    object-fit: cover; object-position: center center; display: block;
   }
   .zoom-hint {
     position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #fff;
@@ -9533,6 +9533,16 @@ function renderAdminCommentsList() {
   box.innerHTML = html || '<p style="text-align:center; color:var(--muted); padding:14px;">هێشتا هیچ کۆمێنتێک نەنووسراوە</p>';
 }
 
+function getCategoryIcon(cat) {
+  const map = {
+    fridge: '🧊',
+    ac: '❄️',
+    washer: '🧺',
+    dishwasher: '🍽️',
+    tools: '🔧'
+  };
+  return map[cat] || '🔧';
+}
 function renderFeed() {
   const feed = document.getElementById('productsFeed');
   const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
@@ -9813,11 +9823,11 @@ function renderFeed() {
     const adminProdBar = isAdmin
       ? '<div class="admin-post-bar">' +
           '<span style="font-size:12px; font-weight:800;">🛠️ کۆنتڕۆڵی کاڵا:</span>' +
-          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-            '<button type="button" class="sm-btn blue" onclick="openEditModal(\'product\', \'' + safeId(item.id) + '\')">✏️ دەستکاری</button>' +
-            '<button type="button" class="sm-btn red" onclick="deleteItem(\'product\', \'' + safeId(item.id) + '\')">🗑️ سڕینەوە</button>' +
-            '<button type="button" class="sm-btn" onclick="togglePinItem(\'product\', \'' + safeId(item.id) + '\')">' + (item.pinned ? '📌 لابردنی پێشەنگ' : '📌 بێتە پێشەوە') + '</button>' +
-            '<button type="button" class="sm-btn ' + (isAvail ? 'amber' : 'green') + '" onclick="toggleProductAvailability(\'' + safeId(item.id) + '\')">' +
+          '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; width:100%;">' +
+            '<button type="button" class="sm-btn blue" style="justify-content:center;" onclick="openEditModal(\'product\', \'' + safeId(item.id) + '\')">✏️ دەستکاری</button>' +
+            '<button type="button" class="sm-btn red" style="justify-content:center;" onclick="deleteItem(\'product\', \'' + safeId(item.id) + '\')">🗑️ سڕینەوە</button>' +
+            '<button type="button" class="sm-btn" style="justify-content:center;" onclick="togglePinItem(\'product\', \'' + safeId(item.id) + '\')">' + (item.pinned ? '📌 لابردنی پێشەنگ' : '📌 بێتە پێشەوە') + '</button>' +
+            '<button type="button" class="sm-btn ' + (isAvail ? 'amber' : 'green') + '" style="justify-content:center;" onclick="toggleProductAvailability(\'' + safeId(item.id) + '\')">' +
               (isAvail ? '🚫 بەردەست نییە' : '✅ بەردەستە') +
             '</button>' +
           '</div>' +
@@ -9844,7 +9854,7 @@ function renderFeed() {
         '<div class="post-title">' + escapeHtml(prodTitle) + '</div>' +
         '<div class="post-desc">' + escapeHtml(prodDesc) + '</div>' +
         '<div class="post-tags">' +
-          '<span class="tag-chip">📂 ' + escapeHtml(catNames[item.cat] || '') + '</span>' +
+          '<span class="tag-chip">' + getCategoryIcon(item.cat) + ' ' + escapeHtml(catNames[item.cat] || '') + '</span>' +
           (item.model ? '<span class="tag-chip">🏷️ ' + escapeHtml(item.model) + '</span>' : '') +
           '<span class="tag-chip ' + (pCurr === 'USD' ? 'usd-price-tag' : 'price-tag') + '">' + (pCurr === 'USD' ? '💵 ' : '💰 ') + primaryPriceLabel + '</span>' +
         '</div>' +
@@ -15988,7 +15998,7 @@ function openQuickProductModal(prodId) {
 
   document.getElementById('quickProdMetaTags').innerHTML =
     '<span class="tag-chip">🕒 ' + formatFullDateTimeDisplay(p.createdAt) + '</span>' +
-    '<span class="tag-chip">📂 ' + escapeHtml(catNames[p.cat] || '') + '</span>' +
+    '<span class="tag-chip">' + getCategoryIcon(p.cat) + ' ' + escapeHtml(catNames[p.cat] || '') + '</span>' +
     (p.model ? '<span class="tag-chip">🏷️ ' + escapeHtml(p.model) + '</span>' : '') +
     '<span class="year-badge-tag">📅 ' + formatYearOptionText(pYear) + '</span>' +
     '<span class="tag-chip ' + (pCurr === 'USD' ? 'usd-price-tag' : 'price-tag') + '">' + (pCurr === 'USD' ? '💵 ' : '💰 ') + formatProductPrimaryPrice(p) + '</span>' +
