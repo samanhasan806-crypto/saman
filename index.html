@@ -1601,7 +1601,10 @@
   .cf-anim-pulse { animation: cfPulse 1.8s ease-in-out infinite; }
   .cf-anim-sway { animation: cfSway 2.4s ease-in-out infinite; }
   .cf-anim-spin { animation: cfSpin 6s linear infinite; }
-  #profileCornerFlower svg { width: 48px; height: 48px; display: block; overflow: visible; }
+  #profileCornerFlower { --cf-size: 42px; gap: 6px; flex-wrap: wrap; max-width: 150px; justify-content: flex-start; }
+  #profileCornerFlower svg { width: var(--cf-size); height: var(--cf-size); display: block; overflow: visible; }
+  #profileCornerFlower .cf-emoji-item { font-size: var(--cf-size); line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+  .ap-picker-btn.is-active { background: #dbeafe !important; border: 2px solid #2563eb !important; box-shadow: 0 0 0 2px rgba(37,99,235,0.18); }
   .ap-picker-btn { display:inline-flex; align-items:center; justify-content:center; padding:6px 10px; min-width:44px; min-height:40px; }
   .ap-picker-btn svg { width: 24px; height: 24px; display: block; }
   @keyframes fridgeDoorOpenClose {
@@ -2104,21 +2107,31 @@
           <button type="button" class="sm-btn" style="font-size:18px; padding:4px 9px;" onclick="pickCornerFlower('🔥')">🔥</button>
           <button type="button" class="sm-btn" style="font-size:18px; padding:4px 9px;" onclick="pickCornerFlower('💎')">💎</button>
         </div>
-        <div style="font-size:11.5px; font-weight:800; color:var(--muted); margin:8px 0 4px;">ئایکۆنی جوڵاوی ئامێرەکان (پەنجە بدە بۆ دانان):</div>
+        <div style="display:flex; align-items:center; gap:8px; margin:10px 0 6px; flex-wrap:wrap;">
+          <label class="form-label" style="margin:0; white-space:nowrap;">قەبارەی ئایکۆن: <strong id="adminFlowerSizeVal">42px</strong></label>
+          <input id="adminFlowerSizeSlider" type="range" min="24" max="72" step="2" value="42" style="flex:1; min-width:120px;" oninput="onCornerFlowerSizeChange(this.value)">
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin:8px 0 4px; flex-wrap:wrap;">
+          <span style="font-size:11.5px; font-weight:800; color:var(--muted);">ئایکۆنی جوڵاوی ئامێرەکان (چەندت بوێت بەیەکەوە دایبنێ):</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="sm-btn green" style="font-size:10.5px; padding:3px 7px;" onclick="selectAllCornerAppliances()">✅ هەموویان</button>
+            <button type="button" class="sm-btn red" style="font-size:10.5px; padding:3px 7px;" onclick="clearCornerAppliances()">🧹 لابردنی هەموو</button>
+          </div>
+        </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:fridge')" title="سەلاجە (دەرگای دەکرێتەوە و دادەخرێت)">
+          <button type="button" class="sm-btn ap-picker-btn" data-cf-key="svg:fridge" onclick="toggleCornerAppliance('svg:fridge')" title="سەلاجە (دەرگای دەکرێتەوە و دادەخرێت)">
             <svg viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" fill="#e0f2fe"/><line x1="7" y1="13" x2="17" y2="13" stroke="#7dd3fc" stroke-width="1.3"/><line x1="7" y1="17" x2="17" y2="17" stroke="#7dd3fc" stroke-width="1.3"/><g class="svg-fridge-door"><rect x="6" y="2" width="12" height="20" rx="2" fill="#bae6fd" stroke="#0284c7"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="9" y1="5.5" x2="9" y2="7.5"/><line x1="9" y1="13" x2="9" y2="17"/></g></svg>
           </button>
-          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:ac')" title="سبلێت (هەوای فێنک)">
+          <button type="button" class="sm-btn ap-picker-btn" data-cf-key="svg:ac" onclick="toggleCornerAppliance('svg:ac')" title="سبلێت (هەوای فێنک)">
             <svg viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="9" rx="2" fill="#cffafe"/><line x1="6" y1="10" x2="18" y2="10"/><path class="svg-ac-wave" d="M7 15.5c0 1.2-.8 2-1.5 2.5"/><path class="svg-ac-wave-2" d="M12 15.5c0 1.2-.8 2-1.5 2.5"/><path class="svg-ac-wave" d="M17 15.5c0 1.2-.8 2-1.5 2.5"/></svg>
           </button>
-          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:washer')" title="غەسالە (سوورانەوە)">
+          <button type="button" class="sm-btn ap-picker-btn" data-cf-key="svg:washer" onclick="toggleCornerAppliance('svg:washer')" title="غەسالە (سوورانەوە)">
             <svg viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" fill="#e0e7ff"/><line x1="4" y1="7" x2="20" y2="7"/><circle cx="12" cy="14.5" r="4.4" fill="#c7d2fe"/><g class="svg-washer-spin"><path d="M9.5 14.5a2.5 2.5 0 0 1 5 0" stroke="#4338ca" stroke-width="1.8"/></g><circle cx="8" cy="4.5" r=".7" fill="#4f46e5"/><circle cx="11" cy="4.5" r=".7" fill="#4f46e5"/></svg>
           </button>
-          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:dishwasher')" title="قاپشۆر">
+          <button type="button" class="sm-btn ap-picker-btn" data-cf-key="svg:dishwasher" onclick="toggleCornerAppliance('svg:dishwasher')" title="قاپشۆر">
             <svg viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" fill="#ccfbf1"/><line x1="4" y1="7" x2="20" y2="7"/><line x1="9" y1="4.5" x2="15" y2="4.5"/><path d="M8 17h8"/><path d="M9 17v-3a3 3 0 0 1 6 0v3"/><circle class="svg-dish-spark" cx="12" cy="10.2" r="1.1" fill="#0d9488"/></svg>
           </button>
-          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:tools')" title="ئامێری پشکنین و پارچەکان">
+          <button type="button" class="sm-btn ap-picker-btn" data-cf-key="svg:tools" onclick="toggleCornerAppliance('svg:tools')" title="ئامێری پشکنین و پارچەکان">
             <svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="svg-tool-rock"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="#fef3c7"/></g></svg>
           </button>
         </div>
@@ -4383,6 +4396,8 @@ const defaultState = {
   cornerFlowerEnabled: true,
   cornerFlowerEmoji: '🌸',
   cornerFlowerAnim: 'none',
+  cornerFlowerItems: [],
+  cornerFlowerSize: 42,
   themeColors: {
     primary: '#1877f2',
     bg: '#f0f2f5',
@@ -5856,6 +5871,8 @@ function buildPublicShareableDbPayload() {
     cornerFlowerEnabled: state.cornerFlowerEnabled !== false,
     cornerFlowerEmoji: state.cornerFlowerEmoji || '🌸',
     cornerFlowerAnim: state.cornerFlowerAnim || 'none',
+    cornerFlowerItems: Array.isArray(state.cornerFlowerItems) ? state.cornerFlowerItems : [],
+    cornerFlowerSize: Math.max(24, Math.min(72, Number(state.cornerFlowerSize) || 42)),
     channelVisibility: state.channelVisibility,
     orderChannels: state.orderChannels,
     coverType: state.coverType,
@@ -6574,7 +6591,7 @@ async function syncBidirectionalOnDbConnect(statusEl, isEndpointSwitch = false) 
         // Adopt shop settings/profile from remote automatically when switching DB or when local has no content
         if (isEndpointSwitch || !localHasContent) {
           ['shopName', 'address', 'mapLocation', 'phone', 'whatsapp', 'viber', 'fbPage', 'messengerPageLink',
-           'instagramLink', 'tiktokLink', 'telegramLink', 'imoLink', 'cornerFlowerEnabled', 'cornerFlowerEmoji', 'cornerFlowerAnim', 'coverType', 'coverYoutubeId',
+           'instagramLink', 'tiktokLink', 'telegramLink', 'imoLink', 'cornerFlowerEnabled', 'cornerFlowerEmoji', 'cornerFlowerAnim', 'cornerFlowerItems', 'cornerFlowerSize', 'coverType', 'coverYoutubeId',
            'coverImg', 'coverVideo', 'coverVideoSound', 'avatarImg', 'themeColors', 'channelVisibility',
            'orderChannels', 'maintenanceMessages', 'maintenanceContact', 'deliveryTimeConfig',
            'showVisitorDeliveryMap', 'sitePaused', 'siteBurned', 'clockVisible', 'clockOffsetMs',
@@ -8823,28 +8840,81 @@ function publishYoutubeStory() {
   showToast('⭕ ستۆری یوتوب بڵاوکرایەوە و بۆ بینەران هاوبەش بوو');
 }
 
+const PREMIUM_APPLIANCE_SVGS = {
+  fridge: '<svg viewBox="0 0 36 36" fill="none"><defs><linearGradient id="fgBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="55%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient><linearGradient id="fgIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><rect x="8" y="3" width="20" height="30" rx="3.5" fill="url(#fgIn)" stroke="#0369a1" stroke-width="1.6"/><line x1="10" y1="12" x2="26" y2="12" stroke="#bae6fd" stroke-width="1.2"/><line x1="10" y1="19" x2="26" y2="19" stroke="#bae6fd" stroke-width="1.2"/><line x1="10" y1="25" x2="26" y2="25" stroke="#bae6fd" stroke-width="1.2"/><circle cx="21" cy="16" r="2" fill="#fef08a"/><circle cx="15" cy="22.5" r="1.6" fill="#e0f2fe"/><g class="svg-fridge-door"><rect x="8" y="3" width="20" height="30" rx="3.5" fill="url(#fgBody)" stroke="#0284c7" stroke-width="1.7"/><line x1="8" y1="14.5" x2="28" y2="14.5" stroke="#0284c7" stroke-width="1.5"/><rect x="11" y="7" width="2" height="5" rx="1" fill="#0284c7"/><rect x="11" y="18" width="2" height="9" rx="1" fill="#0284c7"/><path d="M23 6v4M25 6v2" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/></g></svg>',
+  ac: '<svg viewBox="0 0 36 36" fill="none"><defs><linearGradient id="acGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="65%" stop-color="#ecfeff"/><stop offset="100%" stop-color="#a5f3fc"/></linearGradient></defs><rect x="2.5" y="6" width="31" height="14" rx="3.8" fill="url(#acGrad)" stroke="#0891b2" stroke-width="1.7"/><line x1="6.5" y1="15.5" x2="29.5" y2="15.5" stroke="#0e7490" stroke-width="1.6" stroke-linecap="round"/><rect x="23" y="9.5" width="5" height="2.6" rx="1" fill="#06b6d4"/><circle cx="9" cy="10.8" r="1.1" fill="#22c55e"/><path class="svg-ac-wave" d="M9 22.5c0 2-1.4 3.4-2.5 4.2" stroke="#06b6d4" stroke-width="2" stroke-linecap="round"/><path class="svg-ac-wave-2" d="M18 22.5c0 2.3-1.4 3.8-2.5 4.8" stroke="#0891b2" stroke-width="2.1" stroke-linecap="round"/><path class="svg-ac-wave" d="M27 22.5c0 2-1.4 3.4-2.5 4.2" stroke="#06b6d4" stroke-width="2" stroke-linecap="round"/></svg>',
+  washer: '<svg viewBox="0 0 36 36" fill="none"><defs><linearGradient id="wsGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e0e7ff"/></linearGradient><radialGradient id="wsDrum" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#60a5fa"/><stop offset="65%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient></defs><rect x="6" y="3" width="24" height="30" rx="3.5" fill="url(#wsGrad)" stroke="#4338ca" stroke-width="1.7"/><line x1="6" y1="10" x2="30" y2="10" stroke="#4338ca" stroke-width="1.4"/><circle cx="11" cy="6.5" r="1.3" fill="#4f46e5"/><circle cx="15.5" cy="6.5" r="1.3" fill="#06b6d4"/><rect x="21" y="5.3" width="5.5" height="2.6" rx="1" fill="#c7d2fe" stroke="#4338ca" stroke-width="0.9"/><circle cx="18" cy="21.5" r="7.8" fill="#cbd5e1" stroke="#334155" stroke-width="1.6"/><circle cx="18" cy="21.5" r="5.9" fill="url(#wsDrum)"/><g class="svg-washer-spin" style="transform-origin:18px 21.5px;"><path d="M13 21.5a5 5 0 0 1 10 0c-1.8 1.4-3.3 1.4-5 0s-3.2-1.4-5 0z" fill="#93c5fd" opacity="0.9"/><circle cx="16" cy="18.8" r="1" fill="#ffffff" opacity="0.85"/></g><path d="M14.5 17.5a5 5 0 0 1 5-1" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/></svg>',
+  dishwasher: '<svg viewBox="0 0 36 36" fill="none"><defs><linearGradient id="dwGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f0fdfa"/><stop offset="100%" stop-color="#99f6e4"/></linearGradient></defs><rect x="6" y="3" width="24" height="30" rx="3.5" fill="url(#dwGrad)" stroke="#0f766e" stroke-width="1.7"/><line x1="6" y1="10" x2="30" y2="10" stroke="#0f766e" stroke-width="1.4"/><rect x="13" y="5.5" width="10" height="2.4" rx="1.2" fill="#0d9488"/><circle cx="18" cy="22" r="6.8" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/><circle cx="18" cy="22" r="4" fill="none" stroke="#5eead4" stroke-width="1.2"/><path d="M11 28h14" stroke="#0f766e" stroke-width="1.5" stroke-linecap="round"/><g class="svg-dish-spark" style="transform-origin:24px 15px;"><path d="M24 12.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#0284c7"/></g><g class="svg-dish-spark" style="transform-origin:12px 16px; animation-delay:0.5s;"><path d="M12 14l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" fill="#0d9488"/></g></svg>',
+  tools: '<svg viewBox="0 0 36 36" fill="none"><defs><linearGradient id="tlGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs><g class="svg-tool-rock" style="transform-origin:18px 18px;"><path d="M22.2 9.4a1.5 1.5 0 0 0 0 2.1l2.3 2.3a1.5 1.5 0 0 0 2.1 0l4.6-4.6a8 8 0 0 1-10.7 10.7l-9.2 9.2a3 3 0 0 1-4.2-4.2l9.2-9.2a8 8 0 0 1 10.7-10.7l-4.6 4.6z" fill="url(#tlGrad)" stroke="#92400e" stroke-width="1.6" stroke-linejoin="round"/></g><circle cx="10.2" cy="25.8" r="1.4" fill="#fffbeb"/></svg>'
+};
+
+function renderCornerItemHtml(token) {
+  if (!token) return '';
+  if (token.startsWith('svg:')) {
+    const k = token.slice(4);
+    return PREMIUM_APPLIANCE_SVGS[k] || PREMIUM_APPLIANCE_SVGS.fridge;
+  }
+  return '<span class="cf-emoji-item">' + escapeHtml(token) + '</span>';
+}
+
+function toggleCornerAppliance(key) {
+  if (!Array.isArray(state.cornerFlowerItems)) state.cornerFlowerItems = [];
+  const idx = state.cornerFlowerItems.indexOf(key);
+  if (idx >= 0) {
+    state.cornerFlowerItems.splice(idx, 1);
+  } else {
+    state.cornerFlowerItems.push(key);
+  }
+  state.cornerFlowerEnabled = state.cornerFlowerItems.length > 0 || !!state.cornerFlowerEmoji;
+  applyCornerFlowerUi();
+  saveState(false, true);
+  showToast(idx >= 0 ? '🗑️ ئایکۆنەکە لابرا' : '✅ ئایکۆنەکە زیادکرا و بۆ بینەرانیش پاشەکەوت کرا');
+}
+
+function selectAllCornerAppliances() {
+  state.cornerFlowerItems = ['svg:fridge', 'svg:ac', 'svg:washer', 'svg:dishwasher', 'svg:tools'];
+  state.cornerFlowerEnabled = true;
+  applyCornerFlowerUi();
+  saveState(false, true);
+  showToast('✅ هەموو ئایکۆنەکان بەیەکەوە دانران');
+}
+
+function clearCornerAppliances() {
+  state.cornerFlowerItems = [];
+  state.cornerFlowerEmoji = '';
+  state.cornerFlowerEnabled = false;
+  applyCornerFlowerUi();
+  saveState(false, true);
+  showToast('🧹 هەموو ئایکۆنەکان لابران');
+}
+
+function onCornerFlowerSizeChange(val) {
+  const sz = Math.max(24, Math.min(72, parseInt(val, 10) || 42));
+  state.cornerFlowerSize = sz;
+  const lbl = document.getElementById('adminFlowerSizeVal');
+  if (lbl) lbl.textContent = sz + 'px';
+  applyCornerFlowerUi();
+  saveState(false, true);
+}
+
 function applyCornerFlowerUi() {
   const flowerEl = document.getElementById('profileCornerFlower');
   const enabled = state.cornerFlowerEnabled !== false;
-  const emoji = String(state.cornerFlowerEmoji || '🌸').trim() || '🌸';
+  const items = Array.isArray(state.cornerFlowerItems) ? state.cornerFlowerItems.filter(Boolean) : [];
+  const emoji = String(state.cornerFlowerEmoji || '').trim();
   const anim = String(state.cornerFlowerAnim || 'none').trim() || 'none';
+  const sz = Math.max(24, Math.min(72, Number(state.cornerFlowerSize) || 42));
+
   if (flowerEl) {
-    if (emoji.startsWith('svg:')) {
-      const k = emoji.slice(4);
-      const animSvgs = {
-        fridge: '<svg viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" fill="#e0f2fe"/><line x1="7" y1="8" x2="17" y2="8" stroke="#7dd3fc" stroke-width="1.2"/><line x1="7" y1="13" x2="17" y2="13" stroke="#7dd3fc" stroke-width="1.2"/><line x1="7" y1="17" x2="17" y2="17" stroke="#7dd3fc" stroke-width="1.2"/><circle cx="14" cy="11" r="1.1" fill="#38bdf8" stroke="none"/><g class="svg-fridge-door"><rect x="6" y="2" width="12" height="20" rx="2" fill="#bae6fd" stroke="#0284c7"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="9" y1="5.5" x2="9" y2="7.5"/><line x1="9" y1="13" x2="9" y2="17"/></g></svg>',
-        ac: '<svg viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="9" rx="2" fill="#cffafe"/><line x1="6" y1="10" x2="18" y2="10"/><path class="svg-ac-wave" d="M7 15.5c0 1.2-.8 2-1.5 2.5"/><path class="svg-ac-wave-2" d="M12 15.5c0 1.2-.8 2-1.5 2.5"/><path class="svg-ac-wave" d="M17 15.5c0 1.2-.8 2-1.5 2.5"/></svg>',
-        washer: '<svg viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" fill="#e0e7ff"/><line x1="4" y1="7" x2="20" y2="7"/><circle cx="12" cy="14.5" r="4.4" fill="#c7d2fe"/><g class="svg-washer-spin"><path d="M9.5 14.5a2.5 2.5 0 0 1 5 0" stroke="#4338ca" stroke-width="1.8"/><circle cx="12" cy="14.5" r="0.9" fill="#4338ca" stroke="none"/></g><circle cx="8" cy="4.5" r=".7" fill="#4f46e5"/><circle cx="11" cy="4.5" r=".7" fill="#4f46e5"/></svg>',
-        dishwasher: '<svg viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" fill="#ccfbf1"/><line x1="4" y1="7" x2="20" y2="7"/><line x1="9" y1="4.5" x2="15" y2="4.5"/><path d="M8 17h8"/><path d="M9 17v-3a3 3 0 0 1 6 0v3"/><circle class="svg-dish-spark" cx="12" cy="10.2" r="1.1" fill="#0d9488"/></svg>',
-        tools: '<svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="svg-tool-rock"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="#fef3c7"/></g></svg>'
-      };
-      flowerEl.innerHTML = animSvgs[k] || animSvgs.fridge;
-    } else {
-      flowerEl.textContent = emoji;
+    flowerEl.style.setProperty('--cf-size', sz + 'px');
+    let htmlParts = items.map(renderCornerItemHtml);
+    if (!htmlParts.length && emoji) {
+      htmlParts = [renderCornerItemHtml(emoji)];
     }
+    flowerEl.innerHTML = htmlParts.join('');
     flowerEl.classList.remove('cf-anim-float', 'cf-anim-pulse', 'cf-anim-sway', 'cf-anim-spin');
     if (anim !== 'none') flowerEl.classList.add('cf-anim-' + anim);
-    flowerEl.style.display = enabled ? 'inline-flex' : 'none';
+    flowerEl.style.display = (enabled && htmlParts.length) ? 'inline-flex' : 'none';
   }
   const chk = document.getElementById('adminFlowerEnabledChk');
   if (chk) chk.checked = enabled;
@@ -8852,6 +8922,14 @@ function applyCornerFlowerUi() {
   if (inp && document.activeElement !== inp) inp.value = emoji;
   const animSel = document.getElementById('adminFlowerAnimSelect');
   if (animSel && document.activeElement !== animSel) animSel.value = anim;
+  const szSlider = document.getElementById('adminFlowerSizeSlider');
+  if (szSlider && document.activeElement !== szSlider) szSlider.value = String(sz);
+  const szLbl = document.getElementById('adminFlowerSizeVal');
+  if (szLbl) szLbl.textContent = sz + 'px';
+  document.querySelectorAll('[data-cf-key]').forEach(btn => {
+    const k = btn.getAttribute('data-cf-key');
+    btn.classList.toggle('is-active', items.includes(k));
+  });
 }
 
 function pickCornerFlower(emoji) {
