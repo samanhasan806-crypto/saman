@@ -1834,7 +1834,7 @@
       <div id="adminDailyNewsList"></div>
     </div>
 
-    <div id="tabAddPost" class="admin-tab-pane">
+    <div id="tabAddPost" class="admin-tab-pane hidden">
       <div class="box-card">
         <div class="box-title">
           <span>➕ بڵاوکردنەوەی کاڵای نوێ (تا ٦ وێنە یان وێنە و ڤیدیۆ)</span>
@@ -3933,6 +3933,20 @@ const PART_TERM_DICT = [
 ];
 
 const CKB_TO_EN_WORDS = {
+  'ئامێری': 'device', 'ئامێر': 'device', 'پشکنین': 'tester', 'پشکنینی': 'testing',
+  'شاشە': 'screen', 'بچوک': 'small', 'بچووک': 'small', 'گەورە': 'large', 'لەمس': 'touch',
+  'مۆدێل': 'model', 'گشتی': 'general', 'پارچەکانی': 'parts', 'پارچەی': 'part', 'پارچە': 'part',
+  'ئینڤیتەر': 'inverter', 'ئینڤێرتەر': 'inverter', 'ئینڤێرتر': 'inverter',
+  'بزوێنەری': 'motor', 'بزوێنەر': 'motor', 'ماتۆڕی': 'motor', 'ماتۆڕ': 'motor',
+  'غەسالەی': 'washer', 'غەسالە': 'washer', 'جلشۆر': 'washer', 'جلشۆری': 'washer',
+  'قاپشۆر': 'dishwasher', 'قاپشۆری': 'dishwasher',
+  'پانکەی': 'fan', 'پانکە': 'fan', 'سبلێت': 'AC', 'سپلیت': 'AC', 'سبلێتی': 'AC',
+  'سەلاجەی': 'fridge', 'سەلاجە': 'fridge', 'مجەمیدە': 'freezer', 'مجەمیدەی': 'freezer',
+  'بۆردی': 'board', 'بۆرد': 'board', 'کارتی': 'PCB', 'کارت': 'PCB',
+  'حەساس': 'sensor', 'حەساسی': 'sensor', 'سێنسەر': 'sensor', 'دیفرۆست': 'defrost',
+  'گڵۆپی': 'lamp', 'گڵۆپ': 'lamp', 'تێست': 'test', 'تاقیکردنەوەی': 'test', 'تاقیکردنەوە': 'test',
+  'چەند': 'several', 'جۆرێک': 'types', 'هەموو': 'all', 'بەردەستە': 'available', 'بەردەست': 'available',
+
   'سڵاو': 'Hello', 'بەخێربێن': 'Welcome', 'هەواڵ': 'news', 'تازەترین': 'latest', 'نوێ': 'new',
   'بۆرد': 'board', 'بۆردی': 'board of', 'کارت': 'board', 'کارتی': 'board of',
   'سەلاجە': 'fridge', 'سەلاجەی': 'fridge', 'مجەمیدە': 'freezer', 'سپلیت': 'AC',
@@ -3946,6 +3960,20 @@ const CKB_TO_EN_WORDS = {
 };
 
 const CKB_TO_AR_WORDS = {
+  'ئامێری': 'جهاز', 'ئامێر': 'جهاز', 'پشکنین': 'فحص', 'پشکنینی': 'فحص',
+  'شاشە': 'شاشة', 'بچوک': 'صغيرة', 'بچووک': 'صغيرة', 'گەورە': 'كبيرة', 'لەمس': 'لمس',
+  'مۆدێل': 'موديل', 'گشتی': 'عام', 'پارچەکانی': 'قطع', 'پارچەی': 'قطعة', 'پارچە': 'قطع',
+  'ئینڤیتەر': 'إنفرتر', 'ئینڤێرتەر': 'إنفرتر', 'ئینڤێرتر': 'إنفرتر',
+  'بزوێنەری': 'محرك', 'بزوێنەر': 'محرك', 'ماتۆڕی': 'ماطور', 'ماتۆڕ': 'ماطور',
+  'غەسالەی': 'غسالة', 'غەسالە': 'غسالة', 'جلشۆر': 'غسالة', 'جلشۆری': 'غسالة',
+  'قاپشۆر': 'غسالة صحون', 'قاپشۆری': 'غسالة صحون',
+  'پانکەی': 'مروحة', 'پانکە': 'مروحة', 'سبلێت': 'سبلت', 'سپلیت': 'سبلت', 'سبلێتی': 'سبلت',
+  'سەلاجەی': 'ثلاجة', 'سەلاجە': 'ثلاجة', 'مجەمیدە': 'مجمدة', 'مجەمیدەی': 'مجمدة',
+  'بۆردی': 'بورد', 'بۆرد': 'بورد', 'کارتی': 'كارت', 'کارت': 'كارت',
+  'حەساس': 'حساس', 'حەساسی': 'حساس', 'سێنسەر': 'سنسور', 'دیفرۆست': 'ديفروست',
+  'گڵۆپی': 'لمبة', 'گڵۆپ': 'لمبة', 'تێست': 'فحص', 'تاقیکردنەوەی': 'فحص', 'تاقیکردنەوە': 'فحص',
+  'چەند': 'عدة', 'جۆرێک': 'أنواع', 'هەموو': 'جميع', 'بەردەستە': 'متوفر', 'بەردەست': 'متوفر',
+
   'سڵاو': 'مرحباً', 'بەخێربێن': 'أهلاً بكم', 'هەواڵ': 'أخبار', 'تازەترین': 'أحدث', 'نوێ': 'جديد',
   'بۆرد': 'بوردة', 'بۆردی': 'بوردة', 'کارت': 'كارت', 'کارتی': 'كارت',
   'سەلاجە': 'ثلاجة', 'سەلاجەی': 'ثلاجة', 'مجەمیدە': 'فريزر', 'سپلیت': 'سبلت',
@@ -3999,9 +4027,17 @@ const pendingOnlineTranslationKeys = new Set();
 let onlineTranslateDebounceTimer = null;
 
 function translateTextByLang(rawText, lang = currentLang) {
-  const txt = String(rawText || '').trim();
+  let txt = String(rawText || '').trim();
   if (!txt) return '';
   const targetLang = ['ckb', 'kmr', 'ar', 'en'].includes(lang) ? lang : 'ckb';
+  if (txt.includes('»»')) {
+    const parts = txt.split('»»').map(s => s.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      if (targetLang === 'ar') return parts[1];
+      if (targetLang === 'ckb') return parts[0];
+      txt = parts[0];
+    }
+  }
   if (targetLang === 'ckb') return txt;
 
   const cacheKey = targetLang + '::' + txt;
@@ -4053,12 +4089,24 @@ async function fetchSingleOnlineTranslation(srcTxt, targetLang) {
     const data = await resp.json();
     if (Array.isArray(data) && Array.isArray(data[0])) {
       const translated = data[0].map(seg => (Array.isArray(seg) && seg[0]) ? seg[0] : '').join('').trim();
-      if (translated) {
+      if (translated && translated !== srcTxt) {
         onlineTranslationCache.set(key, translated);
         return true;
       }
     }
-  } catch (e) {
+  } catch (e) {}
+  try {
+    const mmUrl = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(srcTxt) + '&langpair=ckb|' + encodeURIComponent(targetLang);
+    const mmResp = await fetch(mmUrl);
+    if (mmResp.ok) {
+      const mmData = await mmResp.json();
+      const mmTxt = mmData && mmData.responseData && mmData.responseData.translatedText ? String(mmData.responseData.translatedText).trim() : '';
+      if (mmTxt && mmTxt !== srcTxt && !/MYMEMORY WARNING/i.test(mmTxt)) {
+        onlineTranslationCache.set(key, mmTxt);
+        return true;
+      }
+    }
+  } catch (e2) {
   } finally {
     pendingOnlineTranslationKeys.delete(key);
   }
