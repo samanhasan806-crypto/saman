@@ -1030,7 +1030,13 @@
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   @media (min-width: 768px) {
-    .media-main { height: 320px; min-height: 320px; max-height: 320px; }
+    .media-main { height: 390px; min-height: 390px; max-height: 390px; }
+  }
+  @media (min-width: 900px) {
+    .feed-wrap, #feed { align-items: stretch; }
+    .post-card { height: 100%; justify-content: flex-start; }
+    .post-card > .post-body { flex: 1 0 auto; }
+    .post-card > .similar-strip-slot { margin-top: auto; }
   }
   .media-main img.media-fg { cursor: zoom-in; }
   .media-main img.media-fg, .media-main video.media-fg {
@@ -1595,7 +1601,36 @@
   .cf-anim-pulse { animation: cfPulse 1.8s ease-in-out infinite; }
   .cf-anim-sway { animation: cfSway 2.4s ease-in-out infinite; }
   .cf-anim-spin { animation: cfSpin 6s linear infinite; }
-  #profileCornerFlower svg { width: 44px; height: 44px; display: block; }
+  #profileCornerFlower svg { width: 48px; height: 48px; display: block; overflow: visible; }
+  .ap-picker-btn { display:inline-flex; align-items:center; justify-content:center; padding:6px 10px; min-width:44px; min-height:40px; }
+  .ap-picker-btn svg { width: 24px; height: 24px; display: block; }
+  @keyframes fridgeDoorOpenClose {
+    0%, 100% { transform: scaleX(1); }
+    40%, 60% { transform: scaleX(0.28); }
+  }
+  @keyframes acWaveFlow {
+    0% { transform: translateY(-2px); opacity: 0.25; }
+    50% { transform: translateY(2px); opacity: 1; }
+    100% { transform: translateY(5px); opacity: 0; }
+  }
+  @keyframes washerDrumSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes dishSparkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+  @keyframes toolRock {
+    0%, 100% { transform: rotate(-12deg); }
+    50% { transform: rotate(12deg); }
+  }
+  .svg-fridge-door { transform-origin: 6px 16px; animation: fridgeDoorOpenClose 3.2s ease-in-out infinite; }
+  .svg-ac-wave { animation: acWaveFlow 1.8s ease-in-out infinite; }
+  .svg-ac-wave-2 { animation: acWaveFlow 1.8s ease-in-out infinite 0.4s; }
+  .svg-washer-spin { transform-origin: 12px 14.5px; animation: washerDrumSpin 2.8s linear infinite; }
+  .svg-dish-spark { transform-origin: 12px 12px; animation: dishSparkle 1.9s ease-in-out infinite; }
+  .svg-tool-rock { transform-origin: 12px 12px; animation: toolRock 2.2s ease-in-out infinite; }
 </style>
 <script id="embedded-db-config" type="application/json">{"url": "https://saman-hasan-default-rtdb.europe-west1.firebasedatabase.app", "node": "saman-hasan", "providerType": "auto", "apiKey": "", "otpEndpoint": "https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec", "serverApiKey": ""}</script>
 <script id="embedded-site-snapshot" type="application/json">{}</script>
@@ -2069,13 +2104,23 @@
           <button type="button" class="sm-btn" style="font-size:18px; padding:4px 9px;" onclick="pickCornerFlower('🔥')">🔥</button>
           <button type="button" class="sm-btn" style="font-size:18px; padding:4px 9px;" onclick="pickCornerFlower('💎')">💎</button>
         </div>
-        <div style="font-size:11.5px; font-weight:800; color:var(--muted); margin:8px 0 4px;">ئایکۆنی ئامێرەکان:</div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="sm-btn" onclick="pickCornerFlower('svg:fridge')">سەلاجە</button>
-          <button type="button" class="sm-btn" onclick="pickCornerFlower('svg:ac')">سبلێت</button>
-          <button type="button" class="sm-btn" onclick="pickCornerFlower('svg:washer')">غەسالە</button>
-          <button type="button" class="sm-btn" onclick="pickCornerFlower('svg:dishwasher')">قاپشۆر</button>
-          <button type="button" class="sm-btn" onclick="pickCornerFlower('svg:tools')">ئامێرەکان</button>
+        <div style="font-size:11.5px; font-weight:800; color:var(--muted); margin:8px 0 4px;">ئایکۆنی جوڵاوی ئامێرەکان (پەنجە بدە بۆ دانان):</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:fridge')" title="سەلاجە (دەرگای دەکرێتەوە و دادەخرێت)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" fill="#e0f2fe"/><line x1="7" y1="13" x2="17" y2="13" stroke="#7dd3fc" stroke-width="1.3"/><line x1="7" y1="17" x2="17" y2="17" stroke="#7dd3fc" stroke-width="1.3"/><g class="svg-fridge-door"><rect x="6" y="2" width="12" height="20" rx="2" fill="#bae6fd" stroke="#0284c7"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="9" y1="5.5" x2="9" y2="7.5"/><line x1="9" y1="13" x2="9" y2="17"/></g></svg>
+          </button>
+          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:ac')" title="سبلێت (هەوای فێنک)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="9" rx="2" fill="#cffafe"/><line x1="6" y1="10" x2="18" y2="10"/><path class="svg-ac-wave" d="M7 15.5c0 1.2-.8 2-1.5 2.5"/><path class="svg-ac-wave-2" d="M12 15.5c0 1.2-.8 2-1.5 2.5"/><path class="svg-ac-wave" d="M17 15.5c0 1.2-.8 2-1.5 2.5"/></svg>
+          </button>
+          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:washer')" title="غەسالە (سوورانەوە)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" fill="#e0e7ff"/><line x1="4" y1="7" x2="20" y2="7"/><circle cx="12" cy="14.5" r="4.4" fill="#c7d2fe"/><g class="svg-washer-spin"><path d="M9.5 14.5a2.5 2.5 0 0 1 5 0" stroke="#4338ca" stroke-width="1.8"/></g><circle cx="8" cy="4.5" r=".7" fill="#4f46e5"/><circle cx="11" cy="4.5" r=".7" fill="#4f46e5"/></svg>
+          </button>
+          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:dishwasher')" title="قاپشۆر">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" fill="#ccfbf1"/><line x1="4" y1="7" x2="20" y2="7"/><line x1="9" y1="4.5" x2="15" y2="4.5"/><path d="M8 17h8"/><path d="M9 17v-3a3 3 0 0 1 6 0v3"/><circle class="svg-dish-spark" cx="12" cy="10.2" r="1.1" fill="#0d9488"/></svg>
+          </button>
+          <button type="button" class="sm-btn ap-picker-btn" onclick="pickCornerFlower('svg:tools')" title="ئامێری پشکنین و پارچەکان">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="svg-tool-rock"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="#fef3c7"/></g></svg>
+          </button>
         </div>
       </div>
     </div>
@@ -8784,8 +8829,16 @@ function applyCornerFlowerUi() {
   const emoji = String(state.cornerFlowerEmoji || '🌸').trim() || '🌸';
   const anim = String(state.cornerFlowerAnim || 'none').trim() || 'none';
   if (flowerEl) {
-    if (emoji.startsWith('svg:') && typeof getCategoryIcon === 'function') {
-      flowerEl.innerHTML = getCategoryIcon(emoji.slice(4));
+    if (emoji.startsWith('svg:')) {
+      const k = emoji.slice(4);
+      const animSvgs = {
+        fridge: '<svg viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" fill="#e0f2fe"/><line x1="7" y1="8" x2="17" y2="8" stroke="#7dd3fc" stroke-width="1.2"/><line x1="7" y1="13" x2="17" y2="13" stroke="#7dd3fc" stroke-width="1.2"/><line x1="7" y1="17" x2="17" y2="17" stroke="#7dd3fc" stroke-width="1.2"/><circle cx="14" cy="11" r="1.1" fill="#38bdf8" stroke="none"/><g class="svg-fridge-door"><rect x="6" y="2" width="12" height="20" rx="2" fill="#bae6fd" stroke="#0284c7"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="9" y1="5.5" x2="9" y2="7.5"/><line x1="9" y1="13" x2="9" y2="17"/></g></svg>',
+        ac: '<svg viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="9" rx="2" fill="#cffafe"/><line x1="6" y1="10" x2="18" y2="10"/><path class="svg-ac-wave" d="M7 15.5c0 1.2-.8 2-1.5 2.5"/><path class="svg-ac-wave-2" d="M12 15.5c0 1.2-.8 2-1.5 2.5"/><path class="svg-ac-wave" d="M17 15.5c0 1.2-.8 2-1.5 2.5"/></svg>',
+        washer: '<svg viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" fill="#e0e7ff"/><line x1="4" y1="7" x2="20" y2="7"/><circle cx="12" cy="14.5" r="4.4" fill="#c7d2fe"/><g class="svg-washer-spin"><path d="M9.5 14.5a2.5 2.5 0 0 1 5 0" stroke="#4338ca" stroke-width="1.8"/><circle cx="12" cy="14.5" r="0.9" fill="#4338ca" stroke="none"/></g><circle cx="8" cy="4.5" r=".7" fill="#4f46e5"/><circle cx="11" cy="4.5" r=".7" fill="#4f46e5"/></svg>',
+        dishwasher: '<svg viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" fill="#ccfbf1"/><line x1="4" y1="7" x2="20" y2="7"/><line x1="9" y1="4.5" x2="15" y2="4.5"/><path d="M8 17h8"/><path d="M9 17v-3a3 3 0 0 1 6 0v3"/><circle class="svg-dish-spark" cx="12" cy="10.2" r="1.1" fill="#0d9488"/></svg>',
+        tools: '<svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="svg-tool-rock"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" fill="#fef3c7"/></g></svg>'
+      };
+      flowerEl.innerHTML = animSvgs[k] || animSvgs.fridge;
     } else {
       flowerEl.textContent = emoji;
     }
