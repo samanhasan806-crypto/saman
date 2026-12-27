@@ -4008,10 +4008,10 @@ const CKB_TO_KMR_WORDS = {
   'قەڵادزێ': 'قەڵادزێ', 'لەقەڵادزێ': 'ل قەڵادزێ', 'لە': 'ل', 'شەقامی': 'جادەیا', 'ڕاپەڕین': 'ڕاپەرین',
   'بۆ': 'بۆ', 'بە': 'ب', 'و': 'و', 'یان': 'یان', 'لەگەڵ': 'دگەل', 'پێش': 'بەری', 'دوای': 'پشتی',
   'نرخ': 'بها', 'نرخی': 'بهایێ', 'بەردەستە': 'بەردەستە', 'بەردەست': 'بەردەست', 'زۆر': 'گەلەک', 'باش': 'باش',
-  'کڕین': 'کرین', 'فرۆشتن': 'فرۆتن', 'داواکاری': 'داخوازی', 'سەبەتە': 'سەبەتە', 'پاشەکەوت': 'پاراستن'
+  'کڕین': 'کرین', 'فرۆشتن': 'فرۆتن', 'داواکاری': 'داخوازی', 'سەبەتە': 'سەبەتە', 'پاشەکەوت': 'پاراستن', 'هەستەوەر': 'حەساسێ دیفرۆستێ', 'هەستەوەور': 'حەساسێ دیفرۆستێ', 'بۆڕد': 'کارتا ئەلیکترۆنی', 'لێد': 'گڵۆپا لێد یا سەلاجێ', 'لید': 'گڵۆپا لێد یا سەلاجێ', 'سویچ': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'دووگمە': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'دوگمە': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'پلاک': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'جهاز': 'ئامیرێ فەحسا سەلاجێ'
 };
 
-const TRANS_CACHE_STORAGE_KEY = 'qaladiza_trans_cache_v1';
+const TRANS_CACHE_STORAGE_KEY = 'qaladiza_trans_cache_v2';
 const onlineTranslationCache = new Map();
 try {
   const savedTrans = localStorage.getItem(TRANS_CACHE_STORAGE_KEY);
@@ -4040,6 +4040,35 @@ function persistTranslationCache() {
 const pendingOnlineTranslationKeys = new Set();
 let onlineTranslateDebounceTimer = null;
 
+const APPLIANCE_DOMAIN_GLOSSARY = [
+  // Multi-word exact phrases first
+  { rx: /(بزوێنەری|ماتۆڕی|ماتۆری)\s+(غەسالەی|غەسالە|جلشۆری|جلشۆر)/g, kmr: 'ماتۆرێ غەسالێ', ar: 'محرك غسالة', en: 'washer motor' },
+  { rx: /(پانکەی|پانکە)\s+(سبلێت|سپلیت|سبلێتی)/g, kmr: 'پانکەیا سپلیتێ', ar: 'مروحة سبلت', en: 'AC fan' },
+  { rx: /(ئامێری|جهاز|ئامێر)\s+(پشکنین|پشکنینی|فەحس|فەحسی|تاقیکردنەوە|تاقیکردنەوەی)(\s+(سەلاجە|سەلاجەی))?/g, kmr: 'ئامیرێ فەحسا سەلاجێ', ar: 'جهاز فحص الثلاجة', en: 'fridge diagnostic tester' },
+  { rx: /(گڵۆپی|گڵۆپ|لێدی|لیدی|لێد|لید)\s+(تێست|تاقیکردنەوە|تاقیکردنەوەی)/g, kmr: 'گڵۆپا تێستێ', ar: 'لمبة فحص', en: 'test lamp' },
+  { rx: /(حەساسی|حەساس|حساسی|حساس|هەستەوەری|هەستەوەر|هەستەوەوری|هەستەوەور|سێنسەری|سێنسەر)\s+(دیفرۆست|دیفرۆستی)?/g, kmr: 'حەساسێ دیفرۆستێ', ar: 'حساس ديفروست', en: 'defrost sensor' },
+  { rx: /(سویچی|سویچ|دووگمەی|دووگمە|دوگمەی|دوگمە|پلاکی|پلاک)(\s+(گڵۆپ|گڵۆپی|دەرگای|دەرگا|سەلاجە|سەلاجەی))?/g, kmr: 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', ar: 'سويتش إضاءة باب الثلاجة', en: 'fridge door light switch' },
+  { rx: /(لێدی|لیدی|لێد|لید|گڵۆپی|گڵۆپ)(\s+(سەلاجە|سەلاجەی))?/g, kmr: 'گڵۆپا لێد یا سەلاجێ', ar: 'لمبة LED للثلاجة', en: 'fridge LED light' },
+  { rx: /(ماتۆڕی|ماتۆڕ|ماتۆری|ماتۆر|بزوێنەری|بزوێنەر)(\s+(سەلاجە|سەلاجەی))?/g, kmr: 'کۆمپرێسەرا سەلاجێ', ar: 'كمبريسر ثلاجة', en: 'fridge compressor' },
+  { rx: /(کارتی|کارت|بۆڕدی|بۆڕد|بۆردی|بۆرد)\s+(سەلاجە|سەلاجەی)/g, kmr: 'کارتا سەلاجێ', ar: 'كارت ثلاجة إلكتروني', en: 'fridge control board' },
+  { rx: /(کارتی|کارت|بۆڕدی|بۆڕد|بۆردی|بۆرد)\s+(سبلێت|سپلیت|سبلێتی)/g, kmr: 'کارتا سپلیتێ', ar: 'كارت سبلت إلكتروني', en: 'AC control board' },
+  { rx: /(کارتی|کارت|بۆڕدی|بۆڕد|بۆردی|بۆرد)\s+(غەسالە|غەسالەی|جلشۆر|جلشۆری)/g, kmr: 'کارتا غەسالێ', ar: 'كارت غسالة إلكتروني', en: 'washer control board' },
+  { rx: /(کارتی|کارت|بۆڕدی|بۆڕد|بۆردی|بۆرد)/g, kmr: 'کارتا ئەلیکترۆنی', ar: 'كارت إلكتروني', en: 'electronic control board' },
+  { rx: /(جهاز|ئامێری|ئامێر)/g, kmr: 'ئامیرێ فەحسا سەلاجێ', ar: 'جهاز فحص الثلاجة', en: 'fridge diagnostic tester' },
+  { rx: /پارچەی\s+یەدەگی\s+سەلاجە/g, kmr: 'پارچەیێن یەدەگ یێن سەلاجێ', ar: 'قطع غيار الثلاجات', en: 'refrigerator spare parts' },
+  { rx: /لە\s*قەڵادزێ/g, kmr: 'ل قەڵادزێ', ar: 'في قلعة دزة', en: 'in Qaladiza' },
+  { rx: /شەقامی\s+ڕاپەڕین/g, kmr: 'جادەیا راپەرین', ar: 'شارع رابرين', en: 'Raparin Street' }
+];
+
+function applyApplianceDomainGlossary(txt, targetLang) {
+  let out = String(txt || '');
+  if (!out || targetLang === 'ckb') return out;
+  for (const rule of APPLIANCE_DOMAIN_GLOSSARY) {
+    if (rule[targetLang]) out = out.replace(rule.rx, rule[targetLang]);
+  }
+  return out.replace(/\s{2,}/g, ' ').trim();
+}
+
 function translateTextByLang(rawText, lang = currentLang) {
   let txt = String(rawText || '').trim();
   if (!txt) return '';
@@ -4060,8 +4089,10 @@ function translateTextByLang(rawText, lang = currentLang) {
   const exact = PART_TERM_DICT.find(entry => Object.values(entry).some(val => String(val).trim() === txt));
   if (exact && exact[targetLang]) return exact[targetLang];
 
+  // Apply domain-specific appliance spare-parts phrases first (prevents wrong literal meanings)
+  const domainPre = applyApplianceDomainGlossary(txt, targetLang);
   const wordDict = targetLang === 'en' ? CKB_TO_EN_WORDS : (targetLang === 'ar' ? CKB_TO_AR_WORDS : CKB_TO_KMR_WORDS);
-  return txt.split(/(\s+|[.,،؛:!?()\-—/]+)/).map(tok => {
+  return domainPre.split(/(\s+|[.,،؛:!?()\-—/]+)/).map(tok => {
     const clean = tok.trim();
     return clean && wordDict[clean] ? tok.replace(clean, wordDict[clean]) : tok;
   }).join('');
@@ -4096,8 +4127,9 @@ async function fetchSingleOnlineTranslation(srcTxt, targetLang) {
   const key = targetLang + '::' + srcTxt;
   if (onlineTranslationCache.has(key) || pendingOnlineTranslationKeys.has(key)) return false;
   pendingOnlineTranslationKeys.add(key);
+  const preppedSrc = applyApplianceDomainGlossary(srcTxt, targetLang);
   try {
-    const endpoint = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=ckb&tl=' + encodeURIComponent(targetLang) + '&dt=t&q=' + encodeURIComponent(srcTxt);
+    const endpoint = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=ckb&tl=' + encodeURIComponent(targetLang) + '&dt=t&q=' + encodeURIComponent(preppedSrc);
     const resp = await fetch(endpoint);
     if (!resp.ok) return false;
     const data = await resp.json();
@@ -4110,7 +4142,7 @@ async function fetchSingleOnlineTranslation(srcTxt, targetLang) {
     }
   } catch (e) {}
   try {
-    const mmUrl = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(srcTxt) + '&langpair=ckb|' + encodeURIComponent(targetLang);
+    const mmUrl = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(preppedSrc) + '&langpair=ckb|' + encodeURIComponent(targetLang);
     const mmResp = await fetch(mmUrl);
     if (mmResp.ok) {
       const mmData = await mmResp.json();
