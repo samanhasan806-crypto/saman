@@ -13694,11 +13694,14 @@ function submitOrder(channel) {
     ' × ' + it.qty + ' = ' + formatCurrencyLocalized(it.price * it.qty, it.currency, msgLang)
   ).join('\n');
 
+  const fullAddrText = totals.deliv.fullRegionLabel + (addr ? ' - ' + addr : '');
   const msgText =
     ml.title + ' (' + orderCode + ')\n' +
     ml.name + ' ' + name + '\n' +
-    ml.phone + ' ' + phone + '\n' +
-    ml.addr + ' ' + totals.deliv.fullRegionLabel + (addr ? ' - ' + addr : '') + '\n' +
+    '────────────\n' +
+    ml.phone + '\n' + phone + '\n\n' +
+    ml.addr + '\n' + fullAddrText + '\n' +
+    '────────────\n' +
     ml.items + '\n' + linesText + '\n' +
     (totals.usdSubtotal > 0 ? ml.usd + ' ' + formatCurrencyLocalized(totals.usdSubtotal, 'USD', msgLang) + '\n' : '') +
     (totals.iqdSubtotal > 0 ? ml.iqd + ' ' + formatCurrencyLocalized(totals.iqdSubtotal, 'IQD', msgLang) + '\n' : '') +
@@ -13843,6 +13846,28 @@ function editAdminOrderCustomerInfo(orderId) {
   showToast('✏️ زانیاری داواکاری نوێکرایەوە');
 }
 
+function copyAdminOrderField(orderId, field) {
+  const ord = (state.orders || []).find(o => o.id === orderId || safeId(o.id) === orderId);
+  if (!ord) return;
+  const phone = String(ord.customerPhone || '').trim();
+  const fullAddr = [ord.region, ord.address].filter(Boolean).join(' - ').trim();
+  const name = String(ord.customerName || '').trim();
+  if (field === 'phone') {
+    if (!phone) { showToast('⚠️ ژمارە مۆبایل بەردەست نییە'); return; }
+    copyTextReliably(phone);
+    showToast('✅ ژمارە مۆبایل کۆپی کرا: ' + phone);
+  } else if (field === 'address') {
+    if (!fullAddr) { showToast('⚠️ ناونیشان بەردەست نییە'); return; }
+    copyTextReliably(fullAddr);
+    showToast('✅ ناونیشان کۆپی کرا');
+  } else if (field === 'both') {
+    const printBlock = [name, phone, fullAddr].filter(Boolean).join('\n');
+    if (!printBlock) { showToast('⚠️ هیچ زانیارییەک بەردەست نییە'); return; }
+    copyTextReliably(printBlock);
+    showToast('🖨️ ناو و ژمارە و ناونیشان کۆپی کرا بۆ پرینت');
+  }
+}
+
 function renderAdminOrders() {
   updateUnreadOrdersBadges();
   updateVisitorDeliveryMapToggleUi();
@@ -13923,7 +13948,19 @@ function renderAdminOrders() {
         '</div>' +
         '<span style="font-size:11.5px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(o.ts) + '</span>' +
       '</div>' +
-      '<div style="font-size:12.5px; margin-bottom:8px;">📞 ' + escapeHtml(o.customerPhone) + ' • 📍 ' + escapeHtml(o.region) + (o.address ? ' - ' + escapeHtml(o.address) : '') + '</div>' +
+      '<div style="display:flex; flex-direction:column; gap:5px; margin-bottom:8px; padding:7px 9px; background:var(--soft-surface); border:1px solid var(--border); border-radius:9px; font-size:12.5px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '<span style="direction:ltr; unicode-bidi:embed; font-weight:700;">📞 ' + escapeHtml(o.customerPhone || '—') + '</span>' +
+          '<button type="button" class="sm-btn" style="padding:4px 9px; font-size:11.5px; white-space:nowrap;" onclick="copyAdminOrderField(\'' + oid + '\', \'phone\')">📋 کۆپی ژمارە</button>' +
+        '</div>' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; border-top:1px dashed var(--border); padding-top:5px;">' +
+          '<span style="flex:1; min-width:0; word-break:break-word;">📍 ' + escapeHtml(o.region || '') + (o.address ? ' - ' + escapeHtml(o.address) : '') + '</span>' +
+          '<button type="button" class="sm-btn" style="padding:4px 9px; font-size:11.5px; white-space:nowrap;" onclick="copyAdminOrderField(\'' + oid + '\', \'address\')">📋 کۆپی ناونیشان</button>' +
+        '</div>' +
+        '<div style="display:flex; justify-content:flex-end; border-top:1px dashed var(--border); padding-top:5px;">' +
+          '<button type="button" class="sm-btn blue" style="padding:4px 10px; font-size:11.5px; white-space:nowrap;" onclick="copyAdminOrderField(\'' + oid + '\', \'both\')">🖨️ کۆپی هەردووکی بۆ پرینت</button>' +
+        '</div>' +
+      '</div>' +
       '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">' +
         (waDigits ? '<button type="button" class="sm-btn green" onclick="openCustomerWhatsAppByOrder(\'' + oid + '\')">💬 چوونە ناو واتسئاپی مشتەری</button>' : '') +
         '<button type="button" class="sm-btn messenger" onclick="openCustomerMessengerByOrder(\'' + oid + '\')">⚡ چوونە ناو مەسنجەری مشتەری</button>' +
