@@ -1639,6 +1639,15 @@
 <script id="embedded-site-snapshot" type="application/json">{}</script>
 </head>
 <body>
+<div id="inAppBrowserBanner" style="display:none; position:sticky; top:0; z-index:99999; background:linear-gradient(90deg,#0f172a,#1d4ed8); color:#fff; padding:8px 10px; box-shadow:0 3px 12px rgba(0,0,0,0.22); font-size:12px; line-height:1.45;">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; max-width:960px; margin:0 auto;">
+    <span id="inAppBannerText" style="flex:1 1 180px; font-weight:700;">⚠️ بۆ کارکردنی تەواوی گەڕان بە وێنە و کامێرا، سایتەکە لە Chrome بکەرەوە</span>
+    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+      <button type="button" id="inAppBannerBtn" onclick="openCurrentSiteInExternalBrowser()" style="background:#22c55e; color:#052e16; border:none; border-radius:999px; padding:6px 12px; font-weight:900; font-size:12px; cursor:pointer; white-space:nowrap;">🌐 کردنەوە لە Chrome</button>
+      <button type="button" onclick="var b=document.getElementById('inAppBrowserBanner'); if(b) b.style.display='none';" aria-label="Close" style="background:rgba(255,255,255,0.18); color:#fff; border:none; border-radius:50%; width:26px; height:26px; font-weight:900; cursor:pointer;">✕</button>
+    </div>
+  </div>
+</div>
 
 <div id="siteMaintenanceOverlay" class="maintenance-overlay hidden">
   <div class="maintenance-card" style="position:relative;">
@@ -2198,7 +2207,7 @@
 
     <div id="tabVisits" class="box-card admin-tab-pane hidden">
       <div class="box-title">
-        <span>?? سەردانیکەرانی سایت، ڕێژەی ڕۆژانە/مانگانە/ساڵانە و ڕێکخستنی کاتژمێر</span>
+        <span>📈 سەردانیکەرانی سایت، ڕێژەی ڕۆژانە/مانگانە/ساڵانە و ڕێکخستنی کاتژمێر</span>
         <button type="button" class="sm-btn red" onclick="clearVisitLogs()">🗑️ سڕینەوەی لیستی سەردانیکەران</button>
       </div>
       <div class="stat-highlight-box">
@@ -2744,7 +2753,7 @@
         <span>📷</span>
         <span data-t="unified_search_btn">گەڕانی کامێرا، وێنە و بارکۆد</span>
       </button>
-      <select id="partTypeFilterSelect" class="year-filter-select" aria-label="Part Type Filter" onchange="setSelectedPartType(this.value)" style="flex:1 1 160px; max-width:100%; font-weight:800; border:1.5px solid var(--primary); color:var(--primary);"></select>
+      <select id="partTypeFilterSelect" class="year-filter-select" aria-label="Part Type Filter" onchange="setSelectedPartType(this.value)" style="flex:1 1 165px; min-width:0; max-width:100%; font-size:12px; padding-left:6px; padding-right:8px; font-weight:800; border:1.5px solid var(--primary); color:var(--primary);"></select>
       <button type="button" id="btnResetVisionFilter" class="sm-btn red hidden" onclick="clearVisionSearchFilter()">
         ✕ <span data-t="reset_vision_btn">لابردنی گەڕانی وێنە/بارکۆد</span>
       </button>
@@ -17260,6 +17269,54 @@ function showFbExternalBrowserPromptIfNeeded() {
     <button type="button" id="btnRemovePinOrder" class="btn-full" style="background:var(--danger); display:none;" onclick="removePinOrder()">🗑️ لابردنی نیشانەکردن</button>
   </div>
 </div>
+<script>
+(function() {
+  const INAPP_TEXTS = {
+    ckb: { msg: '⚠️ بۆ کارکردنی تەواوی گەڕان بە وێنە و کامێرا، سایتەکە لە Chrome بکەرەوە', btn: '🌐 کردنەوە لە Chrome', ios: 'ℹ️ تکایە پەنجە بنێ بە (•••) لە سەرەوە و Open in Browser / Safari هەڵبژێرە (لینک کۆپی کرا)' },
+    kmr: { msg: '⚠️ بۆ کارکرنا تەمام یا لێگەڕیان ب وێنە و کامێرا، سایتێ د Chrome دا ڤەکە', btn: '🌐 ڤەکرن د Chrome دا', ios: 'ℹ️ ژ کەرەما خۆ پەنجێ بدە (•••) ل سەری و Open in Browser / Safari هەلبژێرە (لینک کۆپی بوو)' },
+    ar: { msg: '⚠️ لعمل البحث بالصور والكاميرا بشكل كامل، افتح الموقع في متصفح Chrome', btn: '🌐 فتح في Chrome', ios: 'ℹ️ اضغط على (•••) بالأعلى واختر Open in Browser / Safari (تم نسخ الرابط)' },
+    en: { msg: '⚠️ For full photo & camera search, please open this site in Chrome', btn: '🌐 Open in Chrome', ios: 'ℹ️ Tap (•••) at the top and choose Open in Browser / Safari (link copied)' }
+  };
+  function detectInAppBrowser() {
+    const ua = navigator.userAgent || navigator.vendor || '';
+    return /FBAN|FBAV|FB_IAB|FBLite|Messenger|FB4A|Instagram|Line\/|MicroMessenger/i.test(ua);
+  }
+  function updateInAppBannerLang() {
+    const lg = (typeof currentLang !== 'undefined' && INAPP_TEXTS[currentLang]) ? currentLang : 'ckb';
+    const t = INAPP_TEXTS[lg];
+    const msgEl = document.getElementById('inAppBannerText');
+    const btnEl = document.getElementById('inAppBannerBtn');
+    if (msgEl) msgEl.textContent = t.msg;
+    if (btnEl) btnEl.textContent = t.btn;
+  }
+  window.openCurrentSiteInExternalBrowser = function() {
+    const url = window.location.href;
+    const isAndroid = /Android/i.test(navigator.userAgent || '');
+    const lg = (typeof currentLang !== 'undefined' && INAPP_TEXTS[currentLang]) ? currentLang : 'ckb';
+    if (isAndroid) {
+      try {
+        const clean = url.replace(/^https?:\/\//i, '');
+        const intentUrl = 'intent://' + clean + '#Intent;scheme=https;package=com.android.chrome;end;';
+        window.location.href = intentUrl;
+        setTimeout(() => {
+          if (typeof copyTextReliably === 'function') copyTextReliably(url);
+          if (typeof showToast === 'function') showToast(INAPP_TEXTS[lg].ios);
+        }, 1200);
+        return;
+      } catch (e) {}
+    }
+    if (typeof copyTextReliably === 'function') copyTextReliably(url);
+    if (typeof showToast === 'function') showToast(INAPP_TEXTS[lg].ios);
+  };
+  document.addEventListener('DOMContentLoaded', function() {
+    if (detectInAppBrowser()) {
+      updateInAppBannerLang();
+      const b = document.getElementById('inAppBrowserBanner');
+      if (b) b.style.display = 'block';
+    }
+  });
+})();
+</script>
 </body>
 </html>
 ```
