@@ -1892,7 +1892,7 @@
           <span id="productAutoStampPreview" style="font-weight:900; color:var(--primary);"></span>
         </div>
         <div class="form-group">
-          <label class="form-label">ناوی کاڵا</label>
+          <label class="form-label">ناوی کاڵا (ئارەزوومەندانە — ئەگەر بەتاڵ بێت تەنها زانیاری خوارەوە دەردەکەوێت)</label>
           <input id="pTitle" class="form-input" placeholder="نموونە: بۆردی سەلاجەی هیتاشی ئینڤێرتەر">
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -4065,8 +4065,8 @@ const CKB_TO_AR_WORDS = {
   'قاپشۆر': 'غسالة صحون', 'قاپشۆری': 'غسالة صحون',
   'پانکەی': 'مروحة', 'پانکە': 'مروحة', 'سبلێت': 'سبلت', 'سپلیت': 'سبلت', 'سبلێتی': 'سبلت',
   'سەلاجەی': 'ثلاجة', 'سەلاجە': 'ثلاجة', 'مجەمیدە': 'مجمدة', 'مجەمیدەی': 'مجمدة',
-  'بۆردی': 'بورد', 'بۆرد': 'بورد', 'کارتی': 'كارت', 'کارت': 'كارت',
-  'حەساس': 'حساس', 'حەساسی': 'حساس', 'سێنسەر': 'سنسور', 'دیفرۆست': 'ديفروست',
+  'بۆڕدی': 'كارت بورد ثلاجة', 'بۆڕد': 'كارت بورد ثلاجة', 'بۆردی': 'كارت بورد ثلاجة', 'بۆرد': 'كارت بورد ثلاجة', 'کارتی': 'كارت ثلاجة', 'کارت': 'كارت ثلاجة',
+  'هەستەوەر': 'حساس ديفروست', 'هەستەوەری': 'حساس ديفروست', 'هەستەوەور': 'حساس ديفروست', 'حەساس': 'حساس ديفروست', 'حەساسی': 'حساس ديفروست', 'حساس': 'حساس ديفروست', 'حساص': 'حساس ديفروست', 'حصاص': 'حساس ديفروست', 'سێنسەر': 'حساس ديفروست', 'دیفرۆست': 'ديفروست',
   'گڵۆپی': 'لمبة', 'گڵۆپ': 'لمبة', 'تێست': 'فحص', 'تاقیکردنەوەی': 'فحص', 'تاقیکردنەوە': 'فحص',
   'چەند': 'عدة', 'جۆرێک': 'أنواع', 'هەموو': 'جميع', 'بەردەستە': 'متوفر', 'بەردەست': 'متوفر',
 
@@ -4107,7 +4107,7 @@ const CKB_TO_KMR_WORDS = {
   'کڕین': 'کرین', 'فرۆشتن': 'فرۆتن', 'داواکاری': 'داخوازی', 'سەبەتە': 'سەبەتە', 'پاشەکەوت': 'پاراستن', 'هەستەوەر': 'حەساسێ دیفرۆستێ', 'هەستەوەور': 'حەساسێ دیفرۆستێ', 'بۆڕد': 'کارتا ئەلیکترۆنی', 'لێد': 'گڵۆپا لێد یا سەلاجێ', 'لید': 'گڵۆپا لێد یا سەلاجێ', 'سویچ': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'دووگمە': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'دوگمە': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'پلاک': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'جهاز': 'ئامیرێ فەحسا سەلاجێ'
 };
 
-const TRANS_CACHE_STORAGE_KEY = 'qaladiza_trans_cache_v2';
+const TRANS_CACHE_STORAGE_KEY = 'qaladiza_trans_cache_v3';
 const onlineTranslationCache = new Map();
 try {
   const savedTrans = localStorage.getItem(TRANS_CACHE_STORAGE_KEY);
@@ -4142,14 +4142,14 @@ const APPLIANCE_DOMAIN_GLOSSARY = [
   { rx: /(پانکەی|پانکە)\s+(سبلێت|سپلیت|سبلێتی)/g, kmr: 'پانکەیا سپلیتێ', ar: 'مروحة سبلت', en: 'AC fan' },
   { rx: /(ئامێری|جهاز|ئامێر)\s+(پشکنین|پشکنینی|فەحس|فەحسی|تاقیکردنەوە|تاقیکردنەوەی)(\s+(سەلاجە|سەلاجەی))?/g, kmr: 'ئامیرێ فەحسا سەلاجێ', ar: 'جهاز فحص الثلاجة', en: 'fridge diagnostic tester' },
   { rx: /(گڵۆپی|گڵۆپ|لێدی|لیدی|لێد|لید)\s+(تێست|تاقیکردنەوە|تاقیکردنەوەی)/g, kmr: 'گڵۆپا تێستێ', ar: 'لمبة فحص', en: 'test lamp' },
-  { rx: /(حەساسی|حەساس|حساسی|حساس|هەستەوەری|هەستەوەر|هەستەوەوری|هەستەوەور|سێنسەری|سێنسەر)\s+(دیفرۆست|دیفرۆستی)?/g, kmr: 'حەساسێ دیفرۆستێ', ar: 'حساس ديفروست', en: 'defrost sensor' },
+  { rx: /(حەساسی|حەساس|حساسی|حساس|حصاص|حساص|هەستەوەری|هەستەوەر|هەستەوەوری|هەستەوەور|سێنسەری|سێنسەر)(\s+(دیفرۆست|دیفرۆستی))?/g, kmr: 'حەساسێ دیفرۆستێ', ar: 'حساس ديفروست', en: 'defrost sensor' },
   { rx: /(سویچی|سویچ|دووگمەی|دووگمە|دوگمەی|دوگمە|پلاکی|پلاک)(\s+(گڵۆپ|گڵۆپی|دەرگای|دەرگا|سەلاجە|سەلاجەی))?/g, kmr: 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', ar: 'سويتش إضاءة باب الثلاجة', en: 'fridge door light switch' },
   { rx: /(لێدی|لیدی|لێد|لید|گڵۆپی|گڵۆپ)(\s+(سەلاجە|سەلاجەی))?/g, kmr: 'گڵۆپا لێد یا سەلاجێ', ar: 'لمبة LED للثلاجة', en: 'fridge LED light' },
   { rx: /(ماتۆڕی|ماتۆڕ|ماتۆری|ماتۆر|بزوێنەری|بزوێنەر)(\s+(سەلاجە|سەلاجەی))?/g, kmr: 'کۆمپرێسەرا سەلاجێ', ar: 'كمبريسر ثلاجة', en: 'fridge compressor' },
   { rx: /(کارتی|کارت|بۆڕدی|بۆڕد|بۆردی|بۆرد)\s+(سەلاجە|سەلاجەی)/g, kmr: 'کارتا سەلاجێ', ar: 'كارت ثلاجة إلكتروني', en: 'fridge control board' },
   { rx: /(کارتی|کارت|بۆڕدی|بۆڕد|بۆردی|بۆرد)\s+(سبلێت|سپلیت|سبلێتی)/g, kmr: 'کارتا سپلیتێ', ar: 'كارت سبلت إلكتروني', en: 'AC control board' },
   { rx: /(کارتی|کارت|بۆڕدی|بۆڕد|بۆردی|بۆرد)\s+(غەسالە|غەسالەی|جلشۆر|جلشۆری)/g, kmr: 'کارتا غەسالێ', ar: 'كارت غسالة إلكتروني', en: 'washer control board' },
-  { rx: /(کارتی|کارت|بۆڕدی|بۆڕد|بۆردی|بۆرد)/g, kmr: 'کارتا ئەلیکترۆنی', ar: 'كارت إلكتروني', en: 'electronic control board' },
+  { rx: /(کارتی|کارت|بۆڕدی|بۆڕد|بۆردی|بۆرد)/g, kmr: 'کارتا سەلاجێ', ar: 'كارت بورد ثلاجة إلكتروني', en: 'fridge control board' },
   { rx: /(جهاز|ئامێری|ئامێر)/g, kmr: 'ئامیرێ فەحسا سەلاجێ', ar: 'جهاز فحص الثلاجة', en: 'fridge diagnostic tester' },
   { rx: /پارچەی\s+یەدەگی\s+سەلاجە/g, kmr: 'پارچەیێن یەدەگ یێن سەلاجێ', ar: 'قطع غيار الثلاجات', en: 'refrigerator spare parts' },
   { rx: /لە\s*قەڵادزێ/g, kmr: 'ل قەڵادزێ', ar: 'في قلعة دزة', en: 'in Qaladiza' },
@@ -4161,6 +4161,22 @@ function applyApplianceDomainGlossary(txt, targetLang) {
   if (!out || targetLang === 'ckb') return out;
   for (const rule of APPLIANCE_DOMAIN_GLOSSARY) {
     if (rule[targetLang]) out = out.replace(rule.rx, rule[targetLang]);
+  }
+  return out.replace(/\s{2,}/g, ' ').trim();
+}
+
+function sanitizeApplianceTranslation(txt, targetLang) {
+  let out = String(txt || '').trim();
+  if (!out) return out;
+  if (targetLang === 'ar') {
+    out = out
+      .replace(/بطاقة\s+هوية|بطاقة\s+تعريف|بطاقة\s+شخصية|الهوية/g, 'كارت بورد ثلاجة')
+      .replace(/\bبطاقة\b/g, 'كارت بورد ثلاجة')
+      .replace(/\bحصاص\b|\bحساص\b/g, 'حساس ديفروست')
+      .replace(/\bمستشعر\b/g, 'حساس ديفروست');
+  } else if (targetLang === 'en') {
+    out = out
+      .replace(/\bID\s*card\b|\bidentity\s*card\b/gi, 'fridge control board');
   }
   return out.replace(/\s{2,}/g, ' ').trim();
 }
@@ -4232,7 +4248,7 @@ async function fetchSingleOnlineTranslation(srcTxt, targetLang) {
     if (Array.isArray(data) && Array.isArray(data[0])) {
       const translated = data[0].map(seg => (Array.isArray(seg) && seg[0]) ? seg[0] : '').join('').trim();
       if (translated && translated !== srcTxt) {
-        onlineTranslationCache.set(key, translated);
+        onlineTranslationCache.set(key, sanitizeApplianceTranslation(translated, targetLang));
         return true;
       }
     }
@@ -4244,7 +4260,7 @@ async function fetchSingleOnlineTranslation(srcTxt, targetLang) {
       const mmData = await mmResp.json();
       const mmTxt = mmData && mmData.responseData && mmData.responseData.translatedText ? String(mmData.responseData.translatedText).trim() : '';
       if (mmTxt && mmTxt !== srcTxt && !/MYMEMORY WARNING/i.test(mmTxt)) {
-        onlineTranslationCache.set(key, mmTxt);
+        onlineTranslationCache.set(key, sanitizeApplianceTranslation(mmTxt, targetLang));
         return true;
       }
     }
@@ -9971,6 +9987,43 @@ function getCategoryIcon(cat) {
   };
   return map[cat] || map.tools;
 }
+function normalizeCrossLangSearchText(raw) {
+  let s = String(raw || '').toLowerCase();
+  if (!s) return '';
+  // Normalize common Iraqi Arabic / Kurdish spelling variants BEFORE folding letters
+  s = s
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/حصاص|حساص|حساس|حەساس|هەستەوەور|هەستەوەر|هستوور|هستور|سێنسەر|سنسور/g, ' حساس دیفروست ')
+    .replace(/بۆڕد|بۆرد|بوردة|بورد|کارت|كارت/g, ' كارت بورد ثلاجه ')
+    .replace(/سەلاجە|سلاجە|ثلاجة|ثلاجه|سلاجه/g, ' ثلاجه ')
+    .replace(/ماتۆڕ|ماتور|ماطور|كمبريسر|كومبريسر|کۆمپرێسەر|بزوێنەر/g, ' ماطور كمبريسر ')
+    .replace(/غەسالە|غساله|غسالة|جلشۆر|جلشور/g, ' غساله ')
+    .replace(/قاپشۆر|قاپشور|جلاية|جلايه/g, ' جلايه ')
+    .replace(/سبلێت|سپلیت|سبلت/g, ' سبلت ');
+  s = s
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ىيێ]/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[ةە]/g, 'ه')
+    .replace(/ڕ/g, 'ر')
+    .replace(/ڵ/g, 'ل')
+    .replace(/ۆ/g, 'و');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function buildCrossLangSearchHaystack(parts) {
+  const joinedRaw = parts.filter(Boolean).join(' ');
+  if (!joinedRaw) return '';
+  const allLangs = [joinedRaw];
+  ['ckb', 'kmr', 'ar', 'en'].forEach(lg => {
+    try {
+      const tr = translateTextByLang(joinedRaw, lg);
+      if (tr) allLangs.push(tr);
+    } catch (e) {}
+  });
+  return normalizeCrossLangSearchText(allLangs.join(' '));
+}
+
 function renderFeed() {
   const feed = document.getElementById('productsFeed');
   const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
@@ -10007,10 +10060,10 @@ function renderFeed() {
       const pYear = normalizeYearValue(p.year, p.createdAt);
       if (selectedYearFilter !== 'all' && String(pYear) !== String(selectedYearFilter)) return;
       if (q) {
-        const tTitle = translateTextByLang(p.title, currentLang).toLowerCase();
-        const tDesc = translateTextByLang(p.desc, currentLang).toLowerCase();
-        const hay = ((p.title || '') + ' ' + tTitle + ' ' + (p.model || '') + ' ' + (p.desc || '') + ' ' + tDesc + ' ' + pYear).toLowerCase();
-        if (!hay.includes(q)) return;
+        const qNorm = normalizeCrossLangSearchText(q);
+        const hay = buildCrossLangSearchHaystack([p.title || '', p.model || '', p.desc || '', String(pYear || '')]);
+        const hayRaw = ((p.title || '') + ' ' + (p.model || '') + ' ' + (p.desc || '') + ' ' + pYear).toLowerCase();
+        if (!hayRaw.includes(q) && !hay.includes(qNorm)) return;
       }
       combined.push({ kind: 'product', item: p });
     });
@@ -10020,10 +10073,10 @@ function renderFeed() {
         const npYear = normalizeYearValue(np.year, np.createdAt);
         if (selectedYearFilter !== 'all' && String(npYear) !== String(selectedYearFilter)) return;
         if (q) {
-          const tTitle = translateTextByLang(np.title, currentLang).toLowerCase();
-          const tBody = translateTextByLang(np.body, currentLang).toLowerCase();
-          const hay = ((np.title || '') + ' ' + tTitle + ' ' + (np.body || '') + ' ' + tBody + ' ' + npYear).toLowerCase();
-          if (!hay.includes(q)) return;
+          const qNorm = normalizeCrossLangSearchText(q);
+          const hay = buildCrossLangSearchHaystack([np.title || '', np.body || '', String(npYear || '')]);
+          const hayRaw = ((np.title || '') + ' ' + (np.body || '') + ' ' + npYear).toLowerCase();
+          if (!hayRaw.includes(q) && !hay.includes(qNorm)) return;
         }
         combined.push({ kind: 'note', item: np });
       });
@@ -10284,7 +10337,7 @@ function renderFeed() {
         '</div>' +
       '</div>' +
       '<div class="post-body" style="cursor:pointer;" onclick="openQuickProductModal(\'' + safeId(item.id) + '\')">' +
-        '<div class="post-title">' + escapeHtml(prodTitle) + '</div>' +
+        (prodTitle ? '<div class="post-title">' + escapeHtml(prodTitle) + '</div>' : '') +
         '<div class="post-desc">' + escapeHtml(prodDesc) + '</div>' +
         '<div class="post-tags">' +
           '<span class="tag-chip">' + getCategoryIcon(item.cat) + ' ' + escapeHtml(catNames[item.cat] || '') + '</span>' +
@@ -14700,7 +14753,7 @@ async function publishProduct() {
   const desc = (document.getElementById('pDesc').value || '').trim();
   const videoSound = !!document.getElementById('pVideoSound').checked;
 
-  if (!title) { showToast('⚠️ تکایە ناوی کاڵاکە بنووسە'); return; }
+  if (!title && !desc) { showToast('⚠️ تکایە زانیاری و وردەکاری کاڵاکە بنووسە'); return; }
 
   state.products.unshift({
     id: 'p_' + nowMs + '_' + Math.random().toString(36).slice(2, 6),
