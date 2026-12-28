@@ -2739,11 +2739,12 @@
       </div>
     </div>
 
-    <div class="unified-search-bar" id="unifiedSearchBar">
-      <button type="button" id="btnUnifiedSmartSearch" class="unified-search-icon-btn" onclick="openUnifiedSearchHub()">
+    <div class="unified-search-bar" id="unifiedSearchBar" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <button type="button" id="btnUnifiedSmartSearch" class="unified-search-icon-btn" onclick="openUnifiedSearchHub()" style="flex:1 1 auto;">
         <span>📷</span>
         <span data-t="unified_search_btn">گەڕانی کامێرا، وێنە و بارکۆد</span>
       </button>
+      <select id="partTypeFilterSelect" class="year-filter-select" aria-label="Part Type Filter" onchange="setSelectedPartType(this.value)" style="flex:1 1 160px; max-width:100%; font-weight:800; border:1.5px solid var(--primary); color:var(--primary);"></select>
       <button type="button" id="btnResetVisionFilter" class="sm-btn red hidden" onclick="clearVisionSearchFilter()">
         ✕ <span data-t="reset_vision_btn">لابردنی گەڕانی وێنە/بارکۆد</span>
       </button>
@@ -5536,6 +5537,78 @@ function formatYearOptionText(yearNum) {
   return t.year_prefix + ' ' + localizeDigits(yearNum);
 }
 
+let selectedPartTypeFilter = 'all';
+
+const PART_TYPE_FILTER_ITEMS = [
+  { key: 'all', ckb: '🧩 جیاکردنەوەی کاڵاکان', kmr: '🧩 ژێکجوداکرنا کاڵایان', ar: '🧩 تصنيف القطع', en: '🧩 Filter Parts' },
+  { key: 'defrost_sensor', ckb: 'هەستەوەر دیفرۆست', kmr: 'حەساسێ دیفرۆستێ', ar: 'حساس ديفروست', en: 'Defrost Sensor',
+    rx: /هەستەوەر|هەستەوەور|حەساس|حساس|حصاص|حساص|سێنسەر|دیفرۆست|ديفروست|defrost|sensor/i },
+  { key: 'fuse', ckb: 'فیوز', kmr: 'فیوز', ar: 'فيوز', en: 'Fuse',
+    rx: /فیوز|فيوز|fuse|بیمێتەڵ|bimet/i },
+  { key: 'timer', ckb: 'تایمەر', kmr: 'تایمەر', ar: 'تايمر', en: 'Timer',
+    rx: /تایمەر|تايمر|timer/i },
+  { key: 'heater', ckb: 'هیتەر', kmr: 'هیتەر', ar: 'هيتر (سخان)', en: 'Heater',
+    rx: /هیتەر|هيتر|سخان|heater/i },
+  { key: 'freezer', ckb: 'فلێزەر', kmr: 'فلێزەر', ar: 'فليزر / مبخر', en: 'Freezer / Evaporator',
+    rx: /فلێزەر|فریزەر|فلیزر|فليزر|مجەمیدە|مبخر|freezer|evaporat/i },
+  { key: 'fridge_inv_motor', ckb: 'ماتۆڕ ئینڤێتەر', kmr: 'ماتۆرێ ئینڤێرتەر', ar: 'ماطور إنفرتر (ثلاجة)', en: 'Inverter Compressor',
+    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|کۆمپرێس|كمبريس|كومبريس|بزوێنەر|compressor|motor/i, /ئینڤ|إنفر|انفر|invert/i],
+    notAny: [/سبلێت|سپلیت|سبلت|ac|غەسال|غسالة|جلشۆر|قاپ|جلاية|کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i] },
+  { key: 'fridge_std_motor', ckb: 'ماتۆڕ ئاسایی', kmr: 'ماتۆرێ ئاسایی', ar: 'ماطور عادي (ثلاجة)', en: 'Standard Compressor',
+    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|کۆمپرێس|كمبريس|كومبريس|بزوێنەر|compressor|motor/i],
+    notAny: [/ئینڤ|إنفر|انفر|invert|12\s*v|24\s*v|سبلێت|سپلیت|سبلت|ac|غەسال|غسالة|جلشۆر|قاپ|جلاية|کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i] },
+  { key: 'fridge_inv_board', ckb: 'کارتی ماتۆڕ ئینڤێتەر', kmr: 'کارتا ماتۆرێ ئینڤێرتەر', ar: 'كارت ماطور إنفرتر', en: 'Inverter Motor Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /ئینڤ|إنفر|انفر|invert/i] },
+  { key: 'fridge_board', ckb: 'کارتی سەلاجە', kmr: 'کارتا سەلاجێ', ar: 'كارت بورد ثلاجة', en: 'Fridge Control Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i],
+    notAny: [/غەسال|غسالة|جلشۆر|washer|سبلێت|سپلیت|سبلت|ac|قاپ|جلاية|dishwash/i] },
+  { key: 'tester', ckb: 'ئامێری پشکنین', kmr: 'ئامیرێ پشکنینێ', ar: 'جهاز فحص', en: 'Diagnostic Tester',
+    rx: /ئامێری?\s*پشکنین|جهاز\s*فحص|کاشف|كاشف|پشکنین|تێستەر|tester|diagnostic/i },
+  { key: 'motor_12_24v', ckb: 'ماتۆڕی 12V / 24V', kmr: 'ماتۆرێ 12V / 24V', ar: 'ماطور 12V / 24V', en: '12V / 24V Motor',
+    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|کۆمپرێس|كمبريس|بزوێنەر|motor|compressor/i, /12\s*v|24\s*v|12\s*فولت|24\s*فولت|١٢|٢٤/i],
+    notAny: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i] },
+  { key: 'board_12_24v', ckb: 'کارتی ماتۆڕی 12V / 24V', kmr: 'کارتا ماتۆرێ 12V / 24V', ar: 'كارت ماطور 12V / 24V', en: '12V / 24V Motor Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /12\s*v|24\s*v|12\s*فولت|24\s*فولت|١٢|٢٤/i] },
+  { key: 'washer_board', ckb: 'کارتی غەسالە', kmr: 'کارتا غەسالێ', ar: 'كارت غسالة', en: 'Washer Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /غەسال|غسالة|غساله|جلشۆر|جلشور|washer/i] },
+  { key: 'ac_board', ckb: 'کارتی سبلێت', kmr: 'کارتا سپلیتێ', ar: 'كارت سبلت', en: 'AC Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /سبلێت|سپلیت|سبلت|مكيف|ac/i] },
+  { key: 'ac_inv_motor', ckb: 'ماتۆڕی سبلێت ئینڤێتەر', kmr: 'ماتۆرێ سپلیتا ئینڤێرتەر', ar: 'ماطور سبلت إنفرتر', en: 'AC Inverter Motor',
+    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|بزوێنەر|motor|پانکە|مروحة|fan/i, /سبلێت|سپلیت|سبلت|مكيف|ac/i, /ئینڤ|إنفر|انفر|invert/i] },
+  { key: 'ac_std_motor', ckb: 'ماتۆڕی سبلێت ئاسایی', kmr: 'ماتۆرێ سپلیتا ئاسایی', ar: 'ماطور سبلت عادي', en: 'AC Standard Motor',
+    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|بزوێنەر|motor|پانکە|مروحة|fan/i, /سبلێت|سپلیت|سبلت|مكيف|ac/i],
+    notAny: [/ئینڤ|إنفر|انفر|invert/i] },
+  { key: 'dishwasher_board', ckb: 'کارتی قاپ شۆر', kmr: 'کارتا قاپشۆرێ', ar: 'كارت جلاية صحون', en: 'Dishwasher Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /قاپ|جلاية|جلايه|dishwash/i] }
+];
+
+function populatePartTypeFilterDropdown() {
+  const sel = document.getElementById('partTypeFilterSelect');
+  if (!sel) return;
+  const lg = ['ckb', 'kmr', 'ar', 'en'].includes(currentLang) ? currentLang : 'ckb';
+  const prev = selectedPartTypeFilter || 'all';
+  sel.innerHTML = PART_TYPE_FILTER_ITEMS.map(it =>
+    '<option value="' + it.key + '">' + escapeHtml(it[lg] || it.ckb) + '</option>'
+  ).join('');
+  sel.value = prev;
+}
+
+function setSelectedPartType(val) {
+  selectedPartTypeFilter = val || 'all';
+  renderFeed();
+}
+
+function productMatchesPartType(p, typeKey) {
+  if (!typeKey || typeKey === 'all') return true;
+  const rule = PART_TYPE_FILTER_ITEMS.find(it => it.key === typeKey);
+  if (!rule) return true;
+  const text = [p.title || '', p.desc || '', p.model || '', p.cat || ''].join(' ');
+  if (rule.rx) return rule.rx.test(text);
+  if (rule.hasAll && !rule.hasAll.every(r => r.test(text))) return false;
+  if (rule.notAny && rule.notAny.some(r => r.test(text))) return false;
+  return true;
+}
+
 function populateAllYearDropdowns() {
   const curY = getCurrentYearNumber();
   const t = i18n[currentLang] || i18n.ckb;
@@ -5550,6 +5623,7 @@ function populateAllYearDropdowns() {
     filterSel.innerHTML = opts;
     filterSel.value = prevVal;
   }
+  populatePartTypeFilterDropdown();
 
   ['pYear', 'npYear', 'editYear'].forEach(id => {
     const sel = document.getElementById(id);
@@ -10050,6 +10124,7 @@ function renderFeed() {
         if (activeCat !== 'all' && activeCat !== 'note' && p.cat !== activeCat) return;
         const pYear = normalizeYearValue(p.year, p.createdAt);
         if (selectedYearFilter !== 'all' && String(pYear) !== String(selectedYearFilter)) return;
+        if (selectedPartTypeFilter !== 'all' && !productMatchesPartType(p, selectedPartTypeFilter)) return;
         combined.push({ kind: 'product', item: p, matchScore: matchEntry.score });
       }
     });
@@ -10059,6 +10134,7 @@ function renderFeed() {
       if (activeCat !== 'all' && p.cat !== activeCat) return;
       const pYear = normalizeYearValue(p.year, p.createdAt);
       if (selectedYearFilter !== 'all' && String(pYear) !== String(selectedYearFilter)) return;
+      if (selectedPartTypeFilter !== 'all' && !productMatchesPartType(p, selectedPartTypeFilter)) return;
       if (q) {
         const qNorm = normalizeCrossLangSearchText(q);
         const hay = buildCrossLangSearchHaystack([p.title || '', p.model || '', p.desc || '', String(pYear || '')]);
@@ -10068,7 +10144,7 @@ function renderFeed() {
       combined.push({ kind: 'product', item: p });
     });
 
-    if (activeCat === 'all' || activeCat === 'note') {
+    if ((activeCat === 'all' || activeCat === 'note') && selectedPartTypeFilter === 'all') {
       state.textPosts.forEach(np => {
         const npYear = normalizeYearValue(np.year, np.createdAt);
         if (selectedYearFilter !== 'all' && String(npYear) !== String(selectedYearFilter)) return;
@@ -17186,5 +17262,4 @@ function showFbExternalBrowserPromptIfNeeded() {
 </div>
 </body>
 </html>
-```
 ```
