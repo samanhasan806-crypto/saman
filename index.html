@@ -12536,6 +12536,38 @@ function adminAdjustOrderCar(orderId, deltaPct) {
   renderAdminOrders();
 }
 
+function adminSetOrderCarProgress(orderId, targetProg) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const ord = state.orders.find(o => o.id === orderId);
+  if (!ord) return;
+  const bf = buildDeliveryRouteWaypoints(ord.govKey, ord.qazaId, ord.nahyaId, ord.region, 'ckb').borderFrac;
+  const tr = getOrderTrackingRecord(orderId, ord.govKey, ord.region);
+  const prog = Math.max(0, Math.min(1, Number(targetProg)));
+  if (prog <= 0) {
+    tr.status = 'review';
+    tr.paused = false;
+    tr.pausedProgress = 0;
+    tr.transitStartedAt = 0;
+    showToast('⏪ گەڕایەوە قۆناغی هەڵسەنگاندن');
+  } else if (prog >= 1) {
+    tr.status = 'delivered';
+    tr.paused = false;
+    tr.pausedProgress = 1;
+    showToast('✅ گەیشتە دەستی مشتەری');
+  } else {
+    tr.status = 'transit';
+    tr.pausedProgress = prog;
+    tr.transitStartedAt = Date.now() - computeElapsedMsForProgress(prog, tr, bf);
+    showToast('🚚 شوێنی سەیارە نوێکرایەوە: ' + Math.round(prog * 100) + '%');
+  }
+  tr.summary = buildSafeOrderTrackingSummary(ord);
+  tr.updatedAt = Date.now();
+  state.orderTrackings[orderId] = tr;
+  saveState(true);
+  pushOrderTrackingsLite();
+  renderAdminOrders();
+}
+
 function adminMarkOrderDelivered(orderId) {
   if (!validateCurrentDeviceAdminAccess()) return;
   const ord = state.orders.find(o => o.id === orderId);
@@ -14081,7 +14113,7 @@ function renderAdminOrders() {
       '<div class="order-thumbs-strip">' + thumbsHtml + '</div>' +
       '<div class="delivery-split-wrap">' +
         '<div class="delivery-items-col">' + itemsRows + '</div>' +
-        ('<details class="admin-order-gps-details" style="margin-top:6px; width:100%;" ontoggle="if(this.open){var b=this.querySelector(\'.inline-gps-map-box\'); if(b && !b.dataset.gpsInit){initSingleInlineOrderGpsMap(b);}}">' +
+        ('<details class="admin-order-gps-details" data-order-id="' + oid + '"' + ((window._openAdminGpsIds && window._openAdminGpsIds.has(oid)) ? ' open' : '') + ' style="margin-top:6px; width:100%;" ontoggle="window._openAdminGpsIds=window._openAdminGpsIds||new Set(); if(this.open){window._openAdminGpsIds.add(\'' + oid + '\'); var b=this.querySelector(\'.inline-gps-map-box\'); if(b && !b.dataset.gpsInit){initSingleInlineOrderGpsMap(b);}}else{window._openAdminGpsIds.delete(\'' + oid + '\');}">' +
           '<summary style="cursor:pointer; list-style:none; padding:7px 10px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:8px; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:space-between;"><span>🗺️ نەخشەی GPS و چاودێری گەیاندن</span><span style="font-size:11px;">▼ پەنجە بدە بۆ کردنەوە</span></summary>' +
           '<div style="margin-top:6px;">' + renderVerticalDeliveryTrackHtml(o.id, o.govKey, o.qazaId, o.nahyaId, o.region, 'ckb') + '</div>' +
         '</details>') +
@@ -14096,9 +14128,18 @@ function renderAdminOrders() {
           if (st.status === 'transit') {
             btns += '<button type="button" class="sm-btn amber" onclick="adminToggleOrderPause(\'' + oid + '\')">' + (tr.paused ? '▶️ بەردەوامبوونی سەیارە' : '⏸️ وەستاندنی سەیارە') + '</button>';
           }
-          btns += '<button type="button" class="sm-btn" onclick="adminAdjustOrderCar(\'' + oid + '\', -0.15)">⏪ گەڕاندنەوە</button>';
+          btns += '<div style="width:100%; display:flex; align-items:center; gap:8px; padding:4px 2px; direction:ltr;">' +
+            '<span style="font-size:12px; font-weight:800; color:var(--primary); min-width:38px; text-align:center;" id="carPctLbl_' + oid + '">' + Math.round(st.pct || 0) + '%</span>' +
+            '<input type="range" min="0" max="100" step="1" value="' + Math.round(st.pct || 0) + '" ' +
+              'style="flex:1; accent-color:var(--primary); cursor:pointer; height:24px;" ' +
+              'oninput="var l=document.getElementById(\'carPctLbl_' + oid + '\'); if(l) l.textContent=this.value+\'%\';" ' +
+              'onchange="adminSetOrderCarProgress(\'' + oid + '\', Number(this.value)/100)" ' +
+              'title="بە پەنجە سەیارەکە ببە پێش یان دواوە">' +
+            '<span style="font-size:14px;">🚚</span>' +
+          '</div>';
+          btns += '<button type="button" class="sm-btn" onclick="adminAdjustOrderCar(\'' + oid + '\', -0.03)">⏪ گەڕاندنەوە (-3%)</button>';
           if (st.status !== 'delivered') {
-            btns += '<button type="button" class="sm-btn" onclick="adminAdjustOrderCar(\'' + oid + '\', 0.15)">⏩ پێشخستن</button>';
+            btns += '<button type="button" class="sm-btn" onclick="adminAdjustOrderCar(\'' + oid + '\', 0.03)">⏩ پێشخستن (+3%)</button>';
             btns += '<button type="button" class="sm-btn green" onclick="adminMarkOrderDelivered(\'' + oid + '\')">✅ گەیشتە دەست مشتەری</button>';
           }
         }
@@ -14116,6 +14157,13 @@ function renderAdminOrders() {
       '</div>' +
     '</div>';
   }).join('');
+  if (window._openAdminGpsIds && window._openAdminGpsIds.size) {
+    box.querySelectorAll('details.admin-order-gps-details[open] .inline-gps-map-box').forEach(b => {
+      if (!b.dataset.gpsInit) {
+        try { initSingleInlineOrderGpsMap(b); } catch (e) {}
+      }
+    });
+  }
 }
 
 function recalcAdminOrderTotals(ord) {
