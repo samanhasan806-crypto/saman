@@ -2299,7 +2299,12 @@
           <div id="fbAuthFormFields" style="display:grid; gap:8px;">
             <input id="fbAuthEmailInput" type="email" class="form-input" placeholder="ئیمەیڵی بەڕێوبەر لە Firebase" autocomplete="username">
             <input id="fbAuthPassInput" type="password" class="form-input" placeholder="وشەی نهێنیی Firebase" autocomplete="current-password">
-            <button type="button" class="btn green" onclick="firebaseAdminSignIn()">🔑 چوونەژوورەوە بۆ Firebase</button>
+            <div style="display:grid; gap:6px; padding:8px; background:rgba(255,255,255,0.65); border:1px dashed rgba(16,185,129,0.5); border-radius:10px;">
+              <button type="button" class="btn-full" style="background:#0ea5e9; margin:0; font-size:12.5px;" onclick="sendFirebaseAuthOtp()">📧 ناردنی کۆدی پشتڕاستکردنەوە بۆ ئیمێڵ</button>
+              <div id="fbAuthOtpStatus" style="font-size:11.5px; color:var(--muted);"></div>
+              <input id="fbAuthOtpCodeInput" type="text" inputmode="numeric" class="form-input" placeholder="کۆدی پشتڕاستکردنەوە بنووسە (لە ئیمێڵەکەتەوە)" autocomplete="one-time-code">
+            </div>
+            <button type="button" class="btn green" onclick="firebaseAdminSignIn()">🔑 پشتڕاستکردنەوە و چوونەژوورەوە بۆ Firebase</button>
           </div>
           <div id="fbAuthSignedInActions" class="hidden" style="display:none; gap:8px;">
             <button type="button" class="btn red" onclick="firebaseAdminSignOut()">🚪 دەرچوون لە ئەکاونتی Firebase</button>
@@ -2651,8 +2656,13 @@
         <label class="form-label">پاسۆردی نوێ (بۆ هێشتنەوەی پاسۆردی ئێستا بە بەتاڵی جێیبهێڵە)</label>
         <input id="setAdminPass" type="password" class="form-input" autocomplete="new-password" placeholder="پاسۆردی نوێ بنووسە">
       </div>
+      <div style="display:grid; gap:6px; padding:9px; margin-bottom:8px; background:var(--soft-surface); border:1px dashed var(--border); border-radius:10px;">
+        <button type="button" class="btn-full" style="background:#0ea5e9; margin:0; font-size:12.5px;" onclick="sendAdminCredsOtp()">📧 ناردنی کۆدی پشتڕاستکردنەوە بۆ ئیمێڵ</button>
+        <div id="adminCredsOtpStatus" style="font-size:11.5px; color:var(--muted);"></div>
+        <input id="setAdminOtpCode" type="text" inputmode="numeric" class="form-input" placeholder="کۆدی پشتڕاستکردنەوە بنووسە (لە ئیمێڵەکەتەوە)" autocomplete="one-time-code">
+      </div>
       <div class="loc-helper-row">
-        <button type="button" class="btn-full" style="background:#1c1e21; flex:1;" onclick="saveAdminCredentials()">🔑 نوێکردنەوەی ئیمێڵ و پاسۆرد</button>
+        <button type="button" class="btn-full" style="background:#1c1e21; flex:1;" onclick="saveAdminCredentials()">🔑 پشتڕاستکردنەوە و نوێکردنەوەی ئیمێڵ و پاسۆرد</button>
         <button type="button" class="btn-full" style="background:var(--primary); flex:1;" onclick="openForgotPasswordModal()">📲 گۆڕین / گەڕاندنەوە بە کۆدی OTP</button>
       </div>
 
@@ -4531,7 +4541,9 @@ let editingCommentKey = null;
 
 let activeOtpFlow = {
   burn: { requestedAt: 0, expiresAt: 0, channel: '', target: '' },
-  forgot: { requestedAt: 0, expiresAt: 0, channel: '', target: '' }
+  forgot: { requestedAt: 0, expiresAt: 0, channel: '', target: '' },
+  adminCreds: { requestedAt: 0, expiresAt: 0, channel: '', target: '' },
+  firebaseAuth: { requestedAt: 0, expiresAt: 0, channel: '', target: '' }
 };
 
 let searchCamStream = null;
@@ -5633,13 +5645,64 @@ function updateFirebaseAuthUi() {
   }
 }
 
+async function sendFirebaseAuthOtp() {
+  const target = normalizeCredentialInput(state.adminEmailHint || (document.getElementById('fbAuthEmailInput')?.value || '')).toLowerCase();
+  const infoEl = document.getElementById('fbAuthOtpStatus');
+  if (!target) {
+    showToast('⚠️ تکایە سەرەتا ئیمەیڵەکەت بنووسە');
+    return;
+  }
+  if (infoEl) infoEl.textContent = '⏳ خەریکی ناردنی کۆدە بۆ ئیمێڵەکەت...';
+  const res = await dispatchRealBackendOtp('forgot_password', 'email', target);
+  if (infoEl) infoEl.textContent = res.msg;
+  if (res.ok) {
+    activeOtpFlow.firebaseAuth = {
+      requestedAt: Date.now(),
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      channel: 'email',
+      target
+    };
+    showToast('📤 کۆدی پشتڕاستکردنەوە بۆ ئیمێڵەکەت نێردرا');
+  } else {
+    showToast(res.msg);
+  }
+}
+
 async function firebaseAdminSignIn() {
   const email = (document.getElementById('fbAuthEmailInput')?.value || '').trim();
   const password = document.getElementById('fbAuthPassInput')?.value || '';
+  const otpCode = normalizeCredentialInput(document.getElementById('fbAuthOtpCodeInput')?.value || '');
   if (!email || !password) {
     showToast('⚠️ تکایە ئیمەیڵ و وشەی نهێنیی Firebase بنووسە');
     return;
   }
+  if (Date.now() < loginLockUntil) {
+    showToast('⏳ تکایە کەمێک چاوەڕوان بە پێش هەوڵدانەوە');
+    return;
+  }
+  const flowFb = activeOtpFlow.firebaseAuth;
+  if (!otpCode || !flowFb || !flowFb.target || !flowFb.expiresAt || Date.now() > flowFb.expiresAt) {
+    showToast('⚠️ تکایە سەرەتا کۆدی پشتڕاستکردنەوە بۆ ئیمێڵەکەت بنێرە و لێرە بینووسە');
+    return;
+  }
+  const otpOk = await verifyRealBackendOtp('forgot_password', 'email', flowFb.target, otpCode);
+  if (!otpOk) {
+    otpFailCount += 1;
+    if (otpFailCount >= 5) {
+      loginLockUntil = Date.now() + 5 * 60 * 1000;
+      otpFailCount = 0;
+    }
+    logSecurityEvent('هەوڵی چوونەژوورەوەی Firebase بە کۆدی هەڵە', 'ئیمێڵ: ' + email);
+    saveState();
+    showToast('❌ کۆدی پشتڕاستکردنەوە هەڵەیە یان کاتەکەی بەسەرچووە');
+    return;
+  }
+  otpFailCount = 0;
+  activeOtpFlow.firebaseAuth = { requestedAt: 0, expiresAt: 0, channel: '', target: '' };
+  const otpEl = document.getElementById('fbAuthOtpCodeInput');
+  if (otpEl) otpEl.value = '';
+  const statusEl = document.getElementById('fbAuthOtpStatus');
+  if (statusEl) statusEl.textContent = '';
   try {
     const resp = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(FIREBASE_WEB_API_KEY), {
       method: 'POST',
@@ -15778,28 +15841,81 @@ async function attemptAdminLogin() {
   }
 }
 
+async function sendAdminCredsOtp() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const target = normalizeCredentialInput(state.adminEmailHint || (document.getElementById('setAdminEmail')?.value || '')).toLowerCase();
+  const infoEl = document.getElementById('adminCredsOtpStatus');
+  if (!target) {
+    showToast('⚠️ تکایە سەرەتا ئیمێڵەکەت بنووسە');
+    return;
+  }
+  if (infoEl) infoEl.textContent = '⏳ خەریکی ناردنی کۆدە بۆ ئیمێڵەکەت...';
+  const res = await dispatchRealBackendOtp('forgot_password', 'email', target);
+  if (infoEl) infoEl.textContent = res.msg;
+  if (res.ok) {
+    activeOtpFlow.adminCreds = {
+      requestedAt: Date.now(),
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      channel: 'email',
+      target
+    };
+    showToast('📤 کۆدی پشتڕاستکردنەوە بۆ ئیمێڵەکەت نێردرا');
+  } else {
+    showToast(res.msg);
+  }
+}
+
 async function saveAdminCredentials() {
   if (!validateCurrentDeviceAdminAccess()) return;
   const email = normalizeCredentialInput(document.getElementById('setAdminEmail').value).toLowerCase();
   const newPass = normalizeCredentialInput(document.getElementById('setAdminPass').value);
+  const otpCode = normalizeCredentialInput(document.getElementById('setAdminOtpCode')?.value || '');
   if (!email) {
     showToast('⚠️ تکایە ئیمێڵ بنووسە');
     return;
   }
+  if (newPass && newPass.length < 8) {
+    showToast('⚠️ پاسۆردی نوێ دەبێت لانیکەم ٨ پیت یان ژمارە بێت');
+    return;
+  }
+  if (Date.now() < loginLockUntil) {
+    showToast('⏳ تکایە کەمێک چاوەڕوان بە پێش هەوڵدانەوە');
+    return;
+  }
+  const flowCreds = activeOtpFlow.adminCreds;
+  if (!otpCode || !flowCreds || !flowCreds.target || !flowCreds.expiresAt || Date.now() > flowCreds.expiresAt) {
+    showToast('⚠️ تکایە سەرەتا کۆدی پشتڕاستکردنەوە بۆ ئیمێڵەکەت بنێرە و لێرە بینووسە');
+    return;
+  }
+  const otpOk = await verifyRealBackendOtp('forgot_password', 'email', flowCreds.target, otpCode);
+  if (!otpOk) {
+    otpFailCount += 1;
+    if (otpFailCount >= 5) {
+      loginLockUntil = Date.now() + 5 * 60 * 1000;
+      otpFailCount = 0;
+    }
+    logSecurityEvent('هەوڵی گۆڕینی ئیمێڵ و پاسۆردی بەڕێوەبەر بە کۆدی هەڵە', 'ئیمێڵ: ' + email);
+    saveState();
+    showToast('❌ کۆدی پشتڕاستکردنەوە هەڵەیە یان کاتەکەی بەسەرچووە');
+    return;
+  }
+  otpFailCount = 0;
+  activeOtpFlow.adminCreds = { requestedAt: 0, expiresAt: 0, channel: '', target: '' };
+  const otpEl = document.getElementById('setAdminOtpCode');
+  if (otpEl) otpEl.value = '';
+  const statusEl = document.getElementById('adminCredsOtpStatus');
+  if (statusEl) statusEl.textContent = '';
+
   state.adminEmailHash = await computeDigestHex(email);
   state.adminEmailHint = email;
   if (newPass) {
-    if (newPass.length < 8) {
-      showToast('⚠️ پاسۆردی نوێ دەبێت لانیکەم ٨ پیت یان ژمارە بێت');
-      return;
-    }
     state.adminPassHash = await hashPasswordSalted(newPass);
     state.adminSessionEpoch = Number(state.adminSessionEpoch || 1) + 1;
     setLocalAdminEpoch(state.adminSessionEpoch);
     document.getElementById('setAdminPass').value = '';
   }
   saveState();
-  showToast('🔑 ئیمێڵ و پاسۆردی بەڕێوەبەر نوێکرانەوە');
+  showToast('✅ کۆد پشتڕاست کرایەوە — ئیمێڵ و پاسۆردی بەڕێوەبەر نوێکرانەوە');
 }
 
 function openForgotPasswordModal() {
