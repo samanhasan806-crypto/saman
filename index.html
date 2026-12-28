@@ -2428,6 +2428,20 @@
         <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
           دەتوانیت تەواوی کۆدی سایتەکەت (index.html) لەگەڵ هەموو کاڵا، پۆست، ستۆری، هەواڵ، وێنە، ڕێکخستن و لینکی داتابەیس و سێرڤەر پێکەوە داونلۆد بکەیت بۆ ناو مۆبایلەکەت، و هەر لێرەشەوە فایلەکە بەرز بکەیتەوە بۆ ناو سایتی تازە تا هەموو شتێک ڕاستەوخۆ بگەڕێتەوە:
         </div>
+        <div id="siteBackupOtpGate" style="background:rgba(255,255,255,0.72); border:1.5px solid #22c55e; border-radius:10px; padding:10px; margin-bottom:10px; display:grid; gap:7px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:12.5px;">🔐 قفڵی ئاسایشی داونلۆد و بەرزکردنەوە</strong>
+            <span id="siteBackupLockBadge" style="font-size:11.5px; font-weight:900; color:#dc2626;">🔒 قفڵکراوە</span>
+          </div>
+          <div id="siteBackupLockFields" style="display:grid; gap:6px;">
+            <input id="backupAuthEmail" type="email" class="form-input" placeholder="ئیمێڵی بەڕێوبەر بنووسە" autocomplete="off">
+            <input id="backupAuthPass" type="password" class="form-input" placeholder="پاسۆردی بەڕێوبەر بنووسە" autocomplete="off">
+            <button type="button" class="btn-full" style="background:#0ea5e9; margin:0; font-size:12.5px;" onclick="sendSiteBackupOtp()">📧 ناردنی کۆدی پشتڕاستکردنەوە بۆ ئیمێڵ</button>
+            <div id="siteBackupOtpStatus" style="font-size:11.5px; color:var(--muted);"></div>
+            <input id="backupAuthOtpCode" type="text" inputmode="numeric" class="form-input" placeholder="کۆدی پشتڕاستکردنەوە (لە ئیمێڵەکەتەوە)" autocomplete="one-time-code">
+            <button type="button" class="btn-full" style="background:#16a34a; margin:0; font-size:12.5px;" onclick="unlockSiteBackupWithOtp()">🔓 پشتڕاستکردنەوە و کردنەوە (١٥ خولەک)</button>
+          </div>
+        </div>
         <div class="loc-helper-row">
           <button type="button" class="sm-btn amber" onclick="downloadSiteCodeAndDataHtmlToMobile()">📄 داونلۆدکردنی هەموو کۆدی سایت + داتا + داتابەیس (HTML)</button>
           <label class="sm-btn green" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:8px 12px;">
@@ -4117,7 +4131,7 @@ const CKB_TO_KMR_WORDS = {
   'کڕین': 'کرین', 'فرۆشتن': 'فرۆتن', 'داواکاری': 'داخوازی', 'سەبەتە': 'سەبەتە', 'پاشەکەوت': 'پاراستن', 'هەستەوەر': 'حەساسێ دیفرۆستێ', 'هەستەوەور': 'حەساسێ دیفرۆستێ', 'بۆڕد': 'کارتا ئەلیکترۆنی', 'لێد': 'گڵۆپا لێد یا سەلاجێ', 'لید': 'گڵۆپا لێد یا سەلاجێ', 'سویچ': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'دووگمە': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'دوگمە': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'پلاک': 'سویچێ گڵۆپا دەرگەهێ سەلاجێ', 'جهاز': 'ئامیرێ فەحسا سەلاجێ'
 };
 
-const TRANS_CACHE_STORAGE_KEY = 'qaladiza_trans_cache_v3';
+const TRANS_CACHE_STORAGE_KEY = 'qaladiza_trans_cache_v4';
 const onlineTranslationCache = new Map();
 try {
   const savedTrans = localStorage.getItem(TRANS_CACHE_STORAGE_KEY);
@@ -4163,6 +4177,7 @@ const APPLIANCE_DOMAIN_GLOSSARY = [
   { rx: /(جهاز|ئامێری|ئامێر)/g, kmr: 'ئامیرێ فەحسا سەلاجێ', ar: 'جهاز فحص الثلاجة', en: 'fridge diagnostic tester' },
   { rx: /پارچەی\s+یەدەگی\s+سەلاجە/g, kmr: 'پارچەیێن یەدەگ یێن سەلاجێ', ar: 'قطع غيار الثلاجات', en: 'refrigerator spare parts' },
   { rx: /لە\s*قەڵادزێ/g, kmr: 'ل قەڵادزێ', ar: 'في قلعة دزة', en: 'in Qaladiza' },
+  { rx: /قەڵادزێ/g, kmr: 'قەڵادزێ', ar: 'قلعة دزة', en: 'Qaladiza' },
   { rx: /شەقامی\s+ڕاپەڕین/g, kmr: 'جادەیا راپەرین', ar: 'شارع رابرين', en: 'Raparin Street' }
 ];
 
@@ -4183,7 +4198,8 @@ function sanitizeApplianceTranslation(txt, targetLang) {
       .replace(/بطاقة\s+هوية|بطاقة\s+تعريف|بطاقة\s+شخصية|الهوية/g, 'كارت بورد ثلاجة')
       .replace(/\bبطاقة\b/g, 'كارت بورد ثلاجة')
       .replace(/\bحصاص\b|\bحساص\b/g, 'حساس ديفروست')
-      .replace(/\bمستشعر\b/g, 'حساس ديفروست');
+      .replace(/\bمستشعر\b/g, 'حساس ديفروست')
+      .replace(/قلعة\s+اللص|قلعة\s+السارق|قلعة\s+دزي/g, 'قلعة دزة');
   } else if (targetLang === 'en') {
     out = out
       .replace(/\bID\s*card\b|\bidentity\s*card\b/gi, 'fridge control board');
@@ -4569,7 +4585,8 @@ let activeOtpFlow = {
   burn: { requestedAt: 0, expiresAt: 0, channel: '', target: '' },
   forgot: { requestedAt: 0, expiresAt: 0, channel: '', target: '' },
   adminCreds: { requestedAt: 0, expiresAt: 0, channel: '', target: '' },
-  firebaseAuth: { requestedAt: 0, expiresAt: 0, channel: '', target: '' }
+  firebaseAuth: { requestedAt: 0, expiresAt: 0, channel: '', target: '' },
+  siteBackup: { requestedAt: 0, expiresAt: 0, channel: '', target: '' }
 };
 
 let searchCamStream = null;
@@ -7487,7 +7504,98 @@ window.addEventListener('pagehide', () => {
   }
 });
 
+window._siteBackupUnlockedUntil = 0;
+
+function isSiteBackupOtpUnlocked() {
+  return Date.now() < Number(window._siteBackupUnlockedUntil || 0);
+}
+
+function updateSiteBackupLockUi() {
+  const badge = document.getElementById('siteBackupLockBadge');
+  const fields = document.getElementById('siteBackupLockFields');
+  const unlocked = isSiteBackupOtpUnlocked();
+  if (badge) {
+    badge.textContent = unlocked ? '🔓 کراوەتەوە (١٥ خولەک)' : '🔒 قفڵکراوە';
+    badge.style.color = unlocked ? '#15803d' : '#dc2626';
+  }
+  if (fields) fields.style.display = unlocked ? 'none' : 'grid';
+}
+
+function ensureSiteBackupOtpUnlocked() {
+  updateSiteBackupLockUi();
+  if (isSiteBackupOtpUnlocked()) return true;
+  showToast('🔒 سەرەتا لە بەشی ٣ ئیمێڵ و پاسۆرد و کۆدی ئیمێڵ لێبدە بۆ کردنەوە');
+  const gate = document.getElementById('siteBackupOtpGate');
+  if (gate && gate.scrollIntoView) gate.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  return false;
+}
+
+async function sendSiteBackupOtp() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const email = normalizeCredentialInput(document.getElementById('backupAuthEmail')?.value || '').toLowerCase();
+  const pass = normalizeCredentialInput(document.getElementById('backupAuthPass')?.value || '');
+  const infoEl = document.getElementById('siteBackupOtpStatus');
+  if (!email || !pass) {
+    showToast('⚠️ تکایە سەرەتا ئیمێڵ و پاسۆردی بەڕێوبەر بنووسە');
+    return;
+  }
+  const eHash = await computeDigestHex(email);
+  const pOk = await verifyPasswordAgainstStoredHash(pass, state.adminPassHash);
+  if (eHash !== state.adminEmailHash || !pOk) {
+    logSecurityEvent('هەوڵی کردنەوەی بەشی داونلۆد بە ئیمێڵ/پاسۆردی هەڵە', 'ئیمێڵ: ' + email);
+    saveState();
+    showToast('❌ ئیمێڵ یان پاسۆرد هەڵەیە');
+    return;
+  }
+  const target = state.adminEmailHint || email;
+  if (infoEl) infoEl.textContent = '⏳ خەریکی ناردنی کۆدە بۆ ئیمێڵەکەت...';
+  const res = await dispatchRealBackendOtp('forgot_password', 'email', target);
+  if (infoEl) infoEl.textContent = res.msg;
+  if (res.ok) {
+    activeOtpFlow.siteBackup = {
+      requestedAt: Date.now(),
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      channel: 'email',
+      target
+    };
+    showToast('📤 کۆدی پشتڕاستکردنەوە بۆ ئیمێڵەکەت نێردرا');
+  } else {
+    showToast(res.msg);
+  }
+}
+
+async function unlockSiteBackupWithOtp() {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const code = normalizeCredentialInput(document.getElementById('backupAuthOtpCode')?.value || '');
+  const flow = activeOtpFlow.siteBackup;
+  if (!code || !flow || !flow.target || !flow.expiresAt || Date.now() > flow.expiresAt) {
+    showToast('⚠️ تکایە سەرەتا داوای کۆدی ئیمێڵ بکە و لێرە بینووسە');
+    return;
+  }
+  const ok = await verifyRealBackendOtp('forgot_password', 'email', flow.target, code);
+  if (!ok) {
+    otpFailCount += 1;
+    if (otpFailCount >= 5) {
+      loginLockUntil = Date.now() + 5 * 60 * 1000;
+      otpFailCount = 0;
+    }
+    logSecurityEvent('هەوڵی کردنەوەی بەشی داونلۆد بە کۆدی هەڵە', '');
+    saveState();
+    showToast('❌ کۆدی پشتڕاستکردنەوە هەڵەیە یان کاتەکەی بەسەرچووە');
+    return;
+  }
+  otpFailCount = 0;
+  activeOtpFlow.siteBackup = { requestedAt: 0, expiresAt: 0, channel: '', target: '' };
+  window._siteBackupUnlockedUntil = Date.now() + 15 * 60 * 1000;
+  ['backupAuthPass', 'backupAuthOtpCode'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const infoEl = document.getElementById('siteBackupOtpStatus');
+  if (infoEl) infoEl.textContent = '';
+  updateSiteBackupLockUi();
+  showToast('🔓 بەشی داونلۆد و بەرزکردنەوە بۆ ١٥ خولەک کرایەوە');
+}
+
 function downloadSiteDataJsonToMobile() {
+  if (!ensureSiteBackupOtpUnlocked()) return;
   if (!validateCurrentDeviceAdminAccess()) return;
   try {
     const backupObj = {
@@ -7514,6 +7622,7 @@ function downloadSiteDataJsonToMobile() {
 }
 
 async function restoreBackupJsonFromMobile(e) {
+  if (!ensureSiteBackupOtpUnlocked()) { try { if (e && e.target) e.target.value = ''; } catch (e) {} return; }
   if (!validateCurrentDeviceAdminAccess()) return;
   const file = e.target.files?.[0];
   e.target.value = '';
@@ -7615,6 +7724,7 @@ function buildEmbeddedSiteSnapshotPayload() {
 }
 
 function downloadSiteCodeAndDataHtmlToMobile() {
+  if (!ensureSiteBackupOtpUnlocked()) return;
   if (!validateCurrentDeviceAdminAccess()) return;
   try {
     const cfg = getAllUniversalDbConfig();
@@ -7676,6 +7786,7 @@ function downloadSiteCodeAndDataHtmlToMobile() {
 }
 
 async function uploadFullSiteOrBackupFromMobile(e) {
+  if (!ensureSiteBackupOtpUnlocked()) { try { if (e && e.target) e.target.value = ''; } catch (e) {} return; }
   if (!validateCurrentDeviceAdminAccess()) return;
   const file = e.target.files?.[0];
   e.target.value = '';
