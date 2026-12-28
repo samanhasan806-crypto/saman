@@ -14047,6 +14047,60 @@ function toggleAdminOrderFolder(folderKey, isOpen, orderIdsCsv) {
   }
 }
 
+function toggleSelectFolderOrders(idsCsv, checked) {
+  window._selectedAdminOrderIds = window._selectedAdminOrderIds || new Set();
+  const ids = String(idsCsv || '').split(',').filter(Boolean);
+  ids.forEach(oid => {
+    const matched = (state.orders || []).find(o => o.id === oid || safeId(o.id) === oid);
+    const realId = matched ? matched.id : oid;
+    if (checked) window._selectedAdminOrderIds.add(realId);
+    else window._selectedAdminOrderIds.delete(realId);
+  });
+  syncAdminOrdersBulkSelectionUi();
+  // Sync visible checkboxes inside this folder immediately
+  ids.forEach(oid => {
+    document.querySelectorAll('.admin-order-select-cb[data-oid="' + oid + '"]').forEach(cb => {
+      cb.checked = !!checked;
+    });
+  });
+}
+
+async function deleteAdminOrderFolder(idsCsv, customerLabel) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const rawIds = String(idsCsv || '').split(',').filter(Boolean);
+  if (!rawIds.length) return;
+  const realIds = [];
+  const inboxKeys = [];
+  rawIds.forEach(oid => {
+    const matched = (state.orders || []).find(o => o.id === oid || safeId(o.id) === oid);
+    if (matched) {
+      realIds.push(matched.id);
+      if (matched._fbInboxKey) inboxKeys.push(matched._fbInboxKey);
+    } else {
+      realIds.push(oid);
+    }
+  });
+  const countTxt = localizeDigits(realIds.length);
+  const titleTxt = customerLabel ? (' («' + customerLabel + '»)') : '';
+  if (!(await openConfirmModal('دڵنیایت دەتەوێت فایلی' + titleTxt + ' بە تەواوی لەگەڵ ' + countTxt + ' داواکاری بسڕیتەوە؟'))) return;
+  const idSet = new Set(realIds);
+  realIds.forEach(id => {
+    recordDeletedTombstone(id);
+    markLocalDeletedOrderId(id);
+    if (state.orderTrackings && typeof state.orderTrackings === 'object') {
+      delete state.orderTrackings[id];
+    }
+    if (window._selectedAdminOrderIds) window._selectedAdminOrderIds.delete(id);
+  });
+  state.orders = state.orders.filter(o => !idSet.has(o.id));
+  saveState(false, true);
+  await purgeOrdersFromFirebaseDb(realIds, inboxKeys);
+  try { await pushOrderTrackingsLite(); } catch (e) {}
+  pushStateToUniversalDb(true);
+  renderAdminOrders();
+  showToast('🗑️ فایلی داواکاری بە تەواوی سڕایەوە (' + countTxt + ' داواکاری)');
+}
+
 function renderAdminOrders() {
   updateUnreadOrdersBadges();
   updateVisitorDeliveryMapToggleUi();
@@ -14078,16 +14132,11 @@ function renderAdminOrders() {
     return;
   }
 
-  const dayKeyFn = (tsMs) => {
-    const d = new Date(Number(tsMs || 0));
-    if (isNaN(d.getTime())) return 'unknown';
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  };
   const groupMap = new Map();
   const orderedGroups = [];
   filtered.forEach(o => {
     const pk = normalizePhoneKey(o.customerPhone || '');
-    const gKey = pk ? ('grp_' + pk + '_' + dayKeyFn(o.ts)) : ('ord_' + safeId(o.id));
+    const gKey = pk ? ('grp_' + pk) : ('ord_' + safeId(o.id));
     if (!groupMap.has(gKey)) {
       const grp = { key: gKey, orders: [] };
       groupMap.set(gKey, grp);
@@ -14095,6 +14144,10 @@ function renderAdminOrders() {
     }
     groupMap.get(gKey).orders.push(o);
   });
+  orderedGroups.forEach(grp => {
+    grp.orders.sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+  });
+  orderedGroups.sort((a, b) => Number(b.orders[0]?.ts || 0) - Number(a.orders[0]?.ts || 0));
 
   const renderSingleOrderCard = (o) => {
     const isUnread = !o.isRead;
@@ -14138,7 +14191,7 @@ function renderAdminOrders() {
     return '<div class="order-card" style="' + (isUnread ? 'border:2px solid #e41e3f;' : '') + '">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">' +
         '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-          '<input type="checkbox" class="admin-order-select-cb" ' + (isSelectedOrder(o.id) ? 'checked ' : '') + 'onclick="event.stopPropagation()" onchange="toggleAdminOrderSelection(\'' + oid + '\', this.checked)" style="width:16px; height:16px; cursor:pointer; flex-shrink:0;">' +
+          '<input type="checkbox" class="admin-order-select-cb" data-oid="' + oid + '" ' + (isSelectedOrder(o.id) ? 'checked ' : '') + 'onclick="event.stopPropagation()" onchange="toggleAdminOrderSelection(\'' + oid + '\', this.checked)" style="width:16px; height:16px; cursor:pointer; flex-shrink:0;">' +
           (isUnread ? '<span class="red-unread-pill">نوێ</span>' : '') +
           '<strong>📦 ' + escapeHtml(o.code) + ' — ' + escapeHtml(o.customerName) + '</strong>' +
           channelBadgeHtml +
@@ -14216,11 +14269,13 @@ function renderAdminOrders() {
     const isOpen = (window._openAdminOrderFolderKeys && window._openAdminOrderFolderKeys.has(grp.key));
     const safeGKey = escapeHtml(grp.key);
     const totalGrpCount = ordersInGrp.length;
+    const allInGrpSelected = ordersInGrp.every(x => isSelectedOrder(x.id));
+    const safeCustLabel = escapeHtml(latest.customerName || 'کڕیار').replace(/'/g, '');
     const borderCss = unreadCnt > 0 ? '2px solid #e41e3f' : '1.5px solid var(--border)';
     return '<details class="admin-order-folder" data-folder-key="' + safeGKey + '"' + (isOpen ? ' open' : '') +
       ' style="background:var(--card); border:' + borderCss + '; border-radius:12px; padding:0; overflow:hidden; width:100%; box-sizing:border-box;"' +
       ' ontoggle="toggleAdminOrderFolder(\'' + safeGKey + '\', this.open, \'' + idsCsv + '\')">' +
-      '<summary style="cursor:pointer; list-style:none; padding:10px 12px; display:flex; flex-direction:column; gap:4px; background:var(--soft-surface);">' +
+      '<summary style="cursor:pointer; list-style:none; padding:10px 12px; display:flex; flex-direction:column; gap:5px; background:var(--soft-surface);">' +
         '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">' +
           '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:13px;">' +
             '<span style="font-size:17px;">📁</span>' +
@@ -14229,6 +14284,7 @@ function renderAdminOrders() {
           '</div>' +
           '<div style="display:flex; align-items:center; gap:5px;">' +
             (unreadCnt > 0 ? '<span class="folder-unread-badge" style="background:#e41e3f; color:#fff; border-radius:999px; padding:2px 8px; font-size:11px; font-weight:900;">' + localizeDigits(unreadCnt) + ' نوێ</span>' : '') +
+            '<button type="button" class="sm-btn red" style="padding:3px 7px; font-size:11px;" onclick="event.preventDefault(); event.stopPropagation(); deleteAdminOrderFolder(\'' + idsCsv + '\', \'' + safeCustLabel + '\')" title="سڕینەوەی تەواوی فایلەکە">🗑️ سڕینەوەی فایل</button>' +
             '<span style="font-size:11px; color:var(--muted);">▼</span>' +
           '</div>' +
         '</div>' +
@@ -14239,6 +14295,15 @@ function renderAdminOrders() {
         '<div style="font-size:11px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(latest.ts) + '</div>' +
       '</summary>' +
       '<div style="padding:8px; display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--border);">' +
+        (totalGrpCount > 1
+          ? '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; padding:6px 8px; background:var(--soft-surface); border:1px dashed var(--border); border-radius:8px; font-size:12px;">' +
+              '<label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:700;">' +
+                '<input type="checkbox" ' + (allInGrpSelected ? 'checked ' : '') + 'onchange="toggleSelectFolderOrders(\'' + idsCsv + '\', this.checked)" style="width:16px; height:16px; cursor:pointer;">' +
+                '<span>هەڵبژاردنی هەمووی (' + localizeDigits(totalGrpCount) + ')</span>' +
+              '</label>' +
+              '<button type="button" class="sm-btn red" style="padding:4px 8px; font-size:11px;" onclick="deleteSelectedAdminOrders()">🗑️ سڕینەوەی دیاریکراوەکان</button>' +
+            '</div>'
+          : '') +
         ordersInGrp.map(renderSingleOrderCard).join('') +
       '</div>' +
     '</details>';
