@@ -1233,14 +1233,14 @@
   }
   #adminOrdersList {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: 1fr;
+    gap: 10px;
     align-items: start;
   }
   @media (min-width: 768px) {
     #adminOrdersList {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
   }
   #adminOrdersList > p {
@@ -2198,7 +2198,7 @@
 
     <div id="tabVisits" class="box-card admin-tab-pane hidden">
       <div class="box-title">
-        <span>📈 سەردانیکەرانی سایت، ڕێژەی ڕۆژانە/مانگانە/ساڵانە و ڕێکخستنی کاتژمێر</span>
+        <span>?? سەردانیکەرانی سایت، ڕێژەی ڕۆژانە/مانگانە/ساڵانە و ڕێکخستنی کاتژمێر</span>
         <button type="button" class="sm-btn red" onclick="clearVisitLogs()">🗑️ سڕینەوەی لیستی سەردانیکەران</button>
       </div>
       <div class="stat-highlight-box">
@@ -14128,10 +14128,10 @@ function renderAdminOrders() {
           if (st.status === 'transit') {
             btns += '<button type="button" class="sm-btn amber" onclick="adminToggleOrderPause(\'' + oid + '\')">' + (tr.paused ? '▶️ بەردەوامبوونی سەیارە' : '⏸️ وەستاندنی سەیارە') + '</button>';
           }
-          btns += '<div style="width:100%; display:flex; align-items:center; gap:8px; padding:4px 2px; direction:ltr;">' +
-            '<span style="font-size:12px; font-weight:800; color:var(--primary); min-width:38px; text-align:center;" id="carPctLbl_' + oid + '">' + Math.round(st.pct || 0) + '%</span>' +
+          btns += '<div style="width:100%; max-width:100%; min-width:0; box-sizing:border-box; display:flex; align-items:center; gap:8px; padding:4px 2px; direction:ltr;">' +
+            '<span style="font-size:12px; font-weight:800; color:var(--primary); min-width:36px; flex-shrink:0; text-align:center;" id="carPctLbl_' + oid + '">' + Math.round(st.pct || 0) + '%</span>' +
             '<input type="range" min="0" max="100" step="1" value="' + Math.round(st.pct || 0) + '" ' +
-              'style="flex:1; accent-color:var(--primary); cursor:pointer; height:24px;" ' +
+              'style="flex:1 1 auto; min-width:0; width:100%; max-width:100%; accent-color:var(--primary); cursor:pointer; height:24px;" ' +
               'oninput="var l=document.getElementById(\'carPctLbl_' + oid + '\'); if(l) l.textContent=this.value+\'%\';" ' +
               'onchange="adminSetOrderCarProgress(\'' + oid + '\', Number(this.value)/100)" ' +
               'title="بە پەنجە سەیارەکە ببە پێش یان دواوە">' +
