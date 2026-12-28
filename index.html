@@ -14016,6 +14016,37 @@ function copyAdminOrderField(orderId, field) {
   }
 }
 
+window._openAdminOrderFolderKeys = window._openAdminOrderFolderKeys || new Set();
+
+function toggleAdminOrderFolder(folderKey, isOpen, orderIdsCsv) {
+  window._openAdminOrderFolderKeys = window._openAdminOrderFolderKeys || new Set();
+  if (isOpen) {
+    window._openAdminOrderFolderKeys.add(folderKey);
+    const ids = String(orderIdsCsv || '').split(',').filter(Boolean);
+    let changed = false;
+    ids.forEach(oid => {
+      const ord = (state.orders || []).find(o => o.id === oid || safeId(o.id) === oid);
+      if (ord && !ord.isRead) {
+        ord.isRead = true;
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveState();
+      updateUnreadOrdersBadges();
+      // Remove red unread indicator inside this open folder without collapsing it
+      const det = document.querySelector('details.admin-order-folder[data-folder-key="' + folderKey + '"]');
+      if (det) {
+        det.style.border = '1.5px solid var(--border)';
+        const badge = det.querySelector('.folder-unread-badge');
+        if (badge) badge.remove();
+      }
+    }
+  } else {
+    window._openAdminOrderFolderKeys.delete(folderKey);
+  }
+}
+
 function renderAdminOrders() {
   updateUnreadOrdersBadges();
   updateVisitorDeliveryMapToggleUi();
@@ -14047,7 +14078,25 @@ function renderAdminOrders() {
     return;
   }
 
-  box.innerHTML = filtered.map(o => {
+  const dayKeyFn = (tsMs) => {
+    const d = new Date(Number(tsMs || 0));
+    if (isNaN(d.getTime())) return 'unknown';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  const groupMap = new Map();
+  const orderedGroups = [];
+  filtered.forEach(o => {
+    const pk = normalizePhoneKey(o.customerPhone || '');
+    const gKey = pk ? ('grp_' + pk + '_' + dayKeyFn(o.ts)) : ('ord_' + safeId(o.id));
+    if (!groupMap.has(gKey)) {
+      const grp = { key: gKey, orders: [] };
+      groupMap.set(gKey, grp);
+      orderedGroups.push(grp);
+    }
+    groupMap.get(gKey).orders.push(o);
+  });
+
+  const renderSingleOrderCard = (o) => {
     const isUnread = !o.isRead;
     const isMessengerOrder = o.channel === 'messenger';
     const channelBadgeHtml = isMessengerOrder
@@ -14156,6 +14205,43 @@ function renderAdminOrders() {
         '</div>' +
       '</div>' +
     '</div>';
+  };
+
+  box.innerHTML = orderedGroups.map(grp => {
+    const ordersInGrp = grp.orders;
+    const latest = ordersInGrp[0];
+    const unreadCnt = ordersInGrp.filter(x => !x.isRead).length;
+    const codesLabel = ordersInGrp.map(x => escapeHtml(x.code || '')).filter(Boolean).join(' • ');
+    const idsCsv = ordersInGrp.map(x => safeId(x.id)).join(',');
+    const isOpen = (window._openAdminOrderFolderKeys && window._openAdminOrderFolderKeys.has(grp.key));
+    const safeGKey = escapeHtml(grp.key);
+    const totalGrpCount = ordersInGrp.length;
+    const borderCss = unreadCnt > 0 ? '2px solid #e41e3f' : '1.5px solid var(--border)';
+    return '<details class="admin-order-folder" data-folder-key="' + safeGKey + '"' + (isOpen ? ' open' : '') +
+      ' style="background:var(--card); border:' + borderCss + '; border-radius:12px; padding:0; overflow:hidden; width:100%; box-sizing:border-box;"' +
+      ' ontoggle="toggleAdminOrderFolder(\'' + safeGKey + '\', this.open, \'' + idsCsv + '\')">' +
+      '<summary style="cursor:pointer; list-style:none; padding:10px 12px; display:flex; flex-direction:column; gap:4px; background:var(--soft-surface);">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:13px;">' +
+            '<span style="font-size:17px;">📁</span>' +
+            '<strong>' + escapeHtml(latest.customerName || 'کڕیار') + '</strong>' +
+            (totalGrpCount > 1 ? '<span class="tag-chip" style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:10.5px;">📦 ' + localizeDigits(totalGrpCount) + ' داواکاری پێکەوە</span>' : '') +
+          '</div>' +
+          '<div style="display:flex; align-items:center; gap:5px;">' +
+            (unreadCnt > 0 ? '<span class="folder-unread-badge" style="background:#e41e3f; color:#fff; border-radius:999px; padding:2px 8px; font-size:11px; font-weight:900;">' + localizeDigits(unreadCnt) + ' نوێ</span>' : '') +
+            '<span style="font-size:11px; color:var(--muted);">▼</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; color:var(--muted);">' +
+          '<span>🏷️ ' + codesLabel + '</span>' +
+          '<span style="direction:ltr; unicode-bidi:embed;">📞 ' + escapeHtml(latest.customerPhone || '—') + '</span>' +
+        '</div>' +
+        '<div style="font-size:11px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(latest.ts) + '</div>' +
+      '</summary>' +
+      '<div style="padding:8px; display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--border);">' +
+        ordersInGrp.map(renderSingleOrderCard).join('') +
+      '</div>' +
+    '</details>';
   }).join('');
   if (window._openAdminGpsIds && window._openAdminGpsIds.size) {
     box.querySelectorAll('details.admin-order-gps-details[open] .inline-gps-map-box').forEach(b => {
