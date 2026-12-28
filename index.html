@@ -1641,7 +1641,7 @@
 <body>
 <div id="inAppBrowserBanner" style="display:none; position:sticky; top:0; z-index:99999; background:linear-gradient(90deg,#0f172a,#1d4ed8); color:#fff; padding:8px 10px; box-shadow:0 3px 12px rgba(0,0,0,0.22); font-size:12px; line-height:1.45;">
   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; max-width:960px; margin:0 auto;">
-    <span id="inAppBannerText" style="flex:1 1 180px; font-weight:700;">⚠️ بۆ کارکردنی تەواوی گەڕان بە وێنە و کامێرا، سایتەکە لە Chrome بکەرەوە</span>
+    <span id="inAppBannerText" style="flex:1 1 180px; font-weight:700;">بۆ کارکردنی تەواوی گەڕان بە وێنە و کامێرا، سایتەکە لە Chrome بکەرەوە ⬅️</span>
     <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
       <button type="button" id="inAppBannerBtn" onclick="openCurrentSiteInExternalBrowser()" style="background:#22c55e; color:#052e16; border:none; border-radius:999px; padding:6px 12px; font-weight:900; font-size:12px; cursor:pointer; white-space:nowrap;">🌐 کردنەوە لە Chrome</button>
       <button type="button" onclick="var b=document.getElementById('inAppBrowserBanner'); if(b) b.style.display='none';" aria-label="Close" style="background:rgba(255,255,255,0.18); color:#fff; border:none; border-radius:50%; width:26px; height:26px; font-weight:900; cursor:pointer;">✕</button>
@@ -5633,6 +5633,7 @@ function populateAllYearDropdowns() {
     filterSel.value = prevVal;
   }
   populatePartTypeFilterDropdown();
+  if (typeof window.updateInAppBannerLang === 'function') window.updateInAppBannerLang();
 
   ['pYear', 'npYear', 'editYear'].forEach(id => {
     const sel = document.getElementById(id);
@@ -17272,16 +17273,16 @@ function showFbExternalBrowserPromptIfNeeded() {
 <script>
 (function() {
   const INAPP_TEXTS = {
-    ckb: { msg: '⚠️ بۆ کارکردنی تەواوی گەڕان بە وێنە و کامێرا، سایتەکە لە Chrome بکەرەوە', btn: '🌐 کردنەوە لە Chrome', ios: 'ℹ️ تکایە پەنجە بنێ بە (•••) لە سەرەوە و Open in Browser / Safari هەڵبژێرە (لینک کۆپی کرا)' },
-    kmr: { msg: '⚠️ بۆ کارکرنا تەمام یا لێگەڕیان ب وێنە و کامێرا، سایتێ د Chrome دا ڤەکە', btn: '🌐 ڤەکرن د Chrome دا', ios: 'ℹ️ ژ کەرەما خۆ پەنجێ بدە (•••) ل سەری و Open in Browser / Safari هەلبژێرە (لینک کۆپی بوو)' },
-    ar: { msg: '⚠️ لعمل البحث بالصور والكاميرا بشكل كامل، افتح الموقع في متصفح Chrome', btn: '🌐 فتح في Chrome', ios: 'ℹ️ اضغط على (•••) بالأعلى واختر Open in Browser / Safari (تم نسخ الرابط)' },
-    en: { msg: '⚠️ For full photo & camera search, please open this site in Chrome', btn: '🌐 Open in Chrome', ios: 'ℹ️ Tap (•••) at the top and choose Open in Browser / Safari (link copied)' }
+    ckb: { msg: 'بۆ کارکردنی تەواوی گەڕان بە وێنە و کامێرا، سایتەکە لە Chrome بکەرەوە ⬅️', btn: '🌐 کردنەوە لە Chrome', ios: 'تکایە پەنجە بنێ بە (•••) لە سەرەوە و Open in Browser / Safari هەڵبژێرە (لینک کۆپی کرا)' },
+    kmr: { msg: 'بۆ کارکرنا تەمام یا لێگەڕیان ب وێنە و کامێرا، سایتێ د Chrome دا ڤەکە ⬅️', btn: '🌐 ڤەکرن د Chrome دا', ios: 'ژ کەرەما خۆ پەنجێ بدە (•••) ل سەری و Open in Browser / Safari هەلبژێرە (لینک کۆپی بوو)' },
+    ar: { msg: 'لعمل البحث بالصور والكاميرا بشكل كامل، افتح الموقع في متصفح Chrome ⬅️', btn: '🌐 فتح في Chrome', ios: 'اضغط على (•••) بالأعلى واختر Open in Browser / Safari (تم نسخ الرابط)' },
+    en: { msg: 'For full photo & camera search, please open this site in Chrome ➡️', btn: '🌐 Open in Chrome', ios: 'Tap (•••) at the top and choose Open in Browser / Safari (link copied)' }
   };
   function detectInAppBrowser() {
     const ua = navigator.userAgent || navigator.vendor || '';
     return /FBAN|FBAV|FB_IAB|FBLite|Messenger|FB4A|Instagram|Line\/|MicroMessenger/i.test(ua);
   }
-  function updateInAppBannerLang() {
+  window.updateInAppBannerLang = function updateInAppBannerLang() {
     const lg = (typeof currentLang !== 'undefined' && INAPP_TEXTS[currentLang]) ? currentLang : 'ckb';
     const t = INAPP_TEXTS[lg];
     const msgEl = document.getElementById('inAppBannerText');
