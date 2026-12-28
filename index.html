@@ -13948,17 +13948,13 @@ function renderAdminOrders() {
         '</div>' +
         '<span style="font-size:11.5px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(o.ts) + '</span>' +
       '</div>' +
-      '<div style="display:flex; flex-direction:column; gap:5px; margin-bottom:8px; padding:7px 9px; background:var(--soft-surface); border:1px solid var(--border); border-radius:9px; font-size:12.5px;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">' +
-          '<span style="direction:ltr; unicode-bidi:embed; font-weight:700;">📞 ' + escapeHtml(o.customerPhone || '—') + '</span>' +
-          '<button type="button" class="sm-btn" style="padding:4px 9px; font-size:11.5px; white-space:nowrap;" onclick="copyAdminOrderField(\'' + oid + '\', \'phone\')">📋 کۆپی ژمارە</button>' +
-        '</div>' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; border-top:1px dashed var(--border); padding-top:5px;">' +
-          '<span style="flex:1; min-width:0; word-break:break-word;">📍 ' + escapeHtml(o.region || '') + (o.address ? ' - ' + escapeHtml(o.address) : '') + '</span>' +
-          '<button type="button" class="sm-btn" style="padding:4px 9px; font-size:11.5px; white-space:nowrap;" onclick="copyAdminOrderField(\'' + oid + '\', \'address\')">📋 کۆپی ناونیشان</button>' +
-        '</div>' +
-        '<div style="display:flex; justify-content:flex-end; border-top:1px dashed var(--border); padding-top:5px;">' +
-          '<button type="button" class="sm-btn blue" style="padding:4px 10px; font-size:11.5px; white-space:nowrap;" onclick="copyAdminOrderField(\'' + oid + '\', \'both\')">🖨️ کۆپی هەردووکی بۆ پرینت</button>' +
+      '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px; padding:8px 10px; background:var(--soft-surface); border:1px solid var(--border); border-radius:9px; font-size:12.5px; width:100%; box-sizing:border-box;">' +
+        '<div style="width:100%; font-weight:700; direction:ltr; unicode-bidi:embed; text-align:right;">📞 ' + escapeHtml(o.customerPhone || '—') + '</div>' +
+        '<div style="width:100%; line-height:1.55; border-top:1px dashed var(--border); padding-top:5px; overflow-wrap:break-word; word-break:normal;">📍 ' + escapeHtml(o.region || '') + (o.address ? ' - ' + escapeHtml(o.address) : '') + '</div>' +
+        '<div style="display:flex; gap:5px; flex-wrap:wrap; border-top:1px dashed var(--border); padding-top:6px;">' +
+          '<button type="button" class="sm-btn" style="flex:1 1 auto; padding:5px 8px; font-size:11.5px; white-space:nowrap;" onclick="copyAdminOrderField(\'' + oid + '\', \'phone\')">📋 کۆپی ژمارە</button>' +
+          '<button type="button" class="sm-btn" style="flex:1 1 auto; padding:5px 8px; font-size:11.5px; white-space:nowrap;" onclick="copyAdminOrderField(\'' + oid + '\', \'address\')">📋 کۆپی ناونیشان</button>' +
+          '<button type="button" class="sm-btn blue" style="flex:1 1 100%; padding:5px 10px; font-size:11.5px; white-space:nowrap;" onclick="copyAdminOrderField(\'' + oid + '\', \'both\')">🖨️ کۆپی هەردووکی بۆ پرینت</button>' +
         '</div>' +
       '</div>' +
       '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">' +
