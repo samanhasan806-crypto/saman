@@ -2618,8 +2618,9 @@
       <div class="form-group">
         <label class="form-label">لوکەیشنی دوکان لەسەر نەخشە</label>
         <input id="setMapLocation" class="form-input">
-        <div class="loc-helper-row">
+        <div class="loc-helper-row" style="flex-wrap:wrap;">
           <button type="button" class="sm-btn blue" onclick="captureCurrentGpsLocation()">📡 وەرگرتنی لوکەیشنی ئێستام (GPS)</button>
+          <button type="button" class="sm-btn" style="background:#0f766e; color:#fff; border-color:#0f766e;" onclick="openMapPinPicker('shop')">📍 دیاریکردن لەسەر نەخشەی سەتەلایت</button>
           <button type="button" class="sm-btn" onclick="previewSavedMapLocation()">🗺️ کردنەوەی نەخشە</button>
         </div>
       </div>
@@ -3062,6 +3063,14 @@
       <div class="form-group">
         <label class="form-label" data-t="exact_addr">ناونیشانی ورد</label>
         <input id="custAddr" class="form-input" placeholder="نموونە: گەڕەک، شەقام، کۆڵان، نزیک شوێنی دیار">
+        <input type="hidden" id="custGpsLat" value="">
+        <input type="hidden" id="custGpsLng" value="">
+        <div class="loc-helper-row" style="margin-top:8px; flex-wrap:wrap;">
+          <button type="button" class="sm-btn blue" onclick="captureCustomerOrderGps()">📡 وەرگرتنی لوکەیشنی ئێستام (GPS)</button>
+          <button type="button" class="sm-btn" style="background:#0f766e; color:#fff; border-color:#0f766e;" onclick="openMapPinPicker('customer')">📍 دیاریکردن لەسەر نەخشەی سەتەلایت</button>
+          <button type="button" id="btnClearCustGps" class="sm-btn hidden" style="color:#b91c1c; border-color:#fca5a5;" onclick="clearCustomerOrderGps()">✕ لابردنی پین</button>
+        </div>
+        <div id="custGpsStatus" style="font-size:12px; margin-top:5px; line-height:1.45;"></div>
       </div>
 
       <div id="cartTotalsSummaryBox" class="cart-totals-box">
@@ -3319,6 +3328,30 @@
       </label>
     </div>
     <button type="button" class="btn-full" onclick="saveEditedItem()">💾 پاشەکەوتکردنی گۆڕانکاری</button>
+  </div>
+</div>
+
+<div id="mapPinPickerModal" class="hidden" style="position:fixed; inset:0; z-index:10050; background:rgba(15,23,42,0.72); display:none; align-items:center; justify-content:center; padding:10px; backdrop-filter:blur(2px);">
+  <div style="width:100%; max-width:520px; background:var(--card, #fff); color:var(--text, #0f172a); border-radius:16px; box-shadow:0 20px 50px rgba(0,0,0,0.35); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 14px; border-bottom:1px solid var(--border, #e2e8f0);">
+      <strong id="mapPinPickerTitle" style="font-size:15px;">📍 دیاریکردنی شوێن لەسەر نەخشەی سەتەلایت</strong>
+      <button type="button" onclick="closeMapPinPicker()" aria-label="داخستن" style="border:none; background:rgba(148,163,184,0.2); color:inherit; width:34px; height:34px; border-radius:50%; font-size:17px; font-weight:700; cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:8px 12px 6px; font-size:12px; color:var(--muted, #475569); line-height:1.5;">
+      پەنجە بدە لەسەر نەخشەکە یان پینەکە ڕابکێشە بۆ ڕێک ئەو شوێنەی دەتەوێت.
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:7px;">
+        <button type="button" class="sm-btn blue" onclick="movePinPickerToCurrentGps()">📡 بردنە سەر GPSـی ئێستام</button>
+        <button type="button" class="sm-btn" onclick="centerPinPickerOnShop()">🏪 بردنە سەر دوکان</button>
+      </div>
+    </div>
+    <div id="mapPinPickerCanvas" style="width:100%; height:340px; min-height:260px; flex:1 1 auto; background:#e2e8f0;"></div>
+    <div style="padding:10px 12px 12px; border-top:1px solid var(--border, #e2e8f0); display:flex; flex-direction:column; gap:8px;">
+      <div id="mapPinPickerCoordsText" style="font-size:12px; color:#0f766e; font-weight:700; text-align:center; direction:ltr;"></div>
+      <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
+        <button type="button" id="btnConfirmMapPin" class="btn-full" style="background:#0f766e; margin:0;" onclick="confirmMapPinPicker()">✅ جێگیرکردنی ئەم شوێنە</button>
+        <button type="button" class="sm-btn" onclick="closeMapPinPicker()" style="padding:0 14px;">داخستن</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -11721,6 +11754,207 @@ function clearCustomerOrderGps() {
   if (clr) clr.classList.add('hidden');
   const stEl = document.getElementById('custGpsStatus');
   if (stEl) stEl.textContent = '';
+}
+
+const _mapPinPickerState = {
+  mode: 'shop',
+  map: null,
+  marker: null,
+  lat: 36.1836,
+  lng: 45.1268
+};
+
+function _calcStraightDistMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function _formatPinDistLabel(meters) {
+  if (!isFinite(meters) || meters < 0) return '';
+  if (meters < 1000) return meters + ' مەتر لە دوکانەوە';
+  return (meters / 1000).toFixed(2) + ' کم لە دوکانەوە';
+}
+
+function _updateMapPinPickerReadout() {
+  const out = document.getElementById('mapPinPickerCoordsText');
+  if (!out) return;
+  const latS = Number(_mapPinPickerState.lat).toFixed(6);
+  const lngS = Number(_mapPinPickerState.lng).toFixed(6);
+  if (_mapPinPickerState.mode === 'customer') {
+    const shop = getShopGpsCoords();
+    const dM = _calcStraightDistMeters(shop[0], shop[1], _mapPinPickerState.lat, _mapPinPickerState.lng);
+    out.textContent = latS + ', ' + lngS + '  •  ' + _formatPinDistLabel(dM);
+  } else {
+    out.textContent = latS + ', ' + lngS;
+  }
+}
+
+function _setMapPinPickerPoint(lat, lng, panZoom) {
+  _mapPinPickerState.lat = Number(lat);
+  _mapPinPickerState.lng = Number(lng);
+  if (_mapPinPickerState.marker) {
+    _mapPinPickerState.marker.setLatLng([_mapPinPickerState.lat, _mapPinPickerState.lng]);
+  }
+  if (_mapPinPickerState.map && panZoom) {
+    _mapPinPickerState.map.setView([_mapPinPickerState.lat, _mapPinPickerState.lng], Math.max(_mapPinPickerState.map.getZoom() || 17, panZoom), { animate: true });
+  }
+  _updateMapPinPickerReadout();
+}
+
+function openMapPinPicker(mode) {
+  _mapPinPickerState.mode = mode === 'customer' ? 'customer' : 'shop';
+  const modal = document.getElementById('mapPinPickerModal');
+  const titleEl = document.getElementById('mapPinPickerTitle');
+  const btnEl = document.getElementById('btnConfirmMapPin');
+  if (!modal) return;
+  if (titleEl) {
+    titleEl.textContent = _mapPinPickerState.mode === 'shop'
+      ? '🏪 دیاریکردنی شوێنی دوکان لەسەر سەتەلایت'
+      : '📍 دیاریکردنی شوێنی وەرگرتن لەسەر سەتەلایت';
+  }
+  if (btnEl) {
+    btnEl.textContent = _mapPinPickerState.mode === 'shop'
+      ? '✅ پاشەکەوتکردنی شوێنی دوکان'
+      : '✅ جێگیرکردنی شوێنی وەرگرتن';
+  }
+
+  let initCoords = getShopGpsCoords();
+  if (_mapPinPickerState.mode === 'shop') {
+    const rawShop = (document.getElementById('setMapLocation')?.value || state.mapLocation || '').trim();
+    const parsedShop = (typeof parseLatLngFromText === 'function') ? parseLatLngFromText(rawShop) : null;
+    if (parsedShop) initCoords = parsedShop;
+  } else {
+    const latV = parseFloat((document.getElementById('custGpsLat')?.value || '').trim());
+    const lngV = parseFloat((document.getElementById('custGpsLng')?.value || '').trim());
+    if (isFinite(latV) && isFinite(lngV)) {
+      initCoords = [latV, lngV];
+    } else {
+      const rawAddr = (document.getElementById('custAddr')?.value || '').trim();
+      const parsedAddr = (typeof parseLatLngFromText === 'function') ? parseLatLngFromText(rawAddr) : null;
+      if (parsedAddr) initCoords = parsedAddr;
+    }
+  }
+  _mapPinPickerState.lat = initCoords[0];
+  _mapPinPickerState.lng = initCoords[1];
+
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+  _updateMapPinPickerReadout();
+
+  const initLeaflet = () => {
+    if (typeof L === 'undefined') {
+      showToast('⚠️ نەخشە هێشتا خەریکی باربوونە، تکایە ٢ چرکە تر تاقی بکەرەوە');
+      return;
+    }
+    const canvas = document.getElementById('mapPinPickerCanvas');
+    if (!canvas) return;
+    if (!_mapPinPickerState.map) {
+      const map = L.map(canvas, { zoomControl: true, maxZoom: 19 }).setView([_mapPinPickerState.lat, _mapPinPickerState.lng], 17);
+      const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+        maxZoom: 19,
+        attribution: 'Google'
+      });
+      const googleStreets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+        maxZoom: 19,
+        attribution: 'Google'
+      });
+      const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      });
+      googleHybrid.addTo(map);
+      L.control.layers({
+        '🛰️ سەتەلایت (ڕاستەقینە)': googleHybrid,
+        '🗺️ نەخشەی شەقام': googleStreets,
+        '🌍 OpenStreetMap': osmLayer
+      }).addTo(map);
+
+      const marker = L.marker([_mapPinPickerState.lat, _mapPinPickerState.lng], { draggable: true }).addTo(map);
+      marker.on('dragend', () => {
+        const pos = marker.getLatLng();
+        _setMapPinPickerPoint(pos.lat, pos.lng, 0);
+      });
+      map.on('click', (e) => {
+        if (e && e.latlng) _setMapPinPickerPoint(e.latlng.lat, e.latlng.lng, 0);
+      });
+      _mapPinPickerState.map = map;
+      _mapPinPickerState.marker = marker;
+    } else {
+      _setMapPinPickerPoint(_mapPinPickerState.lat, _mapPinPickerState.lng, 17);
+    }
+    setTimeout(() => {
+      try { _mapPinPickerState.map.invalidateSize(); } catch (e) {}
+    }, 180);
+  };
+
+  if (typeof L === 'undefined') {
+    setTimeout(initLeaflet, 450);
+  } else {
+    setTimeout(initLeaflet, 60);
+  }
+}
+
+function closeMapPinPicker() {
+  const modal = document.getElementById('mapPinPickerModal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
+  }
+}
+
+function centerPinPickerOnShop() {
+  const shop = getShopGpsCoords();
+  _setMapPinPickerPoint(shop[0], shop[1], 18);
+}
+
+function movePinPickerToCurrentGps() {
+  if (!navigator.geolocation) {
+    showToast('⚠️ مۆبایلەکەت پشتگیری GPS ناکات');
+    return;
+  }
+  showToast('📡 خەریکی وەرگرتنی GPSـی ئێستاتە...');
+  navigator.geolocation.getCurrentPosition(pos => {
+    _setMapPinPickerPoint(pos.coords.latitude, pos.coords.longitude, 18);
+    showToast('✅ پینەکە هێنرایە سەر شوێنی ئێستات');
+  }, () => {
+    showToast('⚠️ تکایە ڕێگە بە GPS بدە لە مۆبایلەکەت');
+  }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+function confirmMapPinPicker() {
+  const lat = Number(_mapPinPickerState.lat).toFixed(6);
+  const lng = Number(_mapPinPickerState.lng).toFixed(6);
+  if (_mapPinPickerState.mode === 'shop') {
+    const url = 'https://maps.google.com/?q=' + lat + ',' + lng;
+    const input = document.getElementById('setMapLocation');
+    if (input) input.value = url;
+    state.mapLocation = url;
+    saveState(false, true);
+    applyShopProfile();
+    showToast('✅ شوێنی دوکان لەسەر نەخشەی سەتەلایت جێگیر کرا');
+  } else {
+    const latEl = document.getElementById('custGpsLat');
+    const lngEl = document.getElementById('custGpsLng');
+    if (latEl) latEl.value = lat;
+    if (lngEl) lngEl.value = lng;
+    const clr = document.getElementById('btnClearCustGps');
+    if (clr) clr.classList.remove('hidden');
+    const stEl = document.getElementById('custGpsStatus');
+    const shop = getShopGpsCoords();
+    const dM = _calcStraightDistMeters(shop[0], shop[1], Number(lat), Number(lng));
+    if (stEl) {
+      stEl.style.color = '#15803d';
+      stEl.textContent = '✅ شوێنی ورد لەسەر نەخشە تۆمار کرا (' + lat + ', ' + lng + ') — ' + _formatPinDistLabel(dM);
+    }
+    showToast('✅ شوێنی گەیاندنەکەت لەسەر نەخشە جێگیر کرا');
+  }
+  closeMapPinPicker();
 }
 
 const GEOCODE_CACHE_KEY = 'qaladiza_geocode_cache_v3';
