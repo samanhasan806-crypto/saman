@@ -11912,11 +11912,25 @@ function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
   let keys = [];
   let borderIdx = -1; // index of last Kurdistan / border stop
 
+  const regLower = String(regionStr || '').toLowerCase();
   if (g === 'sulaymaniyah') {
-    if (['q_pshdar', 'n_hero', 'n_halsho', 'n_zharawa'].includes(qazaId) || ['n_hero', 'n_halsho', 'n_zharawa'].includes(nahyaId)) {
+    const isQaladizaLocal =
+      ['q_pshdar', 'n_hero', 'n_halsho', 'n_zharawa'].includes(qazaId) ||
+      ['n_hero', 'n_halsho', 'n_zharawa'].includes(nahyaId) ||
+      /قەڵادزێ|قەلادزێ|قه‌لادزێ|پشدەر|بشدر|قلعة\s*دز|قلعه\s*دز|qaladiz|pshdar|هێرۆ|هەڵشۆ|ژاراوە|سەنگەسەر\s*-\s*قەڵادزێ/i.test(regLower);
+    const isRanyaArea =
+      ['q_ranya', 'n_sangasar', 'n_hajiawa', 'n_chwarqurna', 'n_sarkapkan', 'n_betwata'].includes(qazaId) ||
+      ['n_sangasar', 'n_hajiawa', 'n_chwarqurna', 'n_sarkapkan', 'n_betwata'].includes(nahyaId) ||
+      /ڕانیە|رانیە|رانية|سەنگەسەر|سنكسر|چوارقوڕنە|جوارقورن|حاجیاوا|ranya|sangasar|chwarqurna|hajiawa/i.test(regLower);
+    const isDukanArea =
+      qazaId === 'q_dukan' || /دوکان|دوكان|dukan/i.test(regLower);
+
+    if (isQaladizaLocal) {
       keys = ['qaladiza'];
-    } else if (['q_ranya', 'n_sangasar', 'n_hajiawa', 'n_chwarqurna', 'n_sarkapkan', 'n_betwata'].includes(qazaId) || ['n_sangasar', 'n_hajiawa', 'n_chwarqurna', 'n_sarkapkan', 'n_betwata'].includes(nahyaId)) {
+    } else if (isRanyaArea) {
       keys = ['qaladiza', 'sangasar', 'ranya'];
+    } else if (isDukanArea) {
+      keys = ['qaladiza', 'sangasar', 'ranya', 'dukan'];
     } else {
       keys = ['qaladiza', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah'];
     }
