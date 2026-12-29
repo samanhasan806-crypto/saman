@@ -11991,8 +11991,13 @@ function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
     if (lastPart && !stops.includes(lastPart)) stops.push(lastPart);
   }
 
-  if (stops.length < 2 && regObj) {
-    stops.push(regObj.name[L] || regObj.name.ckb);
+  const isLocalQaladizaOnly = (keys.length === 1 && keys[0] === 'qaladiza');
+  if (stops.length < 2) {
+    if (isLocalQaladizaOnly) {
+      stops.push(L === 'ar' ? 'داخل قلعة دزة' : (L === 'en' ? 'Inside Qaladiza' : 'ناوخۆی قەڵادزێ'));
+    } else if (regObj) {
+      stops.push(regObj.name[L] || regObj.name.ckb);
+    }
   }
 
   const borderFrac = (borderIdx > 0 && stops.length > 1)
@@ -12034,8 +12039,13 @@ function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
     basra: [30.5085, 47.7804]
   };
   const coords = keys.map(k => gpsCoordsMap[k] || gpsCoordsMap.qaladiza);
+  const isLocalSuliSub = (g === 'sulaymaniyah' && keys.length > 0 && keys[keys.length - 1] !== 'sulaymaniyah');
   while (coords.length < stops.length) {
-    coords.push(gpsCoordsMap[g] || coords[coords.length - 1]);
+    if (isLocalSuliSub) {
+      coords.push(coords[coords.length - 1]);
+    } else {
+      coords.push(gpsCoordsMap[g] || coords[coords.length - 1]);
+    }
   }
   return { stops, borderFrac, coords };
 }
@@ -12305,13 +12315,17 @@ function initSingleInlineOrderGpsMap(mapBox) {
         if (!res || !res.coords) return;
         try {
           const labelTxt = addrMeta.address ? (addrMeta.address + (regionStr ? ' — ' + regionStr : '')) : regionStr;
+          const distKmInline = _haversineDistKm(route.coords[0], res.coords);
+          const distLblInline = isFinite(distKmInline)
+            ? (distKmInline < 1 ? (' (' + Math.round(distKmInline * 1000) + ' مەتر)') : (' (' + distKmInline.toFixed(1) + ' کم)'))
+            : '';
           L.circleMarker(res.coords, {
             radius: 7, color: '#ffffff', weight: 2.5, fillColor: '#dc2626', fillOpacity: 1
-          }).addTo(map).bindTooltip('🏁 ' + labelTxt, { permanent: false, direction: 'top' });
+          }).addTo(map).bindTooltip('🏁 ' + labelTxt + distLblInline, { permanent: false, direction: 'top' });
           L.polyline([route.coords[route.coords.length - 1], res.coords], {
             color: '#dc2626', weight: 2.5, dashArray: '4, 5', opacity: 0.85
           }).addTo(map);
-          map.fitBounds(L.latLngBounds(route.coords.concat([res.coords])), { padding: [22, 22], maxZoom: 15 });
+          map.fitBounds(L.latLngBounds(route.coords.concat([res.coords])), { padding: [30, 30], maxZoom: 18 });
         } catch (eD) {}
       });
     }
@@ -12619,11 +12633,18 @@ function openOrderGpsMap(orderId, govKey, qazaId, nahyaId, regionStr) {
           const pin = L.circleMarker(res.coords, {
             radius: 9, color: '#ffffff', weight: 3, fillColor: '#dc2626', fillOpacity: 1
           }).addTo(map);
-          pin.bindPopup('<strong>🏁 ' + escapeHtml(labelTxt) + '</strong>' + (res.source === 'gps' ? '<br><span>✅ GPS</span>' : '')).openPopup();
+          const distKmM = _haversineDistKm(route.coords[0], res.coords);
+          const distLblM = isFinite(distKmM)
+            ? (distKmM < 1 ? ('📏 ' + Math.round(distKmM * 1000) + ' مەتر لە دوکانەوە') : ('📏 ' + distKmM.toFixed(1) + ' کم لە دوکانەوە'))
+            : '';
+          pin.bindPopup('<strong>🏁 ' + escapeHtml(labelTxt) + '</strong>' + (distLblM ? '<br><span>' + distLblM + '</span>' : '') + (res.source === 'gps' ? '<br><span>✅ GPS</span>' : '')).openPopup();
           if (route.coords.length >= 2) {
             const prevPt = route.coords[route.coords.length - 2];
             L.polyline([prevPt, res.coords], { color: '#ffffff', weight: 7, opacity: 0.78 }).addTo(map);
             L.polyline([prevPt, res.coords], { color: '#dc2626', weight: 3.5, opacity: 0.92, dashArray: '6, 6' }).addTo(map);
+          }
+          if (isFinite(distKmM) && distKmM < 5) {
+            map.fitBounds(L.latLngBounds([route.coords[0], res.coords]), { padding: [44, 44], maxZoom: 18 });
           }
           const gmLink = qaEl ? qaEl.querySelector('a.sm-btn.green') : null;
           if (gmLink) {
