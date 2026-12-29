@@ -11723,7 +11723,7 @@ function clearCustomerOrderGps() {
   if (stEl) stEl.textContent = '';
 }
 
-const GEOCODE_CACHE_KEY = 'qaladiza_geocode_cache_v2';
+const GEOCODE_CACHE_KEY = 'qaladiza_geocode_cache_v3';
 function _getGeocodeCache() {
   try { return JSON.parse(localStorage.getItem(GEOCODE_CACHE_KEY) || '{}') || {}; } catch (e) { return {}; }
 }
@@ -11768,11 +11768,44 @@ async function resolveExactDestinationCoordsAsync(addressStr, regionStr, custLat
   const regSpecific = regParts.length ? regParts[regParts.length - 1] : '';
   const regCity = regParts.length ? regParts[0] : '';
 
+  const cityHint = (regSpecific || regCity || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const extractMatches = (rx) => {
+    const out = [];
+    let m;
+    while ((m = rx.exec(addrClean)) !== null) {
+      const seg = String(m[1] || '').trim();
+      if (seg.length >= 3) out.push(seg);
+    }
+    return out;
+  };
+  // Smartly extract Iraqi Arabic & Kurdish streets, neighborhoods & landmarks
+  const landmarkSegs = extractMatches(/(?:قرب|مقابل|بجانب|بەرامبەر|بەرابەر|نزیک|نزیك|تەنیشت|پشت|پێش)\s+([^,،\-–]+?)(?=\s+(?:مركز|محل|فرع|شقة|دار|عمارة|طابق|قرب|مقابل|بجانب|شارع|حي|گەڕەک|شەقام|نزیک|بەرامبەر)|[,،\-–]|$)/gi);
+  const streetSegs = extractMatches(/((?:شارع|حي|محلة|منطقة|سوق|فلكة|تقاطع|جسر|شەقامی|گەڕەکی|بازاڕی)\s+[\u0600-\u06FFa-zA-Z0-9]+(?:\s+[\u0600-\u06FFa-zA-Z0-9]+){0,2})/gi);
+  const words = addrTrimmed.split(/\s+/).filter(w => w.length >= 2);
+  const shortPrefix = words.length >= 2 ? words.slice(0, Math.min(3, words.length)).join(' ') : '';
+
   const candidates = [];
-  if (addrTrimmed && regSpecific) candidates.push(addrTrimmed + ', ' + regSpecific + ', Iraq');
-  if (addrClean && addrClean !== addrTrimmed && regSpecific) candidates.push(addrClean + ', ' + regSpecific + ', Iraq');
-  if (addrTrimmed && regCity && regCity !== regSpecific) candidates.push(addrTrimmed + ', ' + regCity + ', Iraq');
-  if (regSpecific) candidates.push(regSpecific + (regCity && regCity !== regSpecific ? (', ' + regCity) : '') + ', Iraq');
+  const pushCand = (q) => {
+    const cleanQ = String(q || '').replace(/\s+/g, ' ').trim();
+    if (cleanQ && !candidates.includes(cleanQ)) candidates.push(cleanQ);
+  };
+  // 1) Most specific: extracted landmarks (e.g. مطعم قصر المندي) + city
+  landmarkSegs.forEach(lm => {
+    if (cityHint) pushCand(lm + ', ' + cityHint + ', Iraq');
+    pushCand(lm + ', Iraq');
+  });
+  // 2) Extracted streets / neighborhoods (e.g. شارع بغداد) + city
+  streetSegs.forEach(st => {
+    if (cityHint) pushCand(st + ', ' + cityHint + ', Iraq');
+    if (regCity && regCity !== regSpecific) pushCand(st + ', ' + regCity + ', Iraq');
+  });
+  // 3) Cleaned full address + city
+  if (addrTrimmed && cityHint) pushCand(addrTrimmed + ', ' + cityHint + ', Iraq');
+  if (addrClean && addrClean !== addrTrimmed && cityHint) pushCand(addrClean + ', ' + cityHint + ', Iraq');
+  // 4) Shorter prefix (first 2-3 words) + city
+  if (shortPrefix && cityHint && shortPrefix !== addrTrimmed) pushCand(shortPrefix + ', ' + cityHint + ', Iraq');
+  // 5) Fallback: region / city center
+  if (regSpecific) pushCand(regSpecific + (regCity && regCity !== regSpecific ? (', ' + regCity) : '') + ', Iraq');
   if (!candidates.length) return null;
 
   const hasBase = Array.isArray(baseCoords) && baseCoords.length === 2 && isFinite(baseCoords[0]) && isFinite(baseCoords[1]);
@@ -11786,7 +11819,8 @@ async function resolveExactDestinationCoordsAsync(addressStr, regionStr, custLat
       continue;
     }
     try {
-      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=3&countrycodes=iq&q=' + encodeURIComponent(q);
+      const vb = hasBase ? ('&viewbox=' + (baseCoords[1] - 0.35).toFixed(4) + ',' + (baseCoords[0] + 0.35).toFixed(4) + ',' + (baseCoords[1] + 0.35).toFixed(4) + ',' + (baseCoords[0] - 0.35).toFixed(4)) : '';
+      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=iq' + vb + '&q=' + encodeURIComponent(q);
       const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!resp.ok) continue;
       const arr = await resp.json();
