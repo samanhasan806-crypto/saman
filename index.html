@@ -17560,12 +17560,12 @@ function speakAiText(text, btnEl) {
     stopAiSpeech();
     const cleanSpoken = String(text).replace(/\*+/g, '').slice(0, 800);
     const u = new SpeechSynthesisUtterance(cleanSpoken);
-    u.lang = currentLang === 'en' ? 'en-US' : 'ar-IQ';
+    u.lang = currentLang === 'en' ? 'en-US' : (currentLang === 'ar' ? 'ar-SA' : 'ar-IQ');
     const maleVoice = _pickPreferredMaleVoice(currentLang);
     if (maleVoice) u.voice = maleVoice;
-    // Deeper pitch so it sounds distinctly male even on default mobile engines
-    u.pitch = maleVoice ? 0.80 : 0.50;
-    u.rate = 0.92;
+    // Use natural, pleasant pitch: warm male if installed, smooth natural female otherwise (no distortion)
+    u.pitch = maleVoice ? 0.94 : 1.02;
+    u.rate = maleVoice ? 0.96 : 0.98;
 
     const stopLabelMap = { ckb: '⏹️ وەستاندن', kmr: '⏹️ ڕاوەستاندن', ar: '⏹️ إيقاف', en: '⏹️ Stop' };
     if (btnEl) {
@@ -17685,7 +17685,7 @@ function _aiAppendMsg(role, text, matchedProducts, previewUrls, opts) {
     speakBtn.setAttribute('data-ai-speak-btn', '1');
     speakBtn.textContent = _aiT('ai_read_aloud', '🔊 خوێندنەوە');
     speakBtn.style.cssText = 'margin-top:6px; border:1px solid var(--border); background:var(--soft-surface); color:var(--text); border-radius:999px; padding:3px 10px; font-size:11px; font-weight:700; cursor:pointer;';
-    speakBtn.onclick = () => speakAiText(text, speakBtn);
+    speakBtn.onclick = () => speakAiText(txtEl.textContent, speakBtn);
     msgDiv.appendChild(speakBtn);
   }
 
@@ -17869,7 +17869,7 @@ async function sendAiAssistantMessage() {
   if (state.mapLocation) _shopInfoLines.push('Map link: ' + state.mapLocation);
   const _shopContextPrompt = _shopInfoLines.length
     ? ('[REAL SHOP CONTACT INFO — use ONLY these exact details when asked about phone/WhatsApp/address/social links; NEVER invent or guess any other phone number or link:\n' +
-       _shopInfoLines.join('\n') + ']\n\nCustomer question: ' + promptText)
+       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply ONLY in ' + (currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic' : (currentLang === 'kmr' ? 'Badini Kurdish' : 'Sorani Kurdish'))) + '. Customer question: ' + promptText)
     : promptText;
 
   const _isGreeting = /^(سڵاو|سلاو|سلام|مرحبا|هلا|اهلا|أهلا|hi|hello|hey|salam|slaw|choni|چۆنی|چۆنیت)(\s|!|\?|\.|$)/i.test(promptText);
