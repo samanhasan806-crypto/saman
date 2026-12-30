@@ -17948,6 +17948,16 @@ function _localFallbackMatchProducts(promptText) {
       const hay = ((typeof buildCrossLangSearchHaystack === 'function')
         ? buildCrossLangSearchHaystack([p.title || '', p.desc || '', p.model || '', p.cat || ''])
         : ((p.title || '') + ' ' + (p.desc || '') + ' ' + (p.model || '') + ' ' + (p.cat || '')).toLowerCase());
+      const qIsWasher = /غەسالە|غسالە|غسالة|غساله|جلشۆر|جلشور|washer|washing/.test(raw);
+      const qIsAc = /سپلیت|سبلێت|سبلت|مکیف|مكيف|split|\bac\b/.test(raw);
+      const qIsDish = /قاپشۆر|قاپشور|جلاية|جلايه|dishwasher/.test(raw);
+      const qIsFridge = /سەلاجە|سلاجە|ثلاجة|ثلاجه|سلاجه|فریزەر|فریزر|fridge|freezer/.test(raw);
+      const pCat = String(p.cat || '').toLowerCase();
+      // Never return clearly wrong-appliance products in fallback
+      if (qIsWasher && !qIsFridge && !/wash|جلشۆر|غسال/.test(pCat + ' ' + hay)) return { p, score: 0 };
+      if (qIsAc && !qIsFridge && !/ac|split|سپلیت|سبلت|مکيف|مكيف/.test(pCat + ' ' + hay)) return { p, score: 0 };
+      if (qIsDish && !qIsFridge && !/dish|قاپشۆر|جلاي|جلای/.test(pCat + ' ' + hay)) return { p, score: 0 };
+
       let score = 0;
       tokens.forEach(tok => { if (hay.includes(tok)) score += 3; });
       boostedWords.forEach(bw => { if (hay.includes(bw.toLowerCase())) score += 2; });
@@ -18008,7 +18018,7 @@ async function sendAiAssistantMessage() {
   if (state.mapLocation) _shopInfoLines.push('Map link: ' + state.mapLocation);
   const _shopContextPrompt = _shopInfoLines.length
     ? ('[REAL SHOP CONTACT INFO — use ONLY these exact details when asked about phone/WhatsApp/address/social links; NEVER invent or guess any other phone number or link:\n' +
-       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply ONLY in ' + (currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic' : (currentLang === 'kmr' ? 'pure, natural Badini Kurdish without mixing Arabic sentences' : 'pure, natural Sorani Kurdish without mixing unnecessary Arabic words or sentences'))) + '. Customer question: ' + promptText)
+       _shopInfoLines.join('\n') + ']\n\nSTRICT RULE FOR MATCHED_IDS: ONLY include product IDs that genuinely belong to the EXACT SAME appliance category (washer/ghasala vs fridge vs split AC vs dishwasher) and actually fit the customer problem; if the shop has NO matching part for that appliance, return MATCHED_IDS:[] (empty). STRICT: Reply ONLY in ' + (currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic' : (currentLang === 'kmr' ? 'pure, natural Badini Kurdish without mixing Arabic sentences' : 'pure, natural Sorani Kurdish without mixing unnecessary Arabic words or sentences'))) + '. Customer question: ' + promptText)
     : promptText;
 
   const _isGreeting = /^(سڵاو|سلاو|سلام|مرحبا|هلا|اهلا|أهلا|hi|hello|hey|salam|slaw|choni|چۆنی|چۆنیت)(\s|!|\?|\.|$)/i.test(promptText);
@@ -18047,10 +18057,9 @@ async function sendAiAssistantMessage() {
       data = await _doFetchAi();
     }
     if (data && data.ok && data.reply) {
-      let matched = localMatches;
-      if (Array.isArray(data.matchedIds) && data.matchedIds.length) {
-        const byId = data.matchedIds.map(id => (state.products || []).find(p => p.id === id)).filter(Boolean);
-        if (byId.length) matched = byId;
+      let matched = [];
+      if (Array.isArray(data.matchedIds)) {
+        matched = data.matchedIds.map(id => (state.products || []).find(p => p.id === id)).filter(Boolean);
       }
       _aiAppendMsg('bot', String(data.reply), matched, []);
       _aiSetStatus('');
