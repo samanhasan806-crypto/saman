@@ -2769,6 +2769,10 @@
         <span data-t="unified_search_btn">گەڕانی کامێرا، وێنە و بارکۆد</span>
       </button>
       <select id="partTypeFilterSelect" class="year-filter-select" aria-label="Part Type Filter" onchange="setSelectedPartType(this.value)" style="flex:1 1 165px; min-width:0; max-width:100%; font-size:12px; padding-left:6px; padding-right:8px; font-weight:800; border:1.5px solid var(--primary); color:var(--primary);"></select>
+      <button type="button" id="btnOpenAiAssistant" onclick="openAiAssistantModal()" style="flex:1 1 100%; min-width:0; max-width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.25); background:linear-gradient(135deg,#1e3a8a,#4f46e5,#0f766e); color:#fff; font-size:12.5px; font-weight:900; line-height:1.45; text-align:center; white-space:normal; cursor:pointer; box-shadow:0 4px 14px rgba(79,70,229,0.34);">
+        <svg width="36" height="36" viewBox="0 0 28 28" fill="none" aria-hidden="true" style="flex-shrink:0; filter:drop-shadow(0 1px 4px rgba(0,0,0,0.28));"><defs><linearGradient id="geminiSparkGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60a5fa"/><stop offset="48%" stop-color="#c084fc"/><stop offset="100%" stop-color="#34d399"/></linearGradient></defs><path d="M14 2C14.8 8.8 19.2 13.2 26 14C19.2 14.8 14.8 19.2 14 26C13.2 19.2 8.8 14.8 2 14C8.8 13.2 13.2 8.8 14 2Z" fill="url(#geminiSparkGrad)"/><path d="M22.5 3.5C22.8 5.6 24.4 7.2 26.5 7.5C24.4 7.8 22.8 9.4 22.5 11.5C22.2 9.4 20.6 7.8 18.5 7.5C20.6 7.2 22.2 5.6 22.5 3.5Z" fill="#fde047"/></svg>
+        <span data-t="ai_assistant_btn">بۆ پرسیارکردن لە کێشەی ئامێرەکەت و دۆزینەوەی پارچەی پێویست لەناو سایتەکە کلیک لێرە بکە</span>
+      </button>
       <button type="button" id="btnResetVisionFilter" class="sm-btn red hidden" onclick="clearVisionSearchFilter()">
         ✕ <span data-t="reset_vision_btn">لابردنی گەڕانی وێنە/بارکۆد</span>
       </button>
@@ -3329,6 +3333,31 @@
       </label>
     </div>
     <button type="button" class="btn-full" onclick="saveEditedItem()">💾 پاشەکەوتکردنی گۆڕانکاری</button>
+  </div>
+</div>
+
+<div id="aiAssistantModal" class="hidden" style="position:fixed; inset:0; z-index:10040; background:rgba(15,23,42,0.72); display:none; align-items:center; justify-content:center; padding:10px; backdrop-filter:blur(2px);">
+  <div style="width:100%; max-width:540px; max-height:92vh; background:var(--card, #fff); color:var(--text, #0f172a); border-radius:16px; box-shadow:0 20px 50px rgba(0,0,0,0.38); display:flex; flex-direction:column; overflow:hidden;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 14px; background:linear-gradient(135deg,#0f766e,#2563eb); color:#fff;">
+      <div style="display:inline-flex; align-items:center; gap:7px;"><svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true" style="flex-shrink:0; filter:drop-shadow(0 1px 4px rgba(0,0,0,0.28));"><defs><linearGradient id="geminiSparkGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60a5fa"/><stop offset="48%" stop-color="#c084fc"/><stop offset="100%" stop-color="#34d399"/></linearGradient></defs><path d="M14 2C14.8 8.8 19.2 13.2 26 14C19.2 14.8 14.8 19.2 14 26C13.2 19.2 8.8 14.8 2 14C8.8 13.2 13.2 8.8 14 2Z" fill="url(#geminiSparkGrad)"/><path d="M22.5 3.5C22.8 5.6 24.4 7.2 26.5 7.5C24.4 7.8 22.8 9.4 22.5 11.5C22.2 9.4 20.6 7.8 18.5 7.5C20.6 7.2 22.2 5.6 22.5 3.5Z" fill="#fde047"/></svg><strong id="aiModalTitle" data-t="ai_modal_title" style="font-size:14px;">یاریدەدەری زیرەکی Gemini AI (نووسین، قسە، وێنە، ڤیدیۆ)</strong></div>
+      <button type="button" onclick="closeAiAssistantModal()" aria-label="Close" style="border:none; background:rgba(255,255,255,0.22); color:#fff; width:32px; height:32px; border-radius:50%; font-size:16px; font-weight:800; cursor:pointer;">✕</button>
+    </div>
+    <div id="aiChatMessages" style="flex:1 1 auto; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; min-height:220px; max-height:56vh; background:var(--soft-surface, #f8fafc);"></div>
+    <div id="aiAttachmentsStrip" class="hidden" style="padding:6px 12px; display:flex; gap:6px; flex-wrap:wrap; border-top:1px solid var(--border, #e2e8f0); background:var(--card, #fff);"></div>
+    <div id="aiStatusLine" style="padding:0 12px; font-size:11.5px; color:#0369a1; font-weight:700; min-height:0;"></div>
+    <div style="padding:10px 12px; border-top:1px solid var(--border, #e2e8f0); display:flex; flex-direction:column; gap:8px; background:var(--card, #fff);">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" id="aiVoiceBtn" class="sm-btn blue" onclick="toggleAiVoiceInput()" style="flex:1 1 82px;" data-t="ai_btn_voice">🎤 قسە</button>
+        <button type="button" class="sm-btn" onclick="document.getElementById('aiImageInput').click()" style="flex:1 1 82px; border-color:#0f766e; color:#0f766e;" data-t="ai_btn_image">📷 وێنە</button>
+        <button type="button" class="sm-btn" onclick="document.getElementById('aiVideoInput').click()" style="flex:1 1 82px; border-color:#7c3aed; color:#6d28d9;" data-t="ai_btn_video">🎥 ڤیدیۆ</button>
+        <input id="aiImageInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAiImagePicked(event)">
+        <input id="aiVideoInput" type="file" accept="video/*" class="hidden" onchange="handleAiVideoPicked(event)">
+      </div>
+      <div style="display:flex; gap:6px; align-items:flex-end;">
+        <textarea id="aiPromptInput" rows="2" class="form-input" style="flex:1; resize:none; margin:0; padding:8px 10px; font-size:13px;" placeholder="کێشەکەت یان ناوی پارچەکە بنووسە..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendAiAssistantMessage(); }"></textarea>
+        <button type="button" id="aiSendBtn" onclick="sendAiAssistantMessage()" style="padding:10px 14px; border:none; border-radius:10px; background:linear-gradient(135deg,#0f766e,#2563eb); color:#fff; font-weight:900; font-size:13px; cursor:pointer; white-space:nowrap;" data-t="ai_btn_send">ناردن</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -5068,7 +5097,7 @@ const i18n = {
     select_region: '١. پارێزگا هەڵبژێرە',
     select_qaza: '٢. قەزا هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان ناحیەیت هەڵیمەبژێرە)',
     select_nahya: '٣. ناحیە هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان قەزایت هەڵیمەبژێرە)',
-    exact_addr: 'ناونیشانی ورد', exact_addr_ph: 'نموونە: گەڕەک، شەقام، کۆڵان، نزیک شوێنی دیار', sent_order_banner_title: 'داواکاری نێردراوە و لیستەکە لە سەبەتەدا ماوە', sent_order_banner_sub: 'دەتوانیت دووبارە داوای بکەیتەوە یان ڕەشی بکەیتەوە', btn_cust_gps: '📡 وەرگرتنی لوکەیشنی ئێستام (GPS)', btn_cust_map_pin: '📍 دیاریکردن لەسەر نەخشەی سەتەلایت', btn_clear_cust_gps: '✕ لابردنی پین', map_pin_hint: 'پەنجە بدە لەسەر نەخشەکە یان پینەکە ڕابکێشە بۆ ڕێک ئەو شوێنەی دەتەوێت.', map_pin_btn_gps: '📡 بردنە سەر GPSـی ئێستام', map_pin_btn_shop: '🏪 بردنە سەر دوکان', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆی کاڵاکان بە دینار',
+    exact_addr: 'ناونیشانی ورد', exact_addr_ph: 'نموونە: گەڕەک، شەقام، کۆڵان، نزیک شوێنی دیار', ai_assistant_btn: 'بۆ پرسیارکردن لە کێشەی ئامێرەکەت و دۆزینەوەی پارچەی پێویست لەناو سایتەکە کلیک لێرە بکە', ai_modal_title: 'یاریدەدەری زیرەکی Gemini AI (نووسین، قسە، وێنە، ڤیدیۆ)', ai_welcome_msg: 'سڵاو! کێشەی سەلاجە، سپلیت، جلشۆر یان قاپشۆرەکەت بە نووسین، دەنگ، وێنە یان ڤیدیۆیەکی کورت بنێرە تا پارچە گونجاوەکەت بۆ بدۆزمەوە.', ai_input_ph: 'کێشەکەت یان ناوی پارچەکە بنووسە...', ai_btn_voice: '🎤 قسە', ai_btn_image: '📷 وێنە', ai_btn_video: '🎥 ڤیدیۆ', ai_btn_send: 'ناردن', ai_listening: '🎙️ گوێم گرتووە، قسە بکە...', ai_thinking: '⏳ خەریکی شیکارکردنە...', ai_read_aloud: '🔊 خوێندنەوە', ai_matched_parts: '🛒 پارچە هاوشێوەکان لە دوکان:', ai_backend_note: 'ℹ️ بۆ وەڵامدانەوەی تەواوی Gemini AI پێویستە بەشی geminiAssistant لە cod.gs و کلیلی GEMINI_API_KEY چالاک بکرێت؛ لە ئێستادا گەڕانی خۆکاری ناو کۆگاکە کار دەکات.', sent_order_banner_title: 'داواکاری نێردراوە و لیستەکە لە سەبەتەدا ماوە', sent_order_banner_sub: 'دەتوانیت دووبارە داوای بکەیتەوە یان ڕەشی بکەیتەوە', btn_cust_gps: '📡 وەرگرتنی لوکەیشنی ئێستام (GPS)', btn_cust_map_pin: '📍 دیاریکردن لەسەر نەخشەی سەتەلایت', btn_clear_cust_gps: '✕ لابردنی پین', map_pin_hint: 'پەنجە بدە لەسەر نەخشەکە یان پینەکە ڕابکێشە بۆ ڕێک ئەو شوێنەی دەتەوێت.', map_pin_btn_gps: '📡 بردنە سەر GPSـی ئێستام', map_pin_btn_shop: '🏪 بردنە سەر دوکان', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆی کاڵاکان بە دینار',
     usd_subtotal_lbl: 'کۆی کاڵاکان بە دۆلار', shipping_lbl: 'نرخی گەیاندن (بە دینار)',
     delivery_time_lbl: 'کاتی گەیشتن',
     delivery_day_night_note: '⏰ تێبینی: تکایە پێش ئەوەی ناونیشان بنووسی، ئایا دەتوانی لە هەمان ناونیشان داواکارییەکەت وەربگری؟ چونکە کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو، کاڵاکە بۆ هەمان ناونیشان دێت.',
@@ -5138,7 +5167,7 @@ const i18n = {
     select_region: '١. پارێزگەهێ هەلبژێرە',
     select_qaza: '٢. قەزایێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان ناحیێ بی هەلنەبژێرە)',
     select_nahya: '٣. ناحیێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان قەزایێ بی هەلنەبژێرە)',
-    exact_addr: 'ناڤونیشانێ هویر', exact_addr_ph: 'نموونە: تاخ، جادە، کۆلان، نێزیک جهەکێ دیار', sent_order_banner_title: 'داخوازی هاتییە هنارتن و لیست د سەبەتێ دا مایە', sent_order_banner_sub: 'دشیێی دووبارە داخوازیێ بکەی یان ژێ ببەی', btn_cust_gps: '📡 وەرگرتنا لۆکەیشنێ من یێ نوکە (GPS)', btn_cust_map_pin: '📍 دیارکرن ل سەر نەخشێ سەتەلایتی', btn_clear_cust_gps: '✕ لادانا پینی', map_pin_hint: 'پەنجێ ل سەر نەخشێ بدە یان پینی رابکێشە بۆ جهێ تە دڤێت.', map_pin_btn_gps: '📡 برنە سەر GPSـێ من یێ نوکە', map_pin_btn_shop: '🏪 برنە سەر دوکانێ', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆما کەلوپەلان ب دیناری',
+    exact_addr: 'ناڤونیشانێ هویر', exact_addr_ph: 'نموونە: تاخ، جادە، کۆلان، نێزیک جهەکێ دیار', ai_assistant_btn: 'بۆ پرسیارکرن ل دۆر ئاریشەیا ئامیرێ خۆ و دیتنا پارچەیا پێدڤی د ناڤ سایتێ دا کلیک ل ڤێرە بکە', ai_modal_title: 'هاریکارێ زیرەک یێ Gemini AI (نڤیسین، ئاخفتن، وێنە، ڤیدیۆ)', ai_welcome_msg: 'سلاڤ! ئاریشەیا سەلاجە، سپلیت، جلشۆر یان قاپشۆرێ خۆ ب نڤیسین، دەنگ، وێنە یان ڤیدیۆیەکا کورت بهنێرە دا پارچەیا گونجای بۆ تە ببینم.', ai_input_ph: 'ئاریشەیا خۆ یان ناڤێ پارچەیێ بنڤیسە...', ai_btn_voice: '🎤 دەنگ', ai_btn_image: '📷 وێنە', ai_btn_video: '🎥 ڤیدیۆ', ai_btn_send: 'هنارتن', ai_listening: '🎙️ گوهێ من یێ ل تە، باخڤە...', ai_thinking: '⏳ د شیکارکرنێ دایە...', ai_read_aloud: '🔊 خاندن', ai_matched_parts: '🛒 پارچەیێن وەکهەڤ د دوکانێ دا:', ai_backend_note: 'ℹ️ بۆ بەرسڤدانا تمام یا Gemini AI پێدڤیە بەشێ geminiAssistant د cod.gs دا و کلیلێ GEMINI_API_KEY بهێتە چالاککرن؛ نوکە لێگەڕیانا ئۆتۆماتیکی یا کۆگای کار دکەت.', sent_order_banner_title: 'داخوازی هاتییە هنارتن و لیست د سەبەتێ دا مایە', sent_order_banner_sub: 'دشیێی دووبارە داخوازیێ بکەی یان ژێ ببەی', btn_cust_gps: '📡 وەرگرتنا لۆکەیشنێ من یێ نوکە (GPS)', btn_cust_map_pin: '📍 دیارکرن ل سەر نەخشێ سەتەلایتی', btn_clear_cust_gps: '✕ لادانا پینی', map_pin_hint: 'پەنجێ ل سەر نەخشێ بدە یان پینی رابکێشە بۆ جهێ تە دڤێت.', map_pin_btn_gps: '📡 برنە سەر GPSـێ من یێ نوکە', map_pin_btn_shop: '🏪 برنە سەر دوکانێ', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆما کەلوپەلان ب دیناری',
     usd_subtotal_lbl: 'کۆما کەلوپەلان ب دۆلاری', shipping_lbl: 'بهایێ گەهاندنێ (ب دیناری)',
     delivery_time_lbl: 'دەمێ گەهشتنێ',
     delivery_day_night_note: '⏰ تێبینی: هیڤیە بەری ناڤونیشانی بنڤیسی، ئایا دشیێی ل هەمان ناڤونیشان داخوازییا خۆ وەربگری؟ چونکە دەمێ گەهشتنێ دیارکری نینە کو ب رۆژ دگەهیت یان ب شەڤ، کەلوپەل بۆ هەمان ناڤونیشان دێن.',
@@ -5208,7 +5237,7 @@ const i18n = {
     select_region: '١. اختر المحافظة',
     select_qaza: '٢. اختر القضاء (اتركه فارغاً إذا كنت من مركز المحافظة أو ناحية)',
     select_nahya: '٣. اختر الناحية (اتركه فارغاً إذا كنت من مركز المحافظة أو قضاء)',
-    exact_addr: 'العنوان التفصيلي', exact_addr_ph: 'مثال: الحي، الشارع، الزقاق، قرب معلم بارز', sent_order_banner_title: 'تم إرسال الطلب ولا تزال القائمة في السلة', sent_order_banner_sub: 'يمكنك إعادة الطلب أو مسح القائمة', btn_cust_gps: '📡 تحديد موقعي الحالي (GPS)', btn_cust_map_pin: '📍 تحديد الموقع على خريطة القمر الصناعي', btn_clear_cust_gps: '✕ إزالة الدبوس', map_pin_hint: 'اضغط على الخريطة أو اسحب الدبوس إلى موقعك الدقيق.', map_pin_btn_gps: '📡 الانتقال إلى موقعي (GPS)', map_pin_btn_shop: '🏪 الانتقال إلى المحل', map_pin_btn_close: 'إغلاق', iqd_subtotal_lbl: 'مجموع المواد بالدينار',
+    exact_addr: 'العنوان التفصيلي', exact_addr_ph: 'مثال: الحي، الشارع، الزقاق، قرب معلم بارز', ai_assistant_btn: 'للسؤال عن عطل جهازك وإيجاد القطعة المناسبة داخل الموقع اضغط هنا', ai_modal_title: 'مساعد Gemini AI الذكي (نص، صوت، صورة، فيديو)', ai_welcome_msg: 'مرحباً! أرسل مشكلة الثلاجة أو السبلت أو الغسالة أو الجلاية عبر النص أو الصوت أو صورة أو فيديو قصير وسأساعدك في إيجاد القطعة المناسبة.', ai_input_ph: 'اكتب المشكلة أو اسم القطعة...', ai_btn_voice: '🎤 صوت', ai_btn_image: '📷 صورة', ai_btn_video: '🎥 فيديو', ai_btn_send: 'إرسال', ai_listening: '🎙️ جارٍ الاستماع، تفضل بالتحدث...', ai_thinking: '⏳ جارٍ التحليل...', ai_read_aloud: '🔊 قراءة', ai_matched_parts: '🛒 قطع مطابقة في المتجر:', ai_backend_note: 'ℹ️ لتفعيل ردود Gemini AI الكاملة يرجى إضافة دالة geminiAssistant في cod.gs ومفتاح GEMINI_API_KEY؛ حالياً يعمل البحث الذكي داخل المتجر.', sent_order_banner_title: 'تم إرسال الطلب ولا تزال القائمة في السلة', sent_order_banner_sub: 'يمكنك إعادة الطلب أو مسح القائمة', btn_cust_gps: '📡 تحديد موقعي الحالي (GPS)', btn_cust_map_pin: '📍 تحديد الموقع على خريطة القمر الصناعي', btn_clear_cust_gps: '✕ إزالة الدبوس', map_pin_hint: 'اضغط على الخريطة أو اسحب الدبوس إلى موقعك الدقيق.', map_pin_btn_gps: '📡 الانتقال إلى موقعي (GPS)', map_pin_btn_shop: '🏪 الانتقال إلى المحل', map_pin_btn_close: 'إغلاق', iqd_subtotal_lbl: 'مجموع المواد بالدينار',
     usd_subtotal_lbl: 'مجموع المواد بالدولار', shipping_lbl: 'أجور التوصيل (بالدينار)',
     delivery_time_lbl: 'مدة الوصول',
     delivery_day_night_note: '⏰ ملاحظة: يرجى قبل كتابة العنوان التأكد من قدرتك على استلام الطلب في نفس العنوان، لأن وقت الوصول غير محدد سواء كان نهاراً أو ليلاً وسيتم إيصال الطلب إلى نفس العنوان.',
@@ -5278,7 +5307,7 @@ const i18n = {
     select_region: '1. Select Governorate',
     select_qaza: '2. Select District / Qaza (Leave empty if Governorate Center or Subdistrict)',
     select_nahya: '3. Select Subdistrict / Nahya (Leave empty if Governorate Center or District)',
-    exact_addr: 'Exact Address', exact_addr_ph: 'Example: neighborhood, street, alley, near a landmark', sent_order_banner_title: 'Order sent and the list remains in your cart', sent_order_banner_sub: 'You can reorder again or clear the list', btn_cust_gps: '📡 Get My Current Location (GPS)', btn_cust_map_pin: '📍 Pin Location on Satellite Map', btn_clear_cust_gps: '✕ Clear Pin', map_pin_hint: 'Tap on the map or drag the pin to your exact location.', map_pin_btn_gps: '📡 Go to My GPS', map_pin_btn_shop: '🏪 Go to Shop', map_pin_btn_close: 'Close', iqd_subtotal_lbl: 'Items Subtotal (IQD)',
+    exact_addr: 'Exact Address', exact_addr_ph: 'Example: neighborhood, street, alley, near a landmark', ai_assistant_btn: 'Click here to ask about your appliance issue & find the needed part on the site', ai_modal_title: 'Gemini AI Smart Assistant (Text, Voice, Image, Video)', ai_welcome_msg: 'Hello! Describe your fridge, AC, washer, or dishwasher issue using text, voice, a photo, or a short video and I will help find the right part.', ai_input_ph: 'Type the issue or part name...', ai_btn_voice: '🎤 Voice', ai_btn_image: '📷 Image', ai_btn_video: '🎥 Video', ai_btn_send: 'Send', ai_listening: '🎙️ Listening, please speak...', ai_thinking: '⏳ Analyzing...', ai_read_aloud: '🔊 Listen', ai_matched_parts: '🛒 Matching parts in shop:', ai_backend_note: 'ℹ️ To enable full Gemini AI replies, add geminiAssistant to cod.gs and set GEMINI_API_KEY; local shop matching is active now.', sent_order_banner_title: 'Order sent and the list remains in your cart', sent_order_banner_sub: 'You can reorder again or clear the list', btn_cust_gps: '📡 Get My Current Location (GPS)', btn_cust_map_pin: '📍 Pin Location on Satellite Map', btn_clear_cust_gps: '✕ Clear Pin', map_pin_hint: 'Tap on the map or drag the pin to your exact location.', map_pin_btn_gps: '📡 Go to My GPS', map_pin_btn_shop: '🏪 Go to Shop', map_pin_btn_close: 'Close', iqd_subtotal_lbl: 'Items Subtotal (IQD)',
     usd_subtotal_lbl: 'Items Subtotal (USD)', shipping_lbl: 'Delivery Fee (IQD)',
     delivery_time_lbl: 'Delivery Time',
     delivery_day_night_note: '⏰ Note: Before entering your address, please make sure you can receive your order at the same address, because the exact arrival time (day or night) is not fixed and the item will be delivered to that same address.',
@@ -9765,6 +9794,8 @@ function changeLang(lang) {
   if (cpEl) cpEl.placeholder = t.cust_phone_ph || t.cust_phone || '';
   const caEl = document.getElementById('custAddr');
   if (caEl && t.exact_addr_ph) caEl.placeholder = t.exact_addr_ph;
+  const aiPhEl = document.getElementById('aiPromptInput');
+  if (aiPhEl && t.ai_input_ph) aiPhEl.placeholder = t.ai_input_ph;
   const hubDesc = document.getElementById('searchHubDesc');
   if (hubDesc) hubDesc.textContent = t.search_hub_desc;
 
@@ -17252,6 +17283,395 @@ function adminLogout() {
   renderFeed();
   updateSiteMaintenanceOverlay();
   showToast('👋 لە ژووری بەڕێوەبەر دەرچوویت');
+}
+
+// Multimodal Gemini AI Assistant (Text + Voice + Image + Video Frames)
+const _aiState = {
+  attachments: [], // { kind: 'image'|'video_frame', mimeType, dataBase64, previewUrl, label }
+  recognition: null,
+  listening: false,
+  messages: [],
+  busy: false
+};
+
+function _aiT(key, fallback) {
+  const t = (typeof i18n !== 'undefined' && i18n[currentLang]) || (typeof i18n !== 'undefined' && i18n.ckb) || {};
+  return t[key] || fallback || key;
+}
+
+function openAiAssistantModal() {
+  const modal = document.getElementById('aiAssistantModal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+  const ph = document.getElementById('aiPromptInput');
+  if (ph) ph.placeholder = _aiT('ai_input_ph', ph.placeholder);
+  if (!_aiState.messages.length) {
+    _aiAppendMsg('bot', _aiT('ai_welcome_msg', 'سڵاو! کێشەکەت بە نووسین، دەنگ، وێنە یان ڤیدیۆ بنێرە.'), []);
+  }
+}
+
+function closeAiAssistantModal() {
+  const modal = document.getElementById('aiAssistantModal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
+  }
+  if (_aiState.recognition && _aiState.listening) {
+    try { _aiState.recognition.stop(); } catch (e) {}
+  }
+}
+
+function _aiSetStatus(txt, color) {
+  const el = document.getElementById('aiStatusLine');
+  if (!el) return;
+  el.style.color = color || '#0369a1';
+  el.textContent = txt || '';
+  el.style.paddingBottom = txt ? '6px' : '0';
+}
+
+function _renderAiAttachments() {
+  const strip = document.getElementById('aiAttachmentsStrip');
+  if (!strip) return;
+  if (!_aiState.attachments.length) {
+    strip.classList.add('hidden');
+    strip.innerHTML = '';
+    return;
+  }
+  strip.classList.remove('hidden');
+  strip.innerHTML = _aiState.attachments.map((att, i) =>
+    '<div style="position:relative; width:56px; height:56px; border-radius:8px; overflow:hidden; border:1px solid var(--border); flex-shrink:0;">' +
+      '<img src="' + safeUrl(att.previewUrl, DEFAULT_AVATAR) + '" style="width:100%; height:100%; object-fit:cover;" alt="">' +
+      (att.kind === 'video_frame' ? '<span style="position:absolute; left:2px; bottom:2px; background:rgba(109,40,217,0.85); color:#fff; font-size:9px; padding:1px 3px; border-radius:4px;">🎥</span>' : '') +
+      '<button type="button" onclick="_removeAiAttachment(' + i + ')" style="position:absolute; top:1px; right:1px; width:18px; height:18px; border:none; border-radius:50%; background:rgba(220,38,38,0.9); color:#fff; font-size:10px; font-weight:900; cursor:pointer; line-height:1;">✕</button>' +
+    '</div>'
+  ).join('');
+}
+
+function _removeAiAttachment(idx) {
+  _aiState.attachments.splice(idx, 1);
+  _renderAiAttachments();
+}
+
+function _compressImageFileToJpegBase64(file, maxSide, quality) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          const ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', quality || 0.78);
+        resolve({ previewUrl: dataUrl, mimeType: 'image/jpeg', dataBase64: dataUrl.split(',')[1] || '' });
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleAiImagePicked(ev) {
+  const file = ev.target?.files?.[0];
+  ev.target.value = '';
+  if (!file) return;
+  try {
+    _aiSetStatus('📷 ...');
+    const c = await _compressImageFileToJpegBase64(file, 960, 0.78);
+    _aiState.attachments.push({ kind: 'image', mimeType: c.mimeType, dataBase64: c.dataBase64, previewUrl: c.previewUrl, label: file.name || 'image' });
+    _renderAiAttachments();
+    _aiSetStatus('');
+  } catch (e) {
+    _aiSetStatus('⚠️ نەتوانرا وێنەکە بخوێنرێتەوە', '#b91c1c');
+  }
+}
+
+function _extractVideoFrames(file, count) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const vid = document.createElement('video');
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.preload = 'metadata';
+    vid.src = url;
+    vid.onerror = () => { URL.revokeObjectURL(url); reject(new Error('video_load_error')); };
+    vid.onloadedmetadata = async () => {
+      try {
+        const dur = isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 1;
+        const frames = [];
+        const n = Math.min(count || 4, dur < 1.5 ? 2 : 4);
+        for (let i = 0; i < n; i++) {
+          const t = Math.min(dur - 0.05, Math.max(0.05, (dur * (i + 0.5)) / n));
+          await new Promise(res => {
+            const onSeek = () => { vid.removeEventListener('seeked', onSeek); res(); };
+            vid.addEventListener('seeked', onSeek);
+            try { vid.currentTime = t; } catch (e) { res(); }
+          });
+          let w = vid.videoWidth || 640, h = vid.videoHeight || 360;
+          const maxSide = 768;
+          if (w > maxSide || h > maxSide) {
+            const r = Math.min(maxSide / w, maxSide / h);
+            w = Math.max(1, Math.round(w * r));
+            h = Math.max(1, Math.round(h * r));
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(vid, 0, 0, w, h);
+          const dataUrl = c.toDataURL('image/jpeg', 0.72);
+          frames.push({ kind: 'video_frame', mimeType: 'image/jpeg', dataBase64: dataUrl.split(',')[1] || '', previewUrl: dataUrl });
+        }
+        URL.revokeObjectURL(url);
+        resolve(frames);
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+  });
+}
+
+async function handleAiVideoPicked(ev) {
+  const file = ev.target?.files?.[0];
+  ev.target.value = '';
+  if (!file) return;
+  try {
+    _aiSetStatus('🎥 ' + (currentLang === 'ar' ? 'جارٍ استخراج لقطات الفيديو...' : (currentLang === 'en' ? 'Extracting video frames...' : 'خەریکی دەرهێنانی وێنەی ڤیدیۆکەیە...')));
+    const frames = await _extractVideoFrames(file, 4);
+    frames.forEach(f => _aiState.attachments.push(f));
+    _renderAiAttachments();
+    _aiSetStatus('');
+  } catch (e) {
+    _aiSetStatus('⚠️ نەتوانرا ڤیدیۆکە بخوێنرێتەوە', '#b91c1c');
+  }
+}
+
+function toggleAiVoiceInput() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    _aiSetStatus('⚠️ مۆبایل/بڕاوزەرەکەت پشتگیری دەنگ ناکات، تکایە بنووسە', '#b91c1c');
+    return;
+  }
+  if (_aiState.listening && _aiState.recognition) {
+    try { _aiState.recognition.stop(); } catch (e) {}
+    return;
+  }
+  const rec = new SR();
+  const langMap = { ckb: 'ar-IQ', kmr: 'ku-TR', ar: 'ar-IQ', en: 'en-US' };
+  rec.lang = langMap[currentLang] || 'ar-IQ';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  _aiState.recognition = rec;
+  _aiState.listening = true;
+  const vBtn = document.getElementById('aiVoiceBtn');
+  if (vBtn) vBtn.style.background = '#dc2626';
+  _aiSetStatus(_aiT('ai_listening', '🎙️ گوێم گرتووە، قسە بکە...'), '#dc2626');
+  rec.onresult = (e) => {
+    const txt = e.results?.[0]?.[0]?.transcript || '';
+    const inp = document.getElementById('aiPromptInput');
+    if (inp && txt) inp.value = (inp.value ? inp.value + ' ' : '') + txt;
+  };
+  rec.onerror = () => {
+    _aiSetStatus('⚠️ دەنگەکە وەرنەگیرا، دووبارە تاقی بکەرەوە', '#b91c1c');
+  };
+  rec.onend = () => {
+    _aiState.listening = false;
+    if (vBtn) vBtn.style.background = '';
+    if (document.getElementById('aiStatusLine')?.textContent === _aiT('ai_listening', '🎙️ گوێم گرتووە، قسە بکە...')) {
+      _aiSetStatus('');
+    }
+  };
+  try { rec.start(); } catch (e) { _aiState.listening = false; }
+}
+
+function speakAiText(text) {
+  if (!('speechSynthesis' in window) || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).slice(0, 800));
+    u.lang = currentLang === 'en' ? 'en-US' : 'ar-IQ';
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function _aiAppendMsg(role, text, matchedProducts, previewUrls) {
+  const box = document.getElementById('aiChatMessages');
+  if (!box) return;
+  _aiState.messages.push({ role, text });
+  const isUser = role === 'user';
+  const msgDiv = document.createElement('div');
+  msgDiv.style.cssText = isUser
+    ? 'align-self:flex-start; max-width:86%; background:#2563eb; color:#fff; padding:9px 11px; border-radius:12px 12px 4px 12px; font-size:13px; line-height:1.55; white-space:pre-wrap;'
+    : 'align-self:flex-end; max-width:92%; background:var(--card, #fff); color:var(--text, #0f172a); border:1px solid var(--border, #e2e8f0); padding:9px 11px; border-radius:12px 12px 12px 4px; font-size:13px; line-height:1.6; white-space:pre-wrap;';
+
+  if (Array.isArray(previewUrls) && previewUrls.length) {
+    const strip = document.createElement('div');
+    strip.style.cssText = 'display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px;';
+    previewUrls.forEach(u => {
+      const im = document.createElement('img');
+      im.src = safeUrl(u, DEFAULT_AVATAR);
+      im.style.cssText = 'width:48px; height:48px; object-fit:cover; border-radius:6px; cursor:pointer;';
+      im.onclick = () => openZoomGallery(previewUrls, previewUrls.indexOf(u));
+      strip.appendChild(im);
+    });
+    msgDiv.appendChild(strip);
+  }
+
+  const txtEl = document.createElement('div');
+  txtEl.textContent = text;
+  msgDiv.appendChild(txtEl);
+
+  if (!isUser && text) {
+    const speakBtn = document.createElement('button');
+    speakBtn.type = 'button';
+    speakBtn.textContent = _aiT('ai_read_aloud', '🔊 خوێندنەوە');
+    speakBtn.style.cssText = 'margin-top:6px; border:1px solid var(--border); background:var(--soft-surface); color:var(--text); border-radius:999px; padding:2px 8px; font-size:11px; font-weight:700; cursor:pointer;';
+    speakBtn.onclick = () => speakAiText(text);
+    msgDiv.appendChild(speakBtn);
+  }
+
+  if (!isUser && Array.isArray(matchedProducts) && matchedProducts.length) {
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'margin-top:8px; font-size:12px; font-weight:800; color:#0f766e;';
+    hdr.textContent = _aiT('ai_matched_parts', '🛒 پارچە هاوشێوەکان لە دوکان:');
+    msgDiv.appendChild(hdr);
+    matchedProducts.slice(0, 6).forEach(p => {
+      const row = document.createElement('div');
+      row.style.cssText = 'margin-top:5px; display:flex; align-items:center; gap:7px; padding:6px; border:1px solid var(--border); border-radius:8px; background:var(--soft-surface);';
+      const thumb = getProductPrimaryThumb(p);
+      row.innerHTML =
+        '<img src="' + safeUrl(thumb, DEFAULT_AVATAR) + '" style="width:40px; height:40px; object-fit:cover; border-radius:6px; flex-shrink:0;" alt="">' +
+        '<div style="flex:1; min-width:0; font-size:12px;">' +
+          '<div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(translateTextByLang(p.title || p.model || 'پارچە', currentLang)) + '</div>' +
+          '<div style="color:#15803d; font-weight:800;">' + formatProductPrimaryPrice(p) + '</div>' +
+        '</div>' +
+        '<button type="button" class="sm-btn green" style="padding:4px 8px; font-size:11px;" onclick="addToCart(\'' + safeId(p.id) + '\')">🛒+</button>';
+      msgDiv.appendChild(row);
+    });
+  }
+
+  box.appendChild(msgDiv);
+  box.scrollTop = box.scrollHeight;
+}
+
+function _localFallbackMatchProducts(promptText) {
+  const raw = String(promptText || '').toLowerCase().trim();
+  const prods = Array.isArray(state.products) ? state.products : [];
+  if (!prods.length || !raw) return [];
+  const norm = (typeof normalizeCrossLangSearchText === 'function') ? normalizeCrossLangSearchText(raw) : raw;
+  const tokens = norm.split(/\s+/).filter(w => w.length >= 2);
+  if (!tokens.length) return [];
+
+  // Built-in fault symptom -> spare part keywords (multi-language)
+  const faultRules = [
+    { match: /سەهۆڵ|سەهول|بەفر|ثڵج|ثلج|تجميد|لا\s*يبرد|سارد\s*ناکات|سارد\s*نابێت|ice|frost|not\s*cooling|defrost/, boost: ['هەستەوەر', 'حساس', 'فویز', 'فيوز', 'هیتەر', 'هيتر', 'تایمەر', 'تايمر', 'sensor', 'fuse', 'heater', 'timer', 'defrost'] },
+    { match: /کارت|بۆڕد|بۆرد|بورد|ئیرۆر|کۆد|کار\s*ناکات|لا\s*يعمل|error|board|pcb|کەهڕەبا|كهرباء/, boost: ['کارت', 'بۆرد', 'بۆڕد', 'بوردة', 'عقل', 'board', 'pcb', 'inverter'] },
+    { match: /مۆتۆر|ماتۆڕ|کۆمپرێسەر|کمبروسر|گەرم|دەنگ|صوت|سخن|compressor|motor|noisy/, boost: ['ماتۆڕ', 'مۆتۆر', 'کمبروسر', 'compressor', 'motor'] },
+    { match: /گڵۆپ|لێد|ڕووناکی|ضوء|انارة|مصباح|light|led|سویچ|سويتش/, boost: ['لێد', 'گڵۆپ', 'سویچ', 'مصباح', 'led', 'light', 'switch'] },
+    { match: /فێنک|سپلیت|مکيف|سبلت|ac|air/, boost: ['سپلیت', 'سبلت', 'مکيف', 'ac', 'split'] },
+    { match: /جلشۆر|غسالة|washer|washing/, boost: ['جلشۆر', 'غسالة', 'washer'] },
+    { match: /قاپشۆر|جلاية|dishwasher/, boost: ['قاپشۆر', 'جلاية', 'dishwasher'] }
+  ];
+  const boostedWords = [];
+  faultRules.forEach(r => {
+    if (r.match.test(raw)) boostedWords.push(...r.boost);
+  });
+
+  return prods
+    .map(p => {
+      const hay = ((typeof buildCrossLangSearchHaystack === 'function')
+        ? buildCrossLangSearchHaystack((p.title || '') + ' ' + (p.desc || '') + ' ' + (p.model || '') + ' ' + (p.cat || ''))
+        : ((p.title || '') + ' ' + (p.desc || '') + ' ' + (p.model || '') + ' ' + (p.cat || '')).toLowerCase());
+      let score = 0;
+      tokens.forEach(tok => { if (hay.includes(tok)) score += 3; });
+      boostedWords.forEach(bw => { if (hay.includes(bw.toLowerCase())) score += 2; });
+      return { p, score };
+    })
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6)
+    .map(x => x.p);
+}
+
+async function sendAiAssistantMessage() {
+  if (_aiState.busy) return;
+  const inp = document.getElementById('aiPromptInput');
+  const promptText = (inp?.value || '').trim();
+  const atts = [..._aiState.attachments];
+  if (!promptText && !atts.length) return;
+
+  _aiState.busy = true;
+  if (inp) inp.value = '';
+  _aiState.attachments = [];
+  _renderAiAttachments();
+
+  const previewUrls = atts.map(a => a.previewUrl);
+  _aiAppendMsg('user', promptText || (atts.some(a => a.kind === 'video_frame') ? '🎥' : '📷'), [], previewUrls);
+  _aiSetStatus(_aiT('ai_thinking', '⏳ خەریکی شیکارکردنە...'), '#0369a1');
+
+  const localMatches = _localFallbackMatchProducts(promptText);
+  const catalogMini = (Array.isArray(state.products) ? state.products : []).slice(0, 300).map(p => ({
+    id: p.id,
+    title: p.title || '',
+    model: p.model || '',
+    cat: p.cat || '',
+    desc: String(p.desc || '').replace(/\s+/g, ' ').slice(0, 90)
+  }));
+  const recentHistory = _aiState.messages.slice(-7, -1).map(m => ({
+    role: m.role === 'user' ? 'user' : 'model',
+    text: String(m.text || '').slice(0, 400)
+  }));
+
+  let appsScriptUrl = '';
+  try {
+    const cfg = (typeof getAllUniversalDbConfig === 'function') ? getAllUniversalDbConfig() : {};
+    appsScriptUrl = (cfg.otpEndpoint || '').trim();
+  } catch (e) {}
+
+  try {
+    if (!appsScriptUrl) throw new Error('missing_endpoint');
+    const resp = await fetch(appsScriptUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'geminiAssistant',
+        lang: currentLang || 'ckb',
+        prompt: promptText,
+        images: atts.slice(0, 4).map(a => ({ mimeType: a.mimeType, data: a.dataBase64 })),
+        catalog: catalogMini,
+        history: recentHistory
+      })
+    });
+    const data = await resp.json();
+    if (data && data.ok && data.reply) {
+      let matched = localMatches;
+      if (Array.isArray(data.matchedIds) && data.matchedIds.length) {
+        const byId = data.matchedIds.map(id => (state.products || []).find(p => p.id === id)).filter(Boolean);
+        if (byId.length) matched = byId;
+      }
+      _aiAppendMsg('bot', String(data.reply), matched, []);
+      _aiSetStatus('');
+      _aiState.busy = false;
+      return;
+    }
+    throw new Error(data?.error || 'backend_not_ready');
+  } catch (e) {
+    const fallbackNote = _aiT('ai_backend_note', 'ℹ️ بۆ وەڵامدانەوەی تەواوی Gemini AI پێویستە بەشی geminiAssistant لە cod.gs چالاک بکرێت.');
+    const reply = localMatches.length
+      ? fallbackNote + '\n\n' + _aiT('ai_matched_parts', '🛒 پارچە هاوشێوەکان لە دوکان:')
+      : fallbackNote;
+    _aiAppendMsg('bot', reply, localMatches, []);
+    _aiSetStatus('');
+  } finally {
+    _aiState.busy = false;
+  }
 }
 
 // Zoom Modal
