@@ -11069,13 +11069,39 @@ async function computeTopVisualMatches(querySigsOrSingle) {
   };
 }
 
+function _extractPartCodesAndTermsFromText(txtStr) {
+  const s = String(txtStr || '');
+  // Extract alphanumeric model/part codes (e.g. DA41-00614A, EBR805921, KSD-01F, 12V)
+  const codes = (s.match(/[A-Za-z0-9]{2,}[-_/]?[A-Za-z0-9]{2,}/g) || [])
+    .filter(tok => /\d/.test(tok) && tok.length >= 4 && !/^(202\d|http|www)/i.test(tok))
+    .map(tok => tok.toLowerCase());
+  const norm = (typeof normalizeCrossLangSearchText === 'function') ? normalizeCrossLangSearchText(s) : s.toLowerCase();
+  const stop = new Set(['this', 'that', 'with', 'from', 'part', 'spare', 'photo', 'image', 'like', 'looks', 'found', 'matched', 'ids', 'ئەمە', 'یان', 'بۆ', 'لە', 'ئەو', 'دەکات', 'هەیە', 'هذا', 'هذه', 'من', 'على', 'إلى', 'قطعة']);
+  const words = norm.split(/\s+/).filter(w => w.length >= 3 && !stop.has(w)).slice(0, 14);
+  return { codes: Array.from(new Set(codes)), words: Array.from(new Set(words)) };
+}
+
 async function _runGeminiVisionProductSearch(imgElOrCanvas) {
+  const allProds = Array.isArray(state.products) ? state.products : [];
+  if (!allProds.length) return { ok: false, matches: [], summary: '' };
+
+  // 1) Local real photo-to-photo visual similarity (finds items even if titled only "پارچە")
+  let visualScores = {};
+  let visualMode = 'none';
+  try {
+    const sigs = [0, 90, 180, 270].map(deg => extractImageSignatureFromElement(imgElOrCanvas, deg));
+    const vRes = await computeTopVisualMatches(sigs);
+    visualMode = vRes.mode || 'none';
+    (vRes.matches || []).forEach(m => {
+      if (m && m.id) visualScores[m.id] = Math.max(visualScores[m.id] || 0, Number(m.score) || 0);
+    });
+  } catch (e) {}
+
   let appsScriptUrl = '';
   try {
     const cfg = (typeof getAllUniversalDbConfig === 'function') ? getAllUniversalDbConfig() : {};
     appsScriptUrl = (cfg.otpEndpoint || '').trim();
   } catch (e) {}
-  if (!appsScriptUrl) return { ok: false };
 
   // Compress image/video frame to JPEG base64 (max 960px side)
   const srcW = imgElOrCanvas.videoWidth || imgElOrCanvas.naturalWidth || imgElOrCanvas.width || 640;
@@ -11090,72 +11116,114 @@ async function _runGeminiVisionProductSearch(imgElOrCanvas) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   c.getContext('2d').drawImage(imgElOrCanvas, 0, 0, w, h);
-  const dataUrl = c.toDataURL('image/jpeg', 0.80);
+  const dataUrl = c.toDataURL('image/jpeg', 0.82);
   const base64 = dataUrl.split(',')[1] || '';
-  if (!base64) return { ok: false };
 
-  const catalogMini = (Array.isArray(state.products) ? state.products : []).slice(0, 300).map(p => ({
+  const topVisualHintIds = Object.entries(visualScores)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(e => e[0]);
+
+  const catalogMini = allProds.slice(0, 300).map(p => ({
     id: p.id,
     title: p.title || '',
     model: p.model || '',
     cat: p.cat || '',
     desc: String(p.desc || '').replace(/\s+/g, ' ').slice(0, 90)
   }));
-  if (!catalogMini.length) return { ok: false };
 
   const langLabel = currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic' : (currentLang === 'kmr' ? 'pure Badini Kurdish' : 'pure Sorani Kurdish'));
   const visionPrompt =
-    'VISUAL SPARE-PART SEARCH: Carefully inspect the attached photo (brand, model/part number, PCB shape/connectors, sensor, heater, timer, compressor, motor, LED, switch, valve, or appliance type). ' +
-    'Search the ENTIRE shop catalog and select ALL matching or closely similar products (up to 6, ordered best-match first). ' +
-    'Write a very short 1-sentence identification of what this part is in ' + langLabel + '. ' +
-    'End with the exact catalog IDs on the last line: MATCHED_IDS:["id1","id2"] (use [] ONLY if truly nothing in the catalog relates to this part).';
+    'VISUAL SPARE-PART SEARCH: Inspect the attached photo VERY carefully. Read EVERY printed code, number, sticker, brand (Samsung, LG, Daewoo, Beko, etc.), connector count, PCB color, and exact part type (board/PCB, sensor, heater, timer, fuse, compressor, motor, LED, switch, valve, tester). ' +
+    (topVisualHintIds.length ? ('Visually similar photo candidates in the shop catalog include IDs: ' + topVisualHintIds.join(', ') + '. ') : '') +
+    'Search the ENTIRE shop catalog and pick up to 6 best matching IDs (ordered best-first). ' +
+    'In ' + langLabel + ', write 1-2 short lines naming the exact part + brand + any printed code you see. ' +
+    'Put the exact catalog IDs on the LAST line: MATCHED_IDS:["id1","id2"] (use [] ONLY if nothing in the catalog could possibly match).';
 
-  const doCall = async () => {
-    const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 20000) : null;
+  let aiData = null;
+  if (appsScriptUrl && base64) {
+    const doCall = async () => {
+      const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 22000) : null;
+      try {
+        const resp = await fetch(appsScriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          signal: _ctrl ? _ctrl.signal : undefined,
+          body: JSON.stringify({
+            action: 'geminiAssistant',
+            lang: currentLang || 'ckb',
+            prompt: visionPrompt,
+            images: [{ mimeType: 'image/jpeg', data: base64 }],
+            catalog: catalogMini,
+            history: []
+          })
+        });
+        return await resp.json();
+      } finally {
+        if (_timer) clearTimeout(_timer);
+      }
+    };
     try {
-      const resp = await fetch(appsScriptUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        signal: _ctrl ? _ctrl.signal : undefined,
-        body: JSON.stringify({
-          action: 'geminiAssistant',
-          lang: currentLang || 'ckb',
-          prompt: visionPrompt,
-          images: [{ mimeType: 'image/jpeg', data: base64 }],
-          catalog: catalogMini,
-          history: []
-        })
-      });
-      return await resp.json();
-    } finally {
-      if (_timer) clearTimeout(_timer);
+      aiData = await doCall();
+      if ((!aiData || !aiData.ok) && /(503|429|UNAVAILABLE|RESOURCE_EXHAUSTED)/i.test(String((aiData && aiData.error) || ''))) {
+        await new Promise(r => setTimeout(r, 1100));
+        aiData = await doCall();
+      }
+    } catch (e) {
+      aiData = null;
     }
+  }
+
+  // 2) Hybrid Scoring: Gemini matchedIds + Gemini extracted codes/keywords + local visual similarity
+  const scoreMap = {};
+  const addScore = (id, pts) => {
+    if (!id) return;
+    scoreMap[id] = (scoreMap[id] || 0) + pts;
   };
 
-  try {
-    let data = await doCall();
-    if ((!data || !data.ok) && /(503|429|UNAVAILABLE|RESOURCE_EXHAUSTED)/i.test(String((data && data.error) || ''))) {
-      await new Promise(r => setTimeout(r, 1100));
-      data = await doCall();
+  let cleanSummary = '';
+  let usedAi = false;
+  if (aiData && aiData.ok) {
+    usedAi = true;
+    cleanSummary = String(aiData.reply || '').replace(/\*+/g, '').trim();
+    const ids = Array.isArray(aiData.matchedIds) ? aiData.matchedIds : [];
+    ids.forEach((id, idx) => addScore(id, Math.max(40, 80 - idx * 8)));
+
+    // Boost products matching brand / model code / part type read by Gemini from the photo
+    const { codes, words } = _extractPartCodesAndTermsFromText(cleanSummary);
+    if (codes.length || words.length) {
+      allProds.forEach(p => {
+        const rawP = ((p.title || '') + ' ' + (p.model || '') + ' ' + (p.cat || '') + ' ' + (p.desc || '')).toLowerCase();
+        const hay = (typeof buildCrossLangSearchHaystack === 'function')
+          ? buildCrossLangSearchHaystack([p.title || '', p.model || '', p.cat || '', p.desc || ''])
+          : rawP;
+        let kwScore = 0;
+        codes.forEach(cd => { if (rawP.includes(cd)) kwScore += 30; });
+        words.forEach(wd => { if (hay.includes(wd)) kwScore += 10; });
+        if (kwScore > 0) addScore(p.id, Math.min(kwScore, 55));
+      });
     }
-    if (!data || !data.ok) return { ok: false };
-    const ids = Array.isArray(data.matchedIds) ? data.matchedIds : [];
-    const matches = [];
-    ids.forEach((id, idx) => {
-      const prod = (Array.isArray(state.products) ? state.products : []).find(p => p.id === id);
-      if (prod) {
-        matches.push(Object.assign({}, prod, {
-          score: Math.max(0.55, 0.96 - idx * 0.06),
-          matchScore: Math.max(55, 96 - idx * 6)
-        }));
-      }
-    });
-    const cleanSummary = String(data.reply || '').replace(/\*+/g, '').trim();
-    return { ok: true, matches, summary: cleanSummary };
-  } catch (e) {
-    return { ok: false };
   }
+
+  // Always add real photo-to-photo visual similarity score (critical when product title is generic like "پارچە")
+  Object.entries(visualScores).forEach(([id, vScore]) => {
+    if (vScore >= 0.42) addScore(id, Math.round(vScore * 45));
+  });
+
+  const ranked = Object.entries(scoreMap)
+    .filter(([, sc]) => sc >= 20)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([id, sc]) => {
+      const prod = allProds.find(p => p.id === id);
+      if (!prod) return null;
+      const pct = Math.min(98, Math.max(45, Math.round(45 + Math.min(sc, 100) * 0.53)));
+      return Object.assign({}, prod, { score: pct / 100, matchScore: pct });
+    })
+    .filter(Boolean);
+
+  return { ok: usedAi || ranked.length > 0, matches: ranked, summary: cleanSummary, mode: visualMode };
 }
 
 async function handleGalleryImageSearch(e) {
@@ -18060,6 +18128,23 @@ async function sendAiAssistantMessage() {
       let matched = [];
       if (Array.isArray(data.matchedIds)) {
         matched = data.matchedIds.map(id => (state.products || []).find(p => p.id === id)).filter(Boolean);
+      }
+      // When the user attached image(s)/video frames and Gemini returned few/no IDs, cross-match printed codes/keywords read by Gemini
+      if (atts.length && matched.length < 3 && typeof _extractPartCodesAndTermsFromText === 'function') {
+        try {
+          const { codes, words } = _extractPartCodesAndTermsFromText(String(data.reply || ''));
+          if (codes.length) {
+            const seen = new Set(matched.map(x => x.id));
+            (Array.isArray(state.products) ? state.products : []).forEach(p => {
+              if (seen.has(p.id) || matched.length >= 6) return;
+              const rawP = ((p.title || '') + ' ' + (p.model || '') + ' ' + (p.desc || '')).toLowerCase();
+              if (codes.some(cd => rawP.includes(cd))) {
+                matched.push(p);
+                seen.add(p.id);
+              }
+            });
+          }
+        } catch (e) {}
       }
       _aiAppendMsg('bot', String(data.reply), matched, []);
       _aiSetStatus('');
