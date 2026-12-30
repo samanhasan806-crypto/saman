@@ -9798,6 +9798,7 @@ function changeLang(lang) {
   if (caEl && t.exact_addr_ph) caEl.placeholder = t.exact_addr_ph;
   const aiPhEl = document.getElementById('aiPromptInput');
   if (aiPhEl && t.ai_input_ph) aiPhEl.placeholder = t.ai_input_ph;
+  try { if (typeof refreshAiModalLanguage === 'function') refreshAiModalLanguage(); } catch (e) {}
   const hubDesc = document.getElementById('searchHubDesc');
   if (hubDesc) hubDesc.textContent = t.search_hub_desc;
 
@@ -17310,7 +17311,7 @@ function openAiAssistantModal() {
   const ph = document.getElementById('aiPromptInput');
   if (ph) ph.placeholder = _aiT('ai_input_ph', ph.placeholder);
   if (!_aiState.messages.length) {
-    _aiAppendMsg('bot', _aiT('ai_welcome_msg', 'سڵاو! کێشەکەت بە نووسین، دەنگ، وێنە یان ڤیدیۆ بنێرە.'), []);
+    _aiAppendMsg('bot', _aiT('ai_welcome_msg', 'سڵاو! کێشەکەت بە نووسین، دەنگ، وێنە یان ڤیدیۆ بنێرە.'), [], [], { isWelcome: true });
   }
 }
 
@@ -17521,8 +17522,8 @@ function _pickPreferredMaleVoice(targetLang) {
     if (!voices || !voices.length) return null;
     const isEn = targetLang === 'en';
     const langPrefix = isEn ? 'en' : 'ar';
-    const maleRe = /(male|david|mark|george|daniel|tarik|maged|naayf|bassam|hamed|shakir|majed|omar|ali|ahmad|mohammed|alex|fred|bruce|gordon|rishi|richard|james|thomas|paul|john|guy|christopher|eric|ryan|roger|steffan)/i;
-    const femaleRe = /(female|zira|samantha|victoria|karen|laila|salma|mariam|hoda|zeina|fatima|noor|sara|amira|rana|susan|helen|aria|jenny|michelle|nancy|moira|tessa|fiona)/i;
+    const maleRe = /(male|david|mark|george|daniel|tarik|maged|naayf|bassam|hamed|shakir|majed|omar|ali|ahmad|mohammed|alex|fred|bruce|gordon|rishi|richard|james|thomas|paul|john|guy|christopher|eric|ryan|roger|steffan|ar-xa-x-arc|ar-xa-x-are|ar-xa-x-arn|ar-001.*male)/i;
+    const femaleRe = /(female|zira|samantha|victoria|karen|laila|salma|mariam|hoda|zeina|fatima|noor|sara|amira|rana|susan|helen|aria|jenny|michelle|nancy|moira|tessa|fiona|ar-xa-x-ard|ar-xa-x-arz|ar-xa-x-ara|ar-xa-x-arm|ar-xa-x-arw|salma|zariyah)/i;
     const sameLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(langPrefix));
     const maleSame = sameLang.find(v => maleRe.test(v.name || '') && !femaleRe.test(v.name || ''));
     if (maleSame) return maleSame;
@@ -17557,13 +17558,14 @@ function speakAiText(text, btnEl) {
       return;
     }
     stopAiSpeech();
-    const u = new SpeechSynthesisUtterance(String(text).slice(0, 800));
+    const cleanSpoken = String(text).replace(/\*+/g, '').slice(0, 800);
+    const u = new SpeechSynthesisUtterance(cleanSpoken);
     u.lang = currentLang === 'en' ? 'en-US' : 'ar-IQ';
     const maleVoice = _pickPreferredMaleVoice(currentLang);
     if (maleVoice) u.voice = maleVoice;
-    // Lower pitch gently so voice sounds distinctly male even on default engines
-    u.pitch = maleVoice ? 0.90 : 0.72;
-    u.rate = 0.95;
+    // Deeper pitch so it sounds distinctly male even on default mobile engines
+    u.pitch = maleVoice ? 0.80 : 0.50;
+    u.rate = 0.92;
 
     const stopLabelMap = { ckb: '⏹️ وەستاندن', kmr: '⏹️ ڕاوەستاندن', ar: '⏹️ إيقاف', en: '⏹️ Stop' };
     if (btnEl) {
@@ -17616,7 +17618,40 @@ function _aiToggleSaveBtn(prodId, btnEl) {
   }
 }
 
-function _aiAppendMsg(role, text, matchedProducts, previewUrls) {
+function refreshAiModalLanguage() {
+  const modal = document.getElementById('aiAssistantModal');
+  if (!modal) return;
+  const t = (typeof i18n !== 'undefined' && i18n[currentLang]) || (typeof i18n !== 'undefined' && i18n.ckb) || {};
+  const ph = document.getElementById('aiPromptInput');
+  if (ph && t.ai_input_ph) ph.placeholder = t.ai_input_ph;
+  modal.querySelectorAll('[data-ai-welcome="1"]').forEach(el => {
+    if (t.ai_welcome_msg) el.textContent = t.ai_welcome_msg;
+  });
+  const stopLabelMap = { ckb: '⏹️ وەستاندن', kmr: '⏹️ ڕاوەستاندن', ar: '⏹️ إيقاف', en: '⏹️ Stop' };
+  modal.querySelectorAll('[data-ai-speak-btn="1"]').forEach(btn => {
+    if (_aiActiveSpeakBtn === btn) {
+      btn.textContent = stopLabelMap[currentLang] || stopLabelMap.ckb;
+    } else {
+      btn.textContent = t.ai_read_aloud || '🔊 خوێندنەوە';
+    }
+  });
+  modal.querySelectorAll('[data-ai-matched-hdr="1"]').forEach(el => {
+    el.textContent = t.ai_matched_parts || '🛒 پارچە هاوشێوەکان لە دوکان:';
+  });
+  const viewBtnLblMap = { ckb: 'بینین', kmr: 'دیتن', ar: 'عرض', en: 'Open' };
+  const viewLbl = viewBtnLblMap[currentLang] || viewBtnLblMap.ckb;
+  modal.querySelectorAll('[data-ai-open-btn="1"]').forEach(el => {
+    el.textContent = viewLbl;
+  });
+  modal.querySelectorAll('[data-ai-prod-title-id]').forEach(el => {
+    const pid = el.getAttribute('data-ai-prod-title-id');
+    const prod = (Array.isArray(state.products) ? state.products : []).find(x => x.id === pid);
+    if (prod) el.textContent = translateTextByLang(prod.title || prod.model || 'پارچە', currentLang);
+  });
+}
+
+function _aiAppendMsg(role, text, matchedProducts, previewUrls, opts) {
+  const _opts = opts || {};
   const box = document.getElementById('aiChatMessages');
   if (!box) return;
   _aiState.messages.push({ role, text });
@@ -17640,12 +17675,14 @@ function _aiAppendMsg(role, text, matchedProducts, previewUrls) {
   }
 
   const txtEl = document.createElement('div');
-  txtEl.textContent = text;
+  txtEl.textContent = isUser ? text : String(text || '').replace(/\*\*([^*]+)\*\*/g, '$1');
+  if (_opts.isWelcome) txtEl.setAttribute('data-ai-welcome', '1');
   msgDiv.appendChild(txtEl);
 
   if (!isUser && text) {
     const speakBtn = document.createElement('button');
     speakBtn.type = 'button';
+    speakBtn.setAttribute('data-ai-speak-btn', '1');
     speakBtn.textContent = _aiT('ai_read_aloud', '🔊 خوێندنەوە');
     speakBtn.style.cssText = 'margin-top:6px; border:1px solid var(--border); background:var(--soft-surface); color:var(--text); border-radius:999px; padding:3px 10px; font-size:11px; font-weight:700; cursor:pointer;';
     speakBtn.onclick = () => speakAiText(text, speakBtn);
@@ -17655,6 +17692,7 @@ function _aiAppendMsg(role, text, matchedProducts, previewUrls) {
   if (!isUser && Array.isArray(matchedProducts) && matchedProducts.length) {
     const hdr = document.createElement('div');
     hdr.style.cssText = 'margin-top:8px; font-size:12px; font-weight:800; color:#0f766e;';
+    hdr.setAttribute('data-ai-matched-hdr', '1');
     hdr.textContent = _aiT('ai_matched_parts', '🛒 پارچە هاوشێوەکان لە دوکان:');
     msgDiv.appendChild(hdr);
 
@@ -17697,6 +17735,7 @@ function _aiAppendMsg(role, text, matchedProducts, previewUrls) {
       info.onclick = () => jumpToProductFromAi(p.id);
       const titleDiv = document.createElement('div');
       titleDiv.style.cssText = 'font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
+      titleDiv.setAttribute('data-ai-prod-title-id', safeId(p.id));
       titleDiv.textContent = translateTextByLang(p.title || p.model || 'پارچە', currentLang);
       const priceDiv = document.createElement('div');
       priceDiv.style.cssText = 'color:#15803d; font-weight:800;';
@@ -17728,6 +17767,7 @@ function _aiAppendMsg(role, text, matchedProducts, previewUrls) {
       const openBtn = document.createElement('button');
       openBtn.type = 'button';
       openBtn.style.cssText = 'padding:5px 7px; font-size:11px; font-weight:800; border-radius:7px; border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; cursor:pointer;';
+      openBtn.setAttribute('data-ai-open-btn', '1');
       openBtn.textContent = viewLbl;
       openBtn.onclick = (ev) => { ev.stopPropagation(); jumpToProductFromAi(p.id); };
       acts.appendChild(openBtn);
