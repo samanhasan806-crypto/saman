@@ -3348,12 +3348,12 @@
     <div style="padding:10px 12px; border-top:1px solid var(--border, #e2e8f0); display:flex; flex-direction:column; gap:8px; background:var(--card, #fff);">
       <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px;">
         <button type="button" id="aiVoiceBtn" class="sm-btn blue" onclick="toggleAiVoiceInput()" style="padding:7px 4px; font-size:11.5px;" data-t="ai_btn_voice">🎤 قسە</button>
-        <button type="button" class="sm-btn" onclick="document.getElementById('aiCameraInput').click()" style="padding:7px 4px; font-size:11.5px; border-color:#0f766e; color:#0f766e;" data-t="ai_btn_camera">📷 کامێرا</button>
-        <button type="button" class="sm-btn" onclick="document.getElementById('aiGalleryInput').click()" style="padding:7px 4px; font-size:11.5px; border-color:#0284c7; color:#0369a1;" data-t="ai_btn_gallery">🖼️ گەلەری</button>
-        <button type="button" class="sm-btn" onclick="document.getElementById('aiVideoInput').click()" style="padding:7px 4px; font-size:11.5px; border-color:#7c3aed; color:#6d28d9;" data-t="ai_btn_video">🎥 ڤیدیۆ</button>
-        <input id="aiCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAiImagePicked(event)">
-        <input id="aiGalleryInput" type="file" accept="image/*" multiple class="hidden" onchange="handleAiGalleryPicked(event)">
-        <input id="aiVideoInput" type="file" accept="video/*" class="hidden" onchange="handleAiVideoPicked(event)">
+        <label for="aiCameraInput" class="sm-btn" style="padding:7px 4px; font-size:11.5px; border-color:#0f766e; color:#0f766e; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; user-select:none; margin:0;" data-t="ai_btn_camera">📷 کامێرا</label>
+        <label for="aiGalleryInput" class="sm-btn" style="padding:7px 4px; font-size:11.5px; border-color:#0284c7; color:#0369a1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; user-select:none; margin:0;" data-t="ai_btn_gallery">🖼️ گەلەری</label>
+        <label for="aiVideoInput" class="sm-btn" style="padding:7px 4px; font-size:11.5px; border-color:#7c3aed; color:#6d28d9; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; user-select:none; margin:0;" data-t="ai_btn_video">🎥 ڤیدیۆ</label>
+        <input id="aiCameraInput" type="file" accept="image/*" capture="environment" style="position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0;" onchange="handleAiImagePicked(event)">
+        <input id="aiGalleryInput" type="file" accept="image/*,.png,.jpg,.jpeg,.webp" multiple style="position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0;" onchange="handleAiGalleryPicked(event)">
+        <input id="aiVideoInput" type="file" accept="video/*,.mp4,.mov,.webm,.mkv" style="position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0;" onchange="handleAiVideoPicked(event)">
       </div>
       <div style="display:flex; gap:6px; align-items:flex-end;">
         <textarea id="aiPromptInput" rows="2" class="form-input" style="flex:1; resize:none; margin:0; padding:8px 10px; font-size:13px;" placeholder="کێشەکەت یان ناوی پارچەکە بنووسە..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendAiAssistantMessage(); }"></textarea>
