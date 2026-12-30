@@ -3033,8 +3033,8 @@
     </div>
     <div id="sentOrderBanner" class="sent-order-banner hidden">
       <div style="flex:1;">
-        ✅ <strong id="sentOrderBannerTitle">داواکاری نێردراوە و لیستەکە لە سەبەتەدا ماوە</strong>
-        <div style="font-size:11.5px;" id="sentOrderBannerSub">دەتوانیت دووبارە داوای بکەیتەوە یان ڕەشی بکەیتەوە</div>
+        ✅ <strong id="sentOrderBannerTitle" data-t="sent_order_banner_title">داواکاری نێردراوە و لیستەکە لە سەبەتەدا ماوە</strong>
+        <div style="font-size:11.5px;" id="sentOrderBannerSub" data-t="sent_order_banner_sub">دەتوانیت دووبارە داوای بکەیتەوە یان ڕەشی بکەیتەوە</div>
       </div>
       <button type="button" class="sm-btn red" onclick="clearSentCartList()" data-t="clear_sent_list">🗑️ ڕەشکردنەوەی هەموو لیست</button>
     </div>
@@ -3069,9 +3069,9 @@
         <input type="hidden" id="custGpsLat" value="">
         <input type="hidden" id="custGpsLng" value="">
         <div class="loc-helper-row" style="margin-top:8px; flex-wrap:wrap;">
-          <button type="button" class="sm-btn blue" onclick="captureCustomerOrderGps()">📡 وەرگرتنی لوکەیشنی ئێستام (GPS)</button>
-          <button type="button" class="sm-btn" style="background:#0f766e; color:#fff; border-color:#0f766e;" onclick="openMapPinPicker('customer')">📍 دیاریکردن لەسەر نەخشەی سەتەلایت</button>
-          <button type="button" id="btnClearCustGps" class="sm-btn hidden" style="color:#b91c1c; border-color:#fca5a5;" onclick="clearCustomerOrderGps()">✕ لابردنی پین</button>
+          <button type="button" class="sm-btn blue" onclick="captureCustomerOrderGps()" data-t="btn_cust_gps">📡 وەرگرتنی لوکەیشنی ئێستام (GPS)</button>
+          <button type="button" class="sm-btn" style="background:#0f766e; color:#fff; border-color:#0f766e;" onclick="openMapPinPicker('customer')" data-t="btn_cust_map_pin">📍 دیاریکردن لەسەر نەخشەی سەتەلایت</button>
+          <button type="button" id="btnClearCustGps" class="sm-btn hidden" style="color:#b91c1c; border-color:#fca5a5;" onclick="clearCustomerOrderGps()" data-t="btn_clear_cust_gps">✕ لابردنی پین</button>
         </div>
         <div id="custGpsStatus" style="font-size:12px; margin-top:5px; line-height:1.45;"></div>
       </div>
@@ -3339,10 +3339,10 @@
       <button type="button" onclick="closeMapPinPicker()" aria-label="داخستن" style="border:none; background:rgba(148,163,184,0.2); color:inherit; width:34px; height:34px; border-radius:50%; font-size:17px; font-weight:700; cursor:pointer;">✕</button>
     </div>
     <div style="padding:8px 12px 6px; font-size:12px; color:var(--muted, #475569); line-height:1.5;">
-      پەنجە بدە لەسەر نەخشەکە یان پینەکە ڕابکێشە بۆ ڕێک ئەو شوێنەی دەتەوێت.
+      <span data-t="map_pin_hint">پەنجە بدە لەسەر نەخشەکە یان پینەکە ڕابکێشە بۆ ڕێک ئەو شوێنەی دەتەوێت.</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:7px;">
-        <button type="button" class="sm-btn blue" onclick="movePinPickerToCurrentGps()">📡 بردنە سەر GPSـی ئێستام</button>
-        <button type="button" class="sm-btn" onclick="centerPinPickerOnShop()">🏪 بردنە سەر دوکان</button>
+        <button type="button" class="sm-btn blue" onclick="movePinPickerToCurrentGps()" data-t="map_pin_btn_gps">📡 بردنە سەر GPSـی ئێستام</button>
+        <button type="button" class="sm-btn" onclick="centerPinPickerOnShop()" data-t="map_pin_btn_shop">🏪 بردنە سەر دوکان</button>
       </div>
     </div>
     <div id="mapPinPickerCanvas" style="width:100%; height:340px; min-height:260px; flex:1 1 auto; background:#e2e8f0;"></div>
@@ -3350,7 +3350,7 @@
       <div id="mapPinPickerCoordsText" style="font-size:12px; color:#0f766e; font-weight:700; text-align:center; direction:ltr;"></div>
       <div style="display:grid; grid-template-columns:1fr auto; gap:8px;">
         <button type="button" id="btnConfirmMapPin" class="btn-full" style="background:#0f766e; margin:0;" onclick="confirmMapPinPicker()">✅ جێگیرکردنی ئەم شوێنە</button>
-        <button type="button" class="sm-btn" onclick="closeMapPinPicker()" style="padding:0 14px;">داخستن</button>
+        <button type="button" class="sm-btn" onclick="closeMapPinPicker()" style="padding:0 14px;" data-t="map_pin_btn_close">داخستن</button>
       </div>
     </div>
   </div>
@@ -5065,7 +5065,7 @@ const i18n = {
     select_region: '١. پارێزگا هەڵبژێرە',
     select_qaza: '٢. قەزا هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان ناحیەیت هەڵیمەبژێرە)',
     select_nahya: '٣. ناحیە هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان قەزایت هەڵیمەبژێرە)',
-    exact_addr: 'ناونیشانی ورد', iqd_subtotal_lbl: 'کۆی کاڵاکان بە دینار',
+    exact_addr: 'ناونیشانی ورد', exact_addr_ph: 'نموونە: گەڕەک، شەقام، کۆڵان، نزیک شوێنی دیار', sent_order_banner_title: 'داواکاری نێردراوە و لیستەکە لە سەبەتەدا ماوە', sent_order_banner_sub: 'دەتوانیت دووبارە داوای بکەیتەوە یان ڕەشی بکەیتەوە', btn_cust_gps: '📡 وەرگرتنی لوکەیشنی ئێستام (GPS)', btn_cust_map_pin: '📍 دیاریکردن لەسەر نەخشەی سەتەلایت', btn_clear_cust_gps: '✕ لابردنی پین', map_pin_hint: 'پەنجە بدە لەسەر نەخشەکە یان پینەکە ڕابکێشە بۆ ڕێک ئەو شوێنەی دەتەوێت.', map_pin_btn_gps: '📡 بردنە سەر GPSـی ئێستام', map_pin_btn_shop: '🏪 بردنە سەر دوکان', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆی کاڵاکان بە دینار',
     usd_subtotal_lbl: 'کۆی کاڵاکان بە دۆلار', shipping_lbl: 'نرخی گەیاندن (بە دینار)',
     delivery_time_lbl: 'کاتی گەیشتن',
     delivery_day_night_note: '⏰ تێبینی: تکایە پێش ئەوەی ناونیشان بنووسی، ئایا دەتوانی لە هەمان ناونیشان داواکارییەکەت وەربگری؟ چونکە کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو، کاڵاکە بۆ هەمان ناونیشان دێت.',
@@ -5135,7 +5135,7 @@ const i18n = {
     select_region: '١. پارێزگەهێ هەلبژێرە',
     select_qaza: '٢. قەزایێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان ناحیێ بی هەلنەبژێرە)',
     select_nahya: '٣. ناحیێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان قەزایێ بی هەلنەبژێرە)',
-    exact_addr: 'ناڤونیشانێ هویر', iqd_subtotal_lbl: 'کۆما کەلوپەلان ب دیناری',
+    exact_addr: 'ناڤونیشانێ هویر', exact_addr_ph: 'نموونە: تاخ، جادە، کۆلان، نێزیک جهەکێ دیار', sent_order_banner_title: 'داخوازی هاتییە هنارتن و لیست د سەبەتێ دا مایە', sent_order_banner_sub: 'دشیێی دووبارە داخوازیێ بکەی یان ژێ ببەی', btn_cust_gps: '📡 وەرگرتنا لۆکەیشنێ من یێ نوکە (GPS)', btn_cust_map_pin: '📍 دیارکرن ل سەر نەخشێ سەتەلایتی', btn_clear_cust_gps: '✕ لادانا پینی', map_pin_hint: 'پەنجێ ل سەر نەخشێ بدە یان پینی رابکێشە بۆ جهێ تە دڤێت.', map_pin_btn_gps: '📡 برنە سەر GPSـێ من یێ نوکە', map_pin_btn_shop: '🏪 برنە سەر دوکانێ', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆما کەلوپەلان ب دیناری',
     usd_subtotal_lbl: 'کۆما کەلوپەلان ب دۆلاری', shipping_lbl: 'بهایێ گەهاندنێ (ب دیناری)',
     delivery_time_lbl: 'دەمێ گەهشتنێ',
     delivery_day_night_note: '⏰ تێبینی: هیڤیە بەری ناڤونیشانی بنڤیسی، ئایا دشیێی ل هەمان ناڤونیشان داخوازییا خۆ وەربگری؟ چونکە دەمێ گەهشتنێ دیارکری نینە کو ب رۆژ دگەهیت یان ب شەڤ، کەلوپەل بۆ هەمان ناڤونیشان دێن.',
@@ -5205,7 +5205,7 @@ const i18n = {
     select_region: '١. اختر المحافظة',
     select_qaza: '٢. اختر القضاء (اتركه فارغاً إذا كنت من مركز المحافظة أو ناحية)',
     select_nahya: '٣. اختر الناحية (اتركه فارغاً إذا كنت من مركز المحافظة أو قضاء)',
-    exact_addr: 'العنوان التفصيلي', iqd_subtotal_lbl: 'مجموع المواد بالدينار',
+    exact_addr: 'العنوان التفصيلي', exact_addr_ph: 'مثال: الحي، الشارع، الزقاق، قرب معلم بارز', sent_order_banner_title: 'تم إرسال الطلب ولا تزال القائمة في السلة', sent_order_banner_sub: 'يمكنك إعادة الطلب أو مسح القائمة', btn_cust_gps: '📡 تحديد موقعي الحالي (GPS)', btn_cust_map_pin: '📍 تحديد الموقع على خريطة القمر الصناعي', btn_clear_cust_gps: '✕ إزالة الدبوس', map_pin_hint: 'اضغط على الخريطة أو اسحب الدبوس إلى موقعك الدقيق.', map_pin_btn_gps: '📡 الانتقال إلى موقعي (GPS)', map_pin_btn_shop: '🏪 الانتقال إلى المحل', map_pin_btn_close: 'إغلاق', iqd_subtotal_lbl: 'مجموع المواد بالدينار',
     usd_subtotal_lbl: 'مجموع المواد بالدولار', shipping_lbl: 'أجور التوصيل (بالدينار)',
     delivery_time_lbl: 'مدة الوصول',
     delivery_day_night_note: '⏰ ملاحظة: يرجى قبل كتابة العنوان التأكد من قدرتك على استلام الطلب في نفس العنوان، لأن وقت الوصول غير محدد سواء كان نهاراً أو ليلاً وسيتم إيصال الطلب إلى نفس العنوان.',
@@ -5275,7 +5275,7 @@ const i18n = {
     select_region: '1. Select Governorate',
     select_qaza: '2. Select District / Qaza (Leave empty if Governorate Center or Subdistrict)',
     select_nahya: '3. Select Subdistrict / Nahya (Leave empty if Governorate Center or District)',
-    exact_addr: 'Exact Address', iqd_subtotal_lbl: 'Items Subtotal (IQD)',
+    exact_addr: 'Exact Address', exact_addr_ph: 'Example: neighborhood, street, alley, near a landmark', sent_order_banner_title: 'Order sent and the list remains in your cart', sent_order_banner_sub: 'You can reorder again or clear the list', btn_cust_gps: '📡 Get My Current Location (GPS)', btn_cust_map_pin: '📍 Pin Location on Satellite Map', btn_clear_cust_gps: '✕ Clear Pin', map_pin_hint: 'Tap on the map or drag the pin to your exact location.', map_pin_btn_gps: '📡 Go to My GPS', map_pin_btn_shop: '🏪 Go to Shop', map_pin_btn_close: 'Close', iqd_subtotal_lbl: 'Items Subtotal (IQD)',
     usd_subtotal_lbl: 'Items Subtotal (USD)', shipping_lbl: 'Delivery Fee (IQD)',
     delivery_time_lbl: 'Delivery Time',
     delivery_day_night_note: '⏰ Note: Before entering your address, please make sure you can receive your order at the same address, because the exact arrival time (day or night) is not fixed and the item will be delivered to that same address.',
@@ -9752,6 +9752,8 @@ function changeLang(lang) {
   document.getElementById('searchInput').placeholder = t.search_placeholder;
   const cpEl = document.getElementById('custPhone');
   if (cpEl) cpEl.placeholder = t.cust_phone_ph || t.cust_phone || '';
+  const caEl = document.getElementById('custAddr');
+  if (caEl && t.exact_addr_ph) caEl.placeholder = t.exact_addr_ph;
   const hubDesc = document.getElementById('searchHubDesc');
   if (hubDesc) hubDesc.textContent = t.search_hub_desc;
 
@@ -11815,14 +11817,26 @@ function openMapPinPicker(mode) {
   const btnEl = document.getElementById('btnConfirmMapPin');
   if (!modal) return;
   if (titleEl) {
-    titleEl.textContent = _mapPinPickerState.mode === 'shop'
-      ? '🏪 دیاریکردنی شوێنی دوکان لەسەر سەتەلایت'
-      : '📍 دیاریکردنی شوێنی وەرگرتن لەسەر سەتەلایت';
+    if (_mapPinPickerState.mode === 'shop') {
+      titleEl.textContent = currentLang === 'ar' ? '🏪 تحديد موقع المحل على القمر الصناعي'
+        : (currentLang === 'en' ? '🏪 Pin Shop Location on Satellite Map'
+        : (currentLang === 'kmr' ? '🏪 دیارکرنا جهێ دوکانێ ل سەر سەتەلایتی' : '🏪 دیاریکردنی شوێنی دوکان لەسەر سەتەلایت'));
+    } else {
+      titleEl.textContent = currentLang === 'ar' ? '📍 تحديد موقع الاستلام على القمر الصناعي'
+        : (currentLang === 'en' ? '📍 Pin Delivery Location on Satellite Map'
+        : (currentLang === 'kmr' ? '📍 دیارکرنا جهێ وەرگرتنێ ل سەر سەتەلایتی' : '📍 دیاریکردنی شوێنی وەرگرتن لەسەر سەتەلایت'));
+    }
   }
   if (btnEl) {
-    btnEl.textContent = _mapPinPickerState.mode === 'shop'
-      ? '✅ پاشەکەوتکردنی شوێنی دوکان'
-      : '✅ جێگیرکردنی شوێنی وەرگرتن';
+    if (_mapPinPickerState.mode === 'shop') {
+      btnEl.textContent = currentLang === 'ar' ? '✅ حفظ موقع المحل'
+        : (currentLang === 'en' ? '✅ Save Shop Location'
+        : (currentLang === 'kmr' ? '✅ پاراستنا جهێ دوکانێ' : '✅ پاشەکەوتکردنی شوێنی دوکان'));
+    } else {
+      btnEl.textContent = currentLang === 'ar' ? '✅ تثبيت موقع الاستلام'
+        : (currentLang === 'en' ? '✅ Confirm Delivery Location'
+        : (currentLang === 'kmr' ? '✅ جێگیرکرنا جهێ وەرگرتنێ' : '✅ جێگیرکردنی شوێنی وەرگرتن'));
+    }
   }
 
   let initCoords = getShopGpsCoords();
