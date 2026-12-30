@@ -11069,6 +11069,95 @@ async function computeTopVisualMatches(querySigsOrSingle) {
   };
 }
 
+async function _runGeminiVisionProductSearch(imgElOrCanvas) {
+  let appsScriptUrl = '';
+  try {
+    const cfg = (typeof getAllUniversalDbConfig === 'function') ? getAllUniversalDbConfig() : {};
+    appsScriptUrl = (cfg.otpEndpoint || '').trim();
+  } catch (e) {}
+  if (!appsScriptUrl) return { ok: false };
+
+  // Compress image/video frame to JPEG base64 (max 960px side)
+  const srcW = imgElOrCanvas.videoWidth || imgElOrCanvas.naturalWidth || imgElOrCanvas.width || 640;
+  const srcH = imgElOrCanvas.videoHeight || imgElOrCanvas.naturalHeight || imgElOrCanvas.height || 480;
+  const maxSide = 960;
+  let w = srcW, h = srcH;
+  if (w > maxSide || h > maxSide) {
+    const ratio = Math.min(maxSide / w, maxSide / h);
+    w = Math.max(1, Math.round(w * ratio));
+    h = Math.max(1, Math.round(h * ratio));
+  }
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(imgElOrCanvas, 0, 0, w, h);
+  const dataUrl = c.toDataURL('image/jpeg', 0.80);
+  const base64 = dataUrl.split(',')[1] || '';
+  if (!base64) return { ok: false };
+
+  const catalogMini = (Array.isArray(state.products) ? state.products : []).slice(0, 300).map(p => ({
+    id: p.id,
+    title: p.title || '',
+    model: p.model || '',
+    cat: p.cat || '',
+    desc: String(p.desc || '').replace(/\s+/g, ' ').slice(0, 90)
+  }));
+  if (!catalogMini.length) return { ok: false };
+
+  const langLabel = currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic' : (currentLang === 'kmr' ? 'pure Badini Kurdish' : 'pure Sorani Kurdish'));
+  const visionPrompt =
+    'VISUAL SPARE-PART SEARCH: Carefully inspect the attached photo (brand, model/part number, PCB shape/connectors, sensor, heater, timer, compressor, motor, LED, switch, valve, or appliance type). ' +
+    'Search the ENTIRE shop catalog and select ALL matching or closely similar products (up to 6, ordered best-match first). ' +
+    'Write a very short 1-sentence identification of what this part is in ' + langLabel + '. ' +
+    'End with the exact catalog IDs on the last line: MATCHED_IDS:["id1","id2"] (use [] ONLY if truly nothing in the catalog relates to this part).';
+
+  const doCall = async () => {
+    const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 20000) : null;
+    try {
+      const resp = await fetch(appsScriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        signal: _ctrl ? _ctrl.signal : undefined,
+        body: JSON.stringify({
+          action: 'geminiAssistant',
+          lang: currentLang || 'ckb',
+          prompt: visionPrompt,
+          images: [{ mimeType: 'image/jpeg', data: base64 }],
+          catalog: catalogMini,
+          history: []
+        })
+      });
+      return await resp.json();
+    } finally {
+      if (_timer) clearTimeout(_timer);
+    }
+  };
+
+  try {
+    let data = await doCall();
+    if ((!data || !data.ok) && /(503|429|UNAVAILABLE|RESOURCE_EXHAUSTED)/i.test(String((data && data.error) || ''))) {
+      await new Promise(r => setTimeout(r, 1100));
+      data = await doCall();
+    }
+    if (!data || !data.ok) return { ok: false };
+    const ids = Array.isArray(data.matchedIds) ? data.matchedIds : [];
+    const matches = [];
+    ids.forEach((id, idx) => {
+      const prod = (Array.isArray(state.products) ? state.products : []).find(p => p.id === id);
+      if (prod) {
+        matches.push(Object.assign({}, prod, {
+          score: Math.max(0.55, 0.96 - idx * 0.06),
+          matchScore: Math.max(55, 96 - idx * 6)
+        }));
+      }
+    });
+    const cleanSummary = String(data.reply || '').replace(/\*+/g, '').trim();
+    return { ok: true, matches, summary: cleanSummary };
+  } catch (e) {
+    return { ok: false };
+  }
+}
+
 async function handleGalleryImageSearch(e) {
   const file = e.target.files?.[0];
   e.target.value = '';
@@ -11091,20 +11180,32 @@ async function handleGalleryImageSearch(e) {
 
   try {
     const imgEl = await loadImageElementFromSrc(objUrl);
-    const sigs = [0, 90, 180, 270].map(deg => extractImageSignatureFromElement(imgEl, deg));
-    const res = await computeTopVisualMatches(sigs);
-    const matches = res.matches || [];
+    analysisEl.textContent = '✨ خەریکی شیکارکردنی وێنەکەیە بە زیرەکی دەستکردی Gemini...';
+    const aiRes = await _runGeminiVisionProductSearch(imgEl);
+    let matches = [];
+    let statusLine = '';
+    let aiNote = '';
+    if (aiRes && aiRes.ok && aiRes.matches && aiRes.matches.length > 0) {
+      matches = aiRes.matches;
+      statusLine = '✨ ' + localizeDigits(matches.length) + ' کاڵای گونجاو بە زیرەکی دەستکرد دۆزرانەوە!';
+      aiNote = aiRes.summary ? ('\n' + aiRes.summary) : '';
+    } else {
+      const sigs = [0, 90, 180, 270].map(deg => extractImageSignatureFromElement(imgEl, deg));
+      const res = await computeTopVisualMatches(sigs);
+      matches = res.matches || [];
+      const typeName = PART_TYPE_LABELS_KU[res.partType] || 'کاڵا';
+      statusLine = res.mode === 'exact'
+        ? ('✅ ' + localizeDigits(matches.length) + ' ' + typeName + 'ی هاوشێوە دۆزرایەوە!')
+        : ('🔍 وەک خۆی (٨٠٪+) نەبوو؛ ' + localizeDigits(matches.length) + ' نزیکترین ' + typeName + ' دۆزرانەوە!');
+      if (aiRes && aiRes.ok && aiRes.summary) aiNote = '\n' + aiRes.summary;
+    }
     lastGalleryVisualMatches = matches;
 
     if (matches.length > 0) {
       const top = matches[0];
-      const typeName = PART_TYPE_LABELS_KU[res.partType] || 'کاڵا';
-      const statusLine = res.mode === 'exact'
-        ? ('✅ ' + localizeDigits(matches.length) + ' ' + typeName + 'ی هاوشێوە دۆزرایەوە!')
-        : ('🔍 وەک خۆی (٨٠٪+) نەبوو؛ ' + localizeDigits(matches.length) + ' نزیکترین ' + typeName + ' دۆزرانەوە!');
       analysisEl.textContent =
-        statusLine + '\n' +
-        'نزیکترین کاڵا: ' + translateTextByLang(top.title, currentLang) + ' (' + localizeDigits(Math.round(top.score * 100)) + '%)';
+        statusLine + aiNote + '\n' +
+        'نزیکترین کاڵا: ' + translateTextByLang(top.title, currentLang) + ' (' + localizeDigits(Math.round((top.score || 0.8) * 100)) + '%)';
       if (applyBtn) applyBtn.classList.remove('hidden');
       applyGalleryVisualSearchToFeed();
     } else {
@@ -11374,26 +11475,38 @@ async function captureLiveCameraPhotoAndSearch() {
   previewImg.src = snapCanvas.toDataURL('image/jpeg', 0.82);
   previewImg.classList.remove('hidden');
 
-  const sigs = [0, 90, 180, 270].map(deg => extractImageSignatureFromElement(video, deg));
-  const res = await computeTopVisualMatches(sigs);
-  const matches = res.matches || [];
+  showToast('✨ خەریکی شیکارکردنی وێنەی کامێراکەیە بە Gemini AI...');
+  const aiRes = await _runGeminiVisionProductSearch(snapCanvas);
+  let matches = [];
+  let labelStr = '';
+  let usedAi = false;
+  if (aiRes && aiRes.ok && aiRes.matches && aiRes.matches.length > 0) {
+    matches = aiRes.matches;
+    usedAi = true;
+    labelStr = '✨ گەڕانی کامێرای Gemini AI: ' + localizeDigits(matches.length) + ' کاڵای گونجاو دۆزرانەوە';
+  } else {
+    const sigs = [0, 90, 180, 270].map(deg => extractImageSignatureFromElement(video, deg));
+    const res = await computeTopVisualMatches(sigs);
+    matches = res.matches || [];
+    const typeName = PART_TYPE_LABELS_KU[res.partType] || 'کاڵا';
+    labelStr = res.mode === 'exact'
+      ? ('📷 گەڕانی کامێرا: ' + localizeDigits(matches.length) + ' ' + typeName + ' دۆزرایەوە')
+      : ('📷 نزیکترین ' + typeName + ' (' + localizeDigits(matches.length) + ' دانە بەپێی نزیکی)');
+  }
 
   if (matches.length > 0) {
-    const typeName = PART_TYPE_LABELS_KU[res.partType] || 'کاڵا';
     activeCat = 'all';
     document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.getAttribute('data-cat') === 'all'));
     activeVisualMatches = matches;
     activeVisualNoMatch = false;
-    activeVisualLabel = res.mode === 'exact'
-      ? ('📷 گەڕانی کامێرا: ' + localizeDigits(matches.length) + ' ' + typeName + ' دۆزرایەوە')
-      : ('📷 نزیکترین ' + typeName + ' (' + localizeDigits(matches.length) + ' دانە بەپێی نزیکی)');
+    activeVisualLabel = labelStr;
     updateVisionFilterIndicator();
     closeCameraSearchModal();
     renderFeed();
     document.getElementById('productsFeed')?.scrollIntoView({ behavior: 'smooth' });
-    showToast(res.mode === 'exact'
-      ? ('✅ ' + localizeDigits(matches.length) + ' ' + typeName + 'ی هاوشێوە دۆزرایەوە')
-      : ('🔍 وەک خۆی نەبوو؛ نزیکترین ' + typeName + ' دۆزرانەوە'));
+    showToast(usedAi
+      ? ('✨ ' + localizeDigits(matches.length) + ' کاڵای گونجاو بە Gemini AI دۆزرانەوە')
+      : ('🔍 ' + localizeDigits(matches.length) + ' نزیکترین کاڵا دۆزرانەوە'));
   } else {
     activeVisualMatches = null;
     activeVisualNoMatch = true;
