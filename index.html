@@ -10287,7 +10287,8 @@ function normalizeCrossLangSearchText(raw) {
 }
 
 function buildCrossLangSearchHaystack(parts) {
-  const joinedRaw = parts.filter(Boolean).join(' ');
+  const arr = Array.isArray(parts) ? parts : [parts];
+  const joinedRaw = arr.filter(Boolean).join(' ');
   if (!joinedRaw) return '';
   const allLangs = [joinedRaw];
   ['ckb', 'kmr', 'ar', 'en'].forEach(lg => {
@@ -17607,7 +17608,7 @@ function _localFallbackMatchProducts(promptText) {
   return prods
     .map(p => {
       const hay = ((typeof buildCrossLangSearchHaystack === 'function')
-        ? buildCrossLangSearchHaystack((p.title || '') + ' ' + (p.desc || '') + ' ' + (p.model || '') + ' ' + (p.cat || ''))
+        ? buildCrossLangSearchHaystack([p.title || '', p.desc || '', p.model || '', p.cat || ''])
         : ((p.title || '') + ' ' + (p.desc || '') + ' ' + (p.model || '') + ' ' + (p.cat || '')).toLowerCase());
       let score = 0;
       tokens.forEach(tok => { if (hay.includes(tok)) score += 3; });
@@ -17636,14 +17637,14 @@ async function sendAiAssistantMessage() {
   _aiAppendMsg('user', promptText || (atts.some(a => a.kind === 'video_frame') ? '🎥' : '📷'), [], previewUrls);
   _aiSetStatus(_aiT('ai_thinking', '⏳ خەریکی شیکارکردنە...'), '#0369a1');
 
-  const localMatches = _localFallbackMatchProducts(promptText);
-  const catalogMini = (Array.isArray(state.products) ? state.products : []).slice(0, 300).map(p => ({
+  let localMatches = []; try { localMatches = _localFallbackMatchProducts(promptText); } catch (e) { localMatches = []; }
+  let catalogMini = []; try { catalogMini = (Array.isArray(state.products) ? state.products : []).slice(0, 300).map(p => ({
     id: p.id,
     title: p.title || '',
     model: p.model || '',
     cat: p.cat || '',
     desc: String(p.desc || '').replace(/\s+/g, ' ').slice(0, 90)
-  }));
+  })); } catch (e) { catalogMini = []; }
   const recentHistory = _aiState.messages.slice(-7, -1).map(m => ({
     role: m.role === 'user' ? 'user' : 'model',
     text: String(m.text || '').slice(0, 400)
@@ -17659,7 +17660,7 @@ async function sendAiAssistantMessage() {
   try {
     if (!appsScriptUrl) throw new Error('missing_endpoint');
     const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 12000) : null;
+    const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 25000) : null;
     const resp = await fetch(appsScriptUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -17688,7 +17689,8 @@ async function sendAiAssistantMessage() {
     }
     throw new Error(data?.error || 'backend_not_ready');
   } catch (e) {
-    const fallbackNote = _aiT('ai_backend_note', 'ℹ️ بۆ وەڵامدانەوەی تەواوی Gemini AI پێویستە بەشی geminiAssistant لە cod.gs چالاک بکرێت.');
+    const _errCode = (e && e.name === 'AbortError') ? 'TIMEOUT' : String((e && e.message) || 'ERR').slice(0, 48);
+    const fallbackNote = _aiT('ai_backend_note', 'ℹ️ بۆ وەڵامدانەوەی تەواوی Gemini AI پێویستە بەشی geminiAssistant لە cod.gs چالاک بکرێت.') + ' [' + _errCode + ']';
     let reply = '';
     if (_isGreeting && !localMatches.length) {
       const greetMap = {
