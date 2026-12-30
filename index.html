@@ -3346,11 +3346,13 @@
     <div id="aiAttachmentsStrip" class="hidden" style="padding:6px 12px; display:flex; gap:6px; flex-wrap:wrap; border-top:1px solid var(--border, #e2e8f0); background:var(--card, #fff);"></div>
     <div id="aiStatusLine" style="padding:0 12px; font-size:11.5px; color:#0369a1; font-weight:700; min-height:0;"></div>
     <div style="padding:10px 12px; border-top:1px solid var(--border, #e2e8f0); display:flex; flex-direction:column; gap:8px; background:var(--card, #fff);">
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" id="aiVoiceBtn" class="sm-btn blue" onclick="toggleAiVoiceInput()" style="flex:1 1 82px;" data-t="ai_btn_voice">🎤 قسە</button>
-        <button type="button" class="sm-btn" onclick="document.getElementById('aiImageInput').click()" style="flex:1 1 82px; border-color:#0f766e; color:#0f766e;" data-t="ai_btn_image">📷 وێنە</button>
-        <button type="button" class="sm-btn" onclick="document.getElementById('aiVideoInput').click()" style="flex:1 1 82px; border-color:#7c3aed; color:#6d28d9;" data-t="ai_btn_video">🎥 ڤیدیۆ</button>
-        <input id="aiImageInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAiImagePicked(event)">
+      <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px;">
+        <button type="button" id="aiVoiceBtn" class="sm-btn blue" onclick="toggleAiVoiceInput()" style="padding:7px 4px; font-size:11.5px;" data-t="ai_btn_voice">🎤 قسە</button>
+        <button type="button" class="sm-btn" onclick="document.getElementById('aiCameraInput').click()" style="padding:7px 4px; font-size:11.5px; border-color:#0f766e; color:#0f766e;" data-t="ai_btn_camera">📷 کامێرا</button>
+        <button type="button" class="sm-btn" onclick="document.getElementById('aiGalleryInput').click()" style="padding:7px 4px; font-size:11.5px; border-color:#0284c7; color:#0369a1;" data-t="ai_btn_gallery">🖼️ گەلەری</button>
+        <button type="button" class="sm-btn" onclick="document.getElementById('aiVideoInput').click()" style="padding:7px 4px; font-size:11.5px; border-color:#7c3aed; color:#6d28d9;" data-t="ai_btn_video">🎥 ڤیدیۆ</button>
+        <input id="aiCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleAiImagePicked(event)">
+        <input id="aiGalleryInput" type="file" accept="image/*" multiple class="hidden" onchange="handleAiGalleryPicked(event)">
         <input id="aiVideoInput" type="file" accept="video/*" class="hidden" onchange="handleAiVideoPicked(event)">
       </div>
       <div style="display:flex; gap:6px; align-items:flex-end;">
@@ -5097,7 +5099,7 @@ const i18n = {
     select_region: '١. پارێزگا هەڵبژێرە',
     select_qaza: '٢. قەزا هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان ناحیەیت هەڵیمەبژێرە)',
     select_nahya: '٣. ناحیە هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان قەزایت هەڵیمەبژێرە)',
-    exact_addr: 'ناونیشانی ورد', exact_addr_ph: 'نموونە: گەڕەک، شەقام، کۆڵان، نزیک شوێنی دیار', ai_assistant_btn: 'بۆ پرسیارکردن لە کێشەی ئامێرەکەت و دۆزینەوەی پارچەی پێویست لەناو سایتەکە کلیک لێرە بکە', ai_modal_title: 'یاریدەدەری زیرەکی Gemini AI (نووسین، قسە، وێنە، ڤیدیۆ)', ai_welcome_msg: 'سڵاو! کێشەی سەلاجە، سپلیت، جلشۆر یان قاپشۆرەکەت بە نووسین، دەنگ، وێنە یان ڤیدیۆیەکی کورت بنێرە تا پارچە گونجاوەکەت بۆ بدۆزمەوە.', ai_input_ph: 'کێشەکەت یان ناوی پارچەکە بنووسە...', ai_btn_voice: '🎤 قسە', ai_btn_image: '📷 وێنە', ai_btn_video: '🎥 ڤیدیۆ', ai_btn_send: 'ناردن', ai_listening: '🎙️ گوێم گرتووە، قسە بکە...', ai_thinking: '⏳ خەریکی شیکارکردنە...', ai_read_aloud: '🔊 خوێندنەوە', ai_matched_parts: '🛒 پارچە هاوشێوەکان لە دوکان:', ai_backend_note: 'ℹ️ بۆ وەڵامدانەوەی تەواوی Gemini AI پێویستە بەشی geminiAssistant لە cod.gs و کلیلی GEMINI_API_KEY چالاک بکرێت؛ لە ئێستادا گەڕانی خۆکاری ناو کۆگاکە کار دەکات.', sent_order_banner_title: 'داواکاری نێردراوە و لیستەکە لە سەبەتەدا ماوە', sent_order_banner_sub: 'دەتوانیت دووبارە داوای بکەیتەوە یان ڕەشی بکەیتەوە', btn_cust_gps: '📡 وەرگرتنی لوکەیشنی ئێستام (GPS)', btn_cust_map_pin: '📍 دیاریکردن لەسەر نەخشەی سەتەلایت', btn_clear_cust_gps: '✕ لابردنی پین', map_pin_hint: 'پەنجە بدە لەسەر نەخشەکە یان پینەکە ڕابکێشە بۆ ڕێک ئەو شوێنەی دەتەوێت.', map_pin_btn_gps: '📡 بردنە سەر GPSـی ئێستام', map_pin_btn_shop: '🏪 بردنە سەر دوکان', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆی کاڵاکان بە دینار',
+    exact_addr: 'ناونیشانی ورد', exact_addr_ph: 'نموونە: گەڕەک، شەقام، کۆڵان، نزیک شوێنی دیار', ai_assistant_btn: 'بۆ پرسیارکردن لە کێشەی ئامێرەکەت و دۆزینەوەی پارچەی پێویست لەناو سایتەکە کلیک لێرە بکە', ai_modal_title: 'یاریدەدەری زیرەکی Gemini AI (نووسین، قسە، وێنە، ڤیدیۆ)', ai_welcome_msg: 'سڵاو! کێشەی سەلاجە، سپلیت، جلشۆر یان قاپشۆرەکەت بە نووسین، دەنگ، وێنە یان ڤیدیۆیەکی کورت بنێرە تا پارچە گونجاوەکەت بۆ بدۆزمەوە.', ai_input_ph: 'کێشەکەت یان ناوی پارچەکە بنووسە...', ai_btn_voice: '🎤 قسە', ai_btn_image: '📷 وێنە', ai_btn_camera: '📷 کامێرا', ai_btn_gallery: '🖼️ گەلەری', ai_btn_video: '🎥 ڤیدیۆ', ai_btn_send: 'ناردن', ai_listening: '🎙️ گوێم گرتووە، قسە بکە...', ai_thinking: '⏳ خەریکی شیکارکردنە...', ai_read_aloud: '🔊 خوێندنەوە', ai_matched_parts: '🛒 پارچە هاوشێوەکان لە دوکان:', ai_backend_note: 'ℹ️ بۆ وەڵامدانەوەی تەواوی Gemini AI پێویستە بەشی geminiAssistant لە cod.gs و کلیلی GEMINI_API_KEY چالاک بکرێت؛ لە ئێستادا گەڕانی خۆکاری ناو کۆگاکە کار دەکات.', sent_order_banner_title: 'داواکاری نێردراوە و لیستەکە لە سەبەتەدا ماوە', sent_order_banner_sub: 'دەتوانیت دووبارە داوای بکەیتەوە یان ڕەشی بکەیتەوە', btn_cust_gps: '📡 وەرگرتنی لوکەیشنی ئێستام (GPS)', btn_cust_map_pin: '📍 دیاریکردن لەسەر نەخشەی سەتەلایت', btn_clear_cust_gps: '✕ لابردنی پین', map_pin_hint: 'پەنجە بدە لەسەر نەخشەکە یان پینەکە ڕابکێشە بۆ ڕێک ئەو شوێنەی دەتەوێت.', map_pin_btn_gps: '📡 بردنە سەر GPSـی ئێستام', map_pin_btn_shop: '🏪 بردنە سەر دوکان', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆی کاڵاکان بە دینار',
     usd_subtotal_lbl: 'کۆی کاڵاکان بە دۆلار', shipping_lbl: 'نرخی گەیاندن (بە دینار)',
     delivery_time_lbl: 'کاتی گەیشتن',
     delivery_day_night_note: '⏰ تێبینی: تکایە پێش ئەوەی ناونیشان بنووسی، ئایا دەتوانی لە هەمان ناونیشان داواکارییەکەت وەربگری؟ چونکە کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو، کاڵاکە بۆ هەمان ناونیشان دێت.',
@@ -5167,7 +5169,7 @@ const i18n = {
     select_region: '١. پارێزگەهێ هەلبژێرە',
     select_qaza: '٢. قەزایێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان ناحیێ بی هەلنەبژێرە)',
     select_nahya: '٣. ناحیێ هەلبژێرە (ئەگەر ئاکنجیێ سەنتەرێ پارێزگەهێ یان قەزایێ بی هەلنەبژێرە)',
-    exact_addr: 'ناڤونیشانێ هویر', exact_addr_ph: 'نموونە: تاخ، جادە، کۆلان، نێزیک جهەکێ دیار', ai_assistant_btn: 'بۆ پرسیارکرن ل دۆر ئاریشەیا ئامیرێ خۆ و دیتنا پارچەیا پێدڤی د ناڤ سایتێ دا کلیک ل ڤێرە بکە', ai_modal_title: 'هاریکارێ زیرەک یێ Gemini AI (نڤیسین، ئاخفتن، وێنە، ڤیدیۆ)', ai_welcome_msg: 'سلاڤ! ئاریشەیا سەلاجە، سپلیت، جلشۆر یان قاپشۆرێ خۆ ب نڤیسین، دەنگ، وێنە یان ڤیدیۆیەکا کورت بهنێرە دا پارچەیا گونجای بۆ تە ببینم.', ai_input_ph: 'ئاریشەیا خۆ یان ناڤێ پارچەیێ بنڤیسە...', ai_btn_voice: '🎤 دەنگ', ai_btn_image: '📷 وێنە', ai_btn_video: '🎥 ڤیدیۆ', ai_btn_send: 'هنارتن', ai_listening: '🎙️ گوهێ من یێ ل تە، باخڤە...', ai_thinking: '⏳ د شیکارکرنێ دایە...', ai_read_aloud: '🔊 خاندن', ai_matched_parts: '🛒 پارچەیێن وەکهەڤ د دوکانێ دا:', ai_backend_note: 'ℹ️ بۆ بەرسڤدانا تمام یا Gemini AI پێدڤیە بەشێ geminiAssistant د cod.gs دا و کلیلێ GEMINI_API_KEY بهێتە چالاککرن؛ نوکە لێگەڕیانا ئۆتۆماتیکی یا کۆگای کار دکەت.', sent_order_banner_title: 'داخوازی هاتییە هنارتن و لیست د سەبەتێ دا مایە', sent_order_banner_sub: 'دشیێی دووبارە داخوازیێ بکەی یان ژێ ببەی', btn_cust_gps: '📡 وەرگرتنا لۆکەیشنێ من یێ نوکە (GPS)', btn_cust_map_pin: '📍 دیارکرن ل سەر نەخشێ سەتەلایتی', btn_clear_cust_gps: '✕ لادانا پینی', map_pin_hint: 'پەنجێ ل سەر نەخشێ بدە یان پینی رابکێشە بۆ جهێ تە دڤێت.', map_pin_btn_gps: '📡 برنە سەر GPSـێ من یێ نوکە', map_pin_btn_shop: '🏪 برنە سەر دوکانێ', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆما کەلوپەلان ب دیناری',
+    exact_addr: 'ناڤونیشانێ هویر', exact_addr_ph: 'نموونە: تاخ، جادە، کۆلان، نێزیک جهەکێ دیار', ai_assistant_btn: 'بۆ پرسیارکرن ل دۆر ئاریشەیا ئامیرێ خۆ و دیتنا پارچەیا پێدڤی د ناڤ سایتێ دا کلیک ل ڤێرە بکە', ai_modal_title: 'هاریکارێ زیرەک یێ Gemini AI (نڤیسین، ئاخفتن، وێنە، ڤیدیۆ)', ai_welcome_msg: 'سلاڤ! ئاریشەیا سەلاجە، سپلیت، جلشۆر یان قاپشۆرێ خۆ ب نڤیسین، دەنگ، وێنە یان ڤیدیۆیەکا کورت بهنێرە دا پارچەیا گونجای بۆ تە ببینم.', ai_input_ph: 'ئاریشەیا خۆ یان ناڤێ پارچەیێ بنڤیسە...', ai_btn_voice: '🎤 دەنگ', ai_btn_image: '📷 وێنە', ai_btn_camera: '📷 کامێرا', ai_btn_gallery: '🖼️ گەلەری', ai_btn_video: '🎥 ڤیدیۆ', ai_btn_send: 'هنارتن', ai_listening: '🎙️ گوهێ من یێ ل تە، باخڤە...', ai_thinking: '⏳ د شیکارکرنێ دایە...', ai_read_aloud: '🔊 خاندن', ai_matched_parts: '🛒 پارچەیێن وەکهەڤ د دوکانێ دا:', ai_backend_note: 'ℹ️ بۆ بەرسڤدانا تمام یا Gemini AI پێدڤیە بەشێ geminiAssistant د cod.gs دا و کلیلێ GEMINI_API_KEY بهێتە چالاککرن؛ نوکە لێگەڕیانا ئۆتۆماتیکی یا کۆگای کار دکەت.', sent_order_banner_title: 'داخوازی هاتییە هنارتن و لیست د سەبەتێ دا مایە', sent_order_banner_sub: 'دشیێی دووبارە داخوازیێ بکەی یان ژێ ببەی', btn_cust_gps: '📡 وەرگرتنا لۆکەیشنێ من یێ نوکە (GPS)', btn_cust_map_pin: '📍 دیارکرن ل سەر نەخشێ سەتەلایتی', btn_clear_cust_gps: '✕ لادانا پینی', map_pin_hint: 'پەنجێ ل سەر نەخشێ بدە یان پینی رابکێشە بۆ جهێ تە دڤێت.', map_pin_btn_gps: '📡 برنە سەر GPSـێ من یێ نوکە', map_pin_btn_shop: '🏪 برنە سەر دوکانێ', map_pin_btn_close: 'داخستن', iqd_subtotal_lbl: 'کۆما کەلوپەلان ب دیناری',
     usd_subtotal_lbl: 'کۆما کەلوپەلان ب دۆلاری', shipping_lbl: 'بهایێ گەهاندنێ (ب دیناری)',
     delivery_time_lbl: 'دەمێ گەهشتنێ',
     delivery_day_night_note: '⏰ تێبینی: هیڤیە بەری ناڤونیشانی بنڤیسی، ئایا دشیێی ل هەمان ناڤونیشان داخوازییا خۆ وەربگری؟ چونکە دەمێ گەهشتنێ دیارکری نینە کو ب رۆژ دگەهیت یان ب شەڤ، کەلوپەل بۆ هەمان ناڤونیشان دێن.',
@@ -5237,7 +5239,7 @@ const i18n = {
     select_region: '١. اختر المحافظة',
     select_qaza: '٢. اختر القضاء (اتركه فارغاً إذا كنت من مركز المحافظة أو ناحية)',
     select_nahya: '٣. اختر الناحية (اتركه فارغاً إذا كنت من مركز المحافظة أو قضاء)',
-    exact_addr: 'العنوان التفصيلي', exact_addr_ph: 'مثال: الحي، الشارع، الزقاق، قرب معلم بارز', ai_assistant_btn: 'للسؤال عن عطل جهازك وإيجاد القطعة المناسبة داخل الموقع اضغط هنا', ai_modal_title: 'مساعد Gemini AI الذكي (نص، صوت، صورة، فيديو)', ai_welcome_msg: 'مرحباً! أرسل مشكلة الثلاجة أو السبلت أو الغسالة أو الجلاية عبر النص أو الصوت أو صورة أو فيديو قصير وسأساعدك في إيجاد القطعة المناسبة.', ai_input_ph: 'اكتب المشكلة أو اسم القطعة...', ai_btn_voice: '🎤 صوت', ai_btn_image: '📷 صورة', ai_btn_video: '🎥 فيديو', ai_btn_send: 'إرسال', ai_listening: '🎙️ جارٍ الاستماع، تفضل بالتحدث...', ai_thinking: '⏳ جارٍ التحليل...', ai_read_aloud: '🔊 قراءة', ai_matched_parts: '🛒 قطع مطابقة في المتجر:', ai_backend_note: 'ℹ️ لتفعيل ردود Gemini AI الكاملة يرجى إضافة دالة geminiAssistant في cod.gs ومفتاح GEMINI_API_KEY؛ حالياً يعمل البحث الذكي داخل المتجر.', sent_order_banner_title: 'تم إرسال الطلب ولا تزال القائمة في السلة', sent_order_banner_sub: 'يمكنك إعادة الطلب أو مسح القائمة', btn_cust_gps: '📡 تحديد موقعي الحالي (GPS)', btn_cust_map_pin: '📍 تحديد الموقع على خريطة القمر الصناعي', btn_clear_cust_gps: '✕ إزالة الدبوس', map_pin_hint: 'اضغط على الخريطة أو اسحب الدبوس إلى موقعك الدقيق.', map_pin_btn_gps: '📡 الانتقال إلى موقعي (GPS)', map_pin_btn_shop: '🏪 الانتقال إلى المحل', map_pin_btn_close: 'إغلاق', iqd_subtotal_lbl: 'مجموع المواد بالدينار',
+    exact_addr: 'العنوان التفصيلي', exact_addr_ph: 'مثال: الحي، الشارع، الزقاق، قرب معلم بارز', ai_assistant_btn: 'للسؤال عن عطل جهازك وإيجاد القطعة المناسبة داخل الموقع اضغط هنا', ai_modal_title: 'مساعد Gemini AI الذكي (نص، صوت، صورة، فيديو)', ai_welcome_msg: 'مرحباً! أرسل مشكلة الثلاجة أو السبلت أو الغسالة أو الجلاية عبر النص أو الصوت أو صورة أو فيديو قصير وسأساعدك في إيجاد القطعة المناسبة.', ai_input_ph: 'اكتب المشكلة أو اسم القطعة...', ai_btn_voice: '🎤 صوت', ai_btn_image: '📷 صورة', ai_btn_camera: '📷 كاميرا', ai_btn_gallery: '🖼️ المعرض', ai_btn_video: '🎥 فيديو', ai_btn_send: 'إرسال', ai_listening: '🎙️ جارٍ الاستماع، تفضل بالتحدث...', ai_thinking: '⏳ جارٍ التحليل...', ai_read_aloud: '🔊 قراءة', ai_matched_parts: '🛒 قطع مطابقة في المتجر:', ai_backend_note: 'ℹ️ لتفعيل ردود Gemini AI الكاملة يرجى إضافة دالة geminiAssistant في cod.gs ومفتاح GEMINI_API_KEY؛ حالياً يعمل البحث الذكي داخل المتجر.', sent_order_banner_title: 'تم إرسال الطلب ولا تزال القائمة في السلة', sent_order_banner_sub: 'يمكنك إعادة الطلب أو مسح القائمة', btn_cust_gps: '📡 تحديد موقعي الحالي (GPS)', btn_cust_map_pin: '📍 تحديد الموقع على خريطة القمر الصناعي', btn_clear_cust_gps: '✕ إزالة الدبوس', map_pin_hint: 'اضغط على الخريطة أو اسحب الدبوس إلى موقعك الدقيق.', map_pin_btn_gps: '📡 الانتقال إلى موقعي (GPS)', map_pin_btn_shop: '🏪 الانتقال إلى المحل', map_pin_btn_close: 'إغلاق', iqd_subtotal_lbl: 'مجموع المواد بالدينار',
     usd_subtotal_lbl: 'مجموع المواد بالدولار', shipping_lbl: 'أجور التوصيل (بالدينار)',
     delivery_time_lbl: 'مدة الوصول',
     delivery_day_night_note: '⏰ ملاحظة: يرجى قبل كتابة العنوان التأكد من قدرتك على استلام الطلب في نفس العنوان، لأن وقت الوصول غير محدد سواء كان نهاراً أو ليلاً وسيتم إيصال الطلب إلى نفس العنوان.',
@@ -5307,7 +5309,7 @@ const i18n = {
     select_region: '1. Select Governorate',
     select_qaza: '2. Select District / Qaza (Leave empty if Governorate Center or Subdistrict)',
     select_nahya: '3. Select Subdistrict / Nahya (Leave empty if Governorate Center or District)',
-    exact_addr: 'Exact Address', exact_addr_ph: 'Example: neighborhood, street, alley, near a landmark', ai_assistant_btn: 'Click here to ask about your appliance issue & find the needed part on the site', ai_modal_title: 'Gemini AI Smart Assistant (Text, Voice, Image, Video)', ai_welcome_msg: 'Hello! Describe your fridge, AC, washer, or dishwasher issue using text, voice, a photo, or a short video and I will help find the right part.', ai_input_ph: 'Type the issue or part name...', ai_btn_voice: '🎤 Voice', ai_btn_image: '📷 Image', ai_btn_video: '🎥 Video', ai_btn_send: 'Send', ai_listening: '🎙️ Listening, please speak...', ai_thinking: '⏳ Analyzing...', ai_read_aloud: '🔊 Listen', ai_matched_parts: '🛒 Matching parts in shop:', ai_backend_note: 'ℹ️ To enable full Gemini AI replies, add geminiAssistant to cod.gs and set GEMINI_API_KEY; local shop matching is active now.', sent_order_banner_title: 'Order sent and the list remains in your cart', sent_order_banner_sub: 'You can reorder again or clear the list', btn_cust_gps: '📡 Get My Current Location (GPS)', btn_cust_map_pin: '📍 Pin Location on Satellite Map', btn_clear_cust_gps: '✕ Clear Pin', map_pin_hint: 'Tap on the map or drag the pin to your exact location.', map_pin_btn_gps: '📡 Go to My GPS', map_pin_btn_shop: '🏪 Go to Shop', map_pin_btn_close: 'Close', iqd_subtotal_lbl: 'Items Subtotal (IQD)',
+    exact_addr: 'Exact Address', exact_addr_ph: 'Example: neighborhood, street, alley, near a landmark', ai_assistant_btn: 'Click here to ask about your appliance issue & find the needed part on the site', ai_modal_title: 'Gemini AI Smart Assistant (Text, Voice, Image, Video)', ai_welcome_msg: 'Hello! Describe your fridge, AC, washer, or dishwasher issue using text, voice, a photo, or a short video and I will help find the right part.', ai_input_ph: 'Type the issue or part name...', ai_btn_voice: '🎤 Voice', ai_btn_image: '📷 Image', ai_btn_camera: '📷 Camera', ai_btn_gallery: '🖼️ Gallery', ai_btn_video: '🎥 Video', ai_btn_send: 'Send', ai_listening: '🎙️ Listening, please speak...', ai_thinking: '⏳ Analyzing...', ai_read_aloud: '🔊 Listen', ai_matched_parts: '🛒 Matching parts in shop:', ai_backend_note: 'ℹ️ To enable full Gemini AI replies, add geminiAssistant to cod.gs and set GEMINI_API_KEY; local shop matching is active now.', sent_order_banner_title: 'Order sent and the list remains in your cart', sent_order_banner_sub: 'You can reorder again or clear the list', btn_cust_gps: '📡 Get My Current Location (GPS)', btn_cust_map_pin: '📍 Pin Location on Satellite Map', btn_clear_cust_gps: '✕ Clear Pin', map_pin_hint: 'Tap on the map or drag the pin to your exact location.', map_pin_btn_gps: '📡 Go to My GPS', map_pin_btn_shop: '🏪 Go to Shop', map_pin_btn_close: 'Close', iqd_subtotal_lbl: 'Items Subtotal (IQD)',
     usd_subtotal_lbl: 'Items Subtotal (USD)', shipping_lbl: 'Delivery Fee (IQD)',
     delivery_time_lbl: 'Delivery Time',
     delivery_day_night_note: '⏰ Note: Before entering your address, please make sure you can receive your order at the same address, because the exact arrival time (day or night) is not fixed and the item will be delivered to that same address.',
@@ -17379,6 +17381,24 @@ function _compressImageFileToJpegBase64(file, maxSide, quality) {
   });
 }
 
+async function handleAiGalleryPicked(ev) {
+  const files = Array.from(ev.target?.files || []).slice(0, 4);
+  ev.target.value = '';
+  if (!files.length) return;
+  try {
+    _aiSetStatus('🖼️ ...');
+    for (const file of files) {
+      if (_aiState.attachments.length >= 6) break;
+      const c = await _compressImageFileToJpegBase64(file, 960, 0.78);
+      _aiState.attachments.push({ kind: 'image', mimeType: c.mimeType, dataBase64: c.dataBase64, previewUrl: c.previewUrl, label: file.name || 'image' });
+    }
+    _renderAiAttachments();
+    _aiSetStatus('');
+  } catch (e) {
+    _aiSetStatus('⚠️ نەتوانرا وێنەکە بخوێنرێتەوە', '#b91c1c');
+  }
+}
+
 async function handleAiImagePicked(ev) {
   const file = ev.target?.files?.[0];
   ev.target.value = '';
@@ -17635,11 +17655,15 @@ async function sendAiAssistantMessage() {
     appsScriptUrl = (cfg.otpEndpoint || '').trim();
   } catch (e) {}
 
+  const _isGreeting = /^(سڵاو|سلاو|سلام|مرحبا|هلا|اهلا|أهلا|hi|hello|hey|salam|slaw|choni|چۆنی|چۆنیت)(\s|!|\?|\.|$)/i.test(promptText);
   try {
     if (!appsScriptUrl) throw new Error('missing_endpoint');
+    const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 12000) : null;
     const resp = await fetch(appsScriptUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      signal: _ctrl ? _ctrl.signal : undefined,
       body: JSON.stringify({
         action: 'geminiAssistant',
         lang: currentLang || 'ckb',
@@ -17649,6 +17673,7 @@ async function sendAiAssistantMessage() {
         history: recentHistory
       })
     });
+    if (_timer) clearTimeout(_timer);
     const data = await resp.json();
     if (data && data.ok && data.reply) {
       let matched = localMatches;
@@ -17664,9 +17689,20 @@ async function sendAiAssistantMessage() {
     throw new Error(data?.error || 'backend_not_ready');
   } catch (e) {
     const fallbackNote = _aiT('ai_backend_note', 'ℹ️ بۆ وەڵامدانەوەی تەواوی Gemini AI پێویستە بەشی geminiAssistant لە cod.gs چالاک بکرێت.');
-    const reply = localMatches.length
-      ? fallbackNote + '\n\n' + _aiT('ai_matched_parts', '🛒 پارچە هاوشێوەکان لە دوکان:')
-      : fallbackNote;
+    let reply = '';
+    if (_isGreeting && !localMatches.length) {
+      const greetMap = {
+        ckb: 'سڵاو و بەخێربێیت! 👋\nدەتوانیت ناوی پارچەکە یان کێشەی سەلاجە/سپلیت/جلشۆر بنووسیت، بە دەنگ قسە بکەیت، یان وێنە و ڤیدیۆ بنێریت تا پارچە گونجاوەکەت بۆ بدۆزمەوە.\n\n' + fallbackNote,
+        kmr: 'سلاڤ و بخێر هاتی! 👋\nدشیێی ناڤێ پارچەیێ یان ئاریشەیا ئامیرێ خۆ بنڤیسی، ب دەنگی باخڤی، یان وێنە و ڤیدیۆ بهنێری دا پارچەیا گونجای بۆ تە ببینم.\n\n' + fallbackNote,
+        ar: 'مرحباً وأهلاً بك! 👋\nيمكنك كتابة اسم القطعة أو عطل الجهاز، أو التحدث بالصوت، أو إرسال صورة أو فيديو للعثور على القطعة المناسبة.\n\n' + fallbackNote,
+        en: 'Hello and welcome! 👋\nYou can type your part name or appliance issue, speak by voice, or send a photo/video to find the right part.\n\n' + fallbackNote
+      };
+      reply = greetMap[currentLang] || greetMap.ckb;
+    } else if (localMatches.length) {
+      reply = fallbackNote + '\n\n' + _aiT('ai_matched_parts', '🛒 پارچە هاوشێوەکان لە دوکان:');
+    } else {
+      reply = fallbackNote;
+    }
     _aiAppendMsg('bot', reply, localMatches, []);
     _aiSetStatus('');
   } finally {
