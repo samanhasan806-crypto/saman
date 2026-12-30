@@ -17516,25 +17516,50 @@ function toggleAiVoiceInput() {
 
 let _aiActiveSpeakBtn = null;
 
-function _pickPreferredMaleVoice(targetLang) {
+function _pickPreferredFemaleVoice(targetLang) {
   try {
     const voices = (window.speechSynthesis && window.speechSynthesis.getVoices) ? window.speechSynthesis.getVoices() : [];
     if (!voices || !voices.length) return null;
     const isEn = targetLang === 'en';
     const langPrefix = isEn ? 'en' : 'ar';
-    const maleRe = /(male|david|mark|george|daniel|tarik|maged|naayf|bassam|hamed|shakir|majed|omar|ali|ahmad|mohammed|alex|fred|bruce|gordon|rishi|richard|james|thomas|paul|john|guy|christopher|eric|ryan|roger|steffan|ar-xa-x-arc|ar-xa-x-are|ar-xa-x-arn|ar-001.*male)/i;
-    const femaleRe = /(female|zira|samantha|victoria|karen|laila|salma|mariam|hoda|zeina|fatima|noor|sara|amira|rana|susan|helen|aria|jenny|michelle|nancy|moira|tessa|fiona|ar-xa-x-ard|ar-xa-x-arz|ar-xa-x-ara|ar-xa-x-arm|ar-xa-x-arw|salma|zariyah)/i;
+    const femaleRe = /(female|sara|salma|laila|mariam|hoda|zeina|fatima|noor|amira|rana|zariyah|layla|samantha|victoria|karen|zira|aria|jenny|michelle|nancy|helen|natural|neural|ar-xa-x-ard|ar-xa-x-arz|ar-xa-x-ara|ar-xa-x-arm|ar-xa-x-arw)/i;
+    const maleRe = /(male|david|mark|george|daniel|tarik|maged|naayf|bassam|hamed|shakir|majed|omar|ali|ahmad|mohammed|alex|fred|bruce|gordon|rishi|richard|james|thomas|paul|john|guy|christopher|eric|ryan|roger|steffan|ar-xa-x-arc|ar-xa-x-are|ar-xa-x-arn)/i;
     const sameLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(langPrefix));
-    const maleSame = sameLang.find(v => maleRe.test(v.name || '') && !femaleRe.test(v.name || ''));
-    if (maleSame) return maleSame;
-    const notFemaleSame = sameLang.find(v => !femaleRe.test(v.name || ''));
-    if (notFemaleSame) return notFemaleSame;
+    const femaleSame = sameLang.find(v => femaleRe.test(v.name || '') && !maleRe.test(v.name || ''));
+    if (femaleSame) return femaleSame;
+    const notMaleSame = sameLang.find(v => !maleRe.test(v.name || ''));
+    if (notMaleSame) return notMaleSame;
     if (sameLang.length) return sameLang[0];
-    const anyMale = voices.find(v => maleRe.test(v.name || '') && !femaleRe.test(v.name || ''));
-    return anyMale || null;
+    const anyFemale = voices.find(v => femaleRe.test(v.name || '') && !maleRe.test(v.name || ''));
+    return anyFemale || null;
   } catch (e) {
     return null;
   }
+}
+
+function _prepareTextForSpeech(rawText, lang) {
+  let s = String(rawText || '');
+  // Remove markdown asterisks, URLs, and emojis so TTS never reads symbol names in Arabic
+  s = s
+    .replace(/\*+/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (lang === 'ckb' || lang === 'kmr') {
+    // Normalize Kurdish-only letters so Arabic TTS engines pronounce them smoothly without glitches
+    s = s
+      .replace(/ڕ/g, 'ر')
+      .replace(/ڵ/g, 'ل')
+      .replace(/ۆ/g, 'و')
+      .replace(/ێ/g, 'ي')
+      .replace(/ە/g, 'ه')
+      .replace(/ڤ/g, 'ف')
+      .replace(/پ/g, 'ب')
+      .replace(/گ/g, 'ك')
+      .replace(/چ/g, 'تش');
+  }
+  return s.slice(0, 800);
 }
 
 function stopAiSpeech() {
@@ -17558,14 +17583,15 @@ function speakAiText(text, btnEl) {
       return;
     }
     stopAiSpeech();
-    const cleanSpoken = String(text).replace(/\*+/g, '').slice(0, 800);
+    const cleanSpoken = _prepareTextForSpeech(text, currentLang);
+    if (!cleanSpoken) return;
     const u = new SpeechSynthesisUtterance(cleanSpoken);
     u.lang = currentLang === 'en' ? 'en-US' : (currentLang === 'ar' ? 'ar-SA' : 'ar-IQ');
-    const maleVoice = _pickPreferredMaleVoice(currentLang);
-    if (maleVoice) u.voice = maleVoice;
-    // Use natural, pleasant pitch: warm male if installed, smooth natural female otherwise (no distortion)
-    u.pitch = maleVoice ? 0.94 : 1.02;
-    u.rate = maleVoice ? 0.96 : 0.98;
+    const femaleVoice = _pickPreferredFemaleVoice(currentLang);
+    if (femaleVoice) u.voice = femaleVoice;
+    // Soft, gentle, pleasant female tone
+    u.pitch = 1.08;
+    u.rate = 0.96;
 
     const stopLabelMap = { ckb: '⏹️ وەستاندن', kmr: '⏹️ ڕاوەستاندن', ar: '⏹️ إيقاف', en: '⏹️ Stop' };
     if (btnEl) {
@@ -17869,7 +17895,7 @@ async function sendAiAssistantMessage() {
   if (state.mapLocation) _shopInfoLines.push('Map link: ' + state.mapLocation);
   const _shopContextPrompt = _shopInfoLines.length
     ? ('[REAL SHOP CONTACT INFO — use ONLY these exact details when asked about phone/WhatsApp/address/social links; NEVER invent or guess any other phone number or link:\n' +
-       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply ONLY in ' + (currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic' : (currentLang === 'kmr' ? 'Badini Kurdish' : 'Sorani Kurdish'))) + '. Customer question: ' + promptText)
+       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply ONLY in ' + (currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic' : (currentLang === 'kmr' ? 'pure, natural Badini Kurdish without mixing Arabic sentences' : 'pure, natural Sorani Kurdish without mixing unnecessary Arabic words or sentences'))) + '. Customer question: ' + promptText)
     : promptText;
 
   const _isGreeting = /^(سڵاو|سلاو|سلام|مرحبا|هلا|اهلا|أهلا|hi|hello|hey|salam|slaw|choni|چۆنی|چۆنیت)(\s|!|\?|\.|$)/i.test(promptText);
