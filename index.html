@@ -3060,6 +3060,9 @@
         <label class="form-label" data-t="select_nahya">٣. ناحیە هەڵبژێرە (ئەگەر خەڵکی سەنتەری پارێزگا یان قەزایت هەڵیمەبژێرە)</label>
         <select id="nahyaSelect" class="form-input" onchange="onNahyaChange()"></select>
       </div>
+      <div class="delivery-shift-warning" id="deliveryDayNightNotice" data-t="delivery_day_night_note" style="margin-bottom:8px; line-height:1.6;">
+        ⏰ تێبینی: تکایە پێش ئەوەی ناونیشان بنووسی، ئایا دەتوانی لە هەمان ناونیشان داواکارییەکەت وەربگری؟ چونکە کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو، کاڵاکە بۆ هەمان ناونیشان دێت.
+      </div>
       <div class="form-group">
         <label class="form-label" data-t="exact_addr">ناونیشانی ورد</label>
         <input id="custAddr" class="form-input" placeholder="نموونە: گەڕەک، شەقام، کۆڵان، نزیک شوێنی دیار">
@@ -3090,10 +3093,8 @@
           <span data-t="delivery_time_lbl">کاتی گەیشتن</span>:
           <strong id="deliveryDaysText"></strong>
         </div>
-        <div style="font-size:12px; color:var(--muted); margin-top:2px;" id="deliveryTimeNote"></div>
-        <div class="delivery-shift-warning" id="deliveryDayNightNotice" data-t="delivery_day_night_note">
-          ⏰ تێبینی: کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو.
-        </div>
+        <div style="font-size:12px; color:var(--muted); margin-top:4px; line-height:1.65; background:rgba(15,118,110,0.06); border:1px solid rgba(15,118,110,0.18); border-radius:8px; padding:7px 9px;" id="deliveryTimeNote"></div>
+
         <div id="cartCombinedGrandRow" class="cart-total-row grand-line">
           <span data-t="grand_total_lbl">کۆی گشتی</span>:
           <strong id="grandTotalText">0</strong>
@@ -5067,7 +5068,7 @@ const i18n = {
     exact_addr: 'ناونیشانی ورد', iqd_subtotal_lbl: 'کۆی کاڵاکان بە دینار',
     usd_subtotal_lbl: 'کۆی کاڵاکان بە دۆلار', shipping_lbl: 'نرخی گەیاندن (بە دینار)',
     delivery_time_lbl: 'کاتی گەیشتن',
-    delivery_day_night_note: '⏰ تێبینی: کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو.',
+    delivery_day_night_note: '⏰ تێبینی: تکایە پێش ئەوەی ناونیشان بنووسی، ئایا دەتوانی لە هەمان ناونیشان داواکارییەکەت وەربگری؟ چونکە کاتی گەیشتن دیاریکراو نییە کە بە ڕۆژ دەگات یان بە شەو، کاڵاکە بۆ هەمان ناونیشان دێت.',
     grand_total_lbl: 'کۆی گشتی',
     send_wa: 'ناردن بۆ واتسئاپ (خۆکار)', send_msg: 'ڕاستەوخۆ بۆ مەسنجەری پەیج',
     msg_guide_title: '⚡ ناردنی داواکاری بۆ مەسنجەر',
@@ -5137,7 +5138,7 @@ const i18n = {
     exact_addr: 'ناڤونیشانێ هویر', iqd_subtotal_lbl: 'کۆما کەلوپەلان ب دیناری',
     usd_subtotal_lbl: 'کۆما کەلوپەلان ب دۆلاری', shipping_lbl: 'بهایێ گەهاندنێ (ب دیناری)',
     delivery_time_lbl: 'دەمێ گەهشتنێ',
-    delivery_day_night_note: '⏰ تێبینی: دەمێ گەهشتنێ دیارکری نینە کو ب رۆژ دگەهیت یان ب شەڤ.',
+    delivery_day_night_note: '⏰ تێبینی: هیڤیە بەری ناڤونیشانی بنڤیسی، ئایا دشیێی ل هەمان ناڤونیشان داخوازییا خۆ وەربگری؟ چونکە دەمێ گەهشتنێ دیارکری نینە کو ب رۆژ دگەهیت یان ب شەڤ، کەلوپەل بۆ هەمان ناڤونیشان دێن.',
     grand_total_lbl: 'کۆما گشتی',
     send_wa: 'هنارتن بۆ واتسئاپی (ئۆتۆماتیکی)', send_msg: 'راستەوخۆ بۆ مەسنجەرێ پەیجی',
     msg_guide_title: '⚡ هنارتنا داخوازیێ بۆ مەسنجەری',
@@ -5207,7 +5208,7 @@ const i18n = {
     exact_addr: 'العنوان التفصيلي', iqd_subtotal_lbl: 'مجموع المواد بالدينار',
     usd_subtotal_lbl: 'مجموع المواد بالدولار', shipping_lbl: 'أجور التوصيل (بالدينار)',
     delivery_time_lbl: 'مدة الوصول',
-    delivery_day_night_note: '⏰ ملاحظة: وقت الوصول غير محدد سواء كان نهاراً أو ليلاً.',
+    delivery_day_night_note: '⏰ ملاحظة: يرجى قبل كتابة العنوان التأكد من قدرتك على استلام الطلب في نفس العنوان، لأن وقت الوصول غير محدد سواء كان نهاراً أو ليلاً وسيتم إيصال الطلب إلى نفس العنوان.',
     grand_total_lbl: 'المجموع الكلي',
     send_wa: 'إرسال إلى واتساب (تلقائي)', send_msg: 'إرسال مباشر إلى ماسنجر الصفحة',
     msg_guide_title: '⚡ إرسال الطلب إلى ماسنجر',
@@ -5277,7 +5278,7 @@ const i18n = {
     exact_addr: 'Exact Address', iqd_subtotal_lbl: 'Items Subtotal (IQD)',
     usd_subtotal_lbl: 'Items Subtotal (USD)', shipping_lbl: 'Delivery Fee (IQD)',
     delivery_time_lbl: 'Delivery Time',
-    delivery_day_night_note: '⏰ Note: Exact arrival time (day or night) is not fixed.',
+    delivery_day_night_note: '⏰ Note: Before entering your address, please make sure you can receive your order at the same address, because the exact arrival time (day or night) is not fixed and the item will be delivered to that same address.',
     grand_total_lbl: 'Grand Total',
     send_wa: 'Send to WhatsApp (Auto)', send_msg: 'Direct to Page Messenger',
     msg_guide_title: '⚡ Send Order to Messenger',
@@ -12118,6 +12119,7 @@ function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
   const g = inferGovKeyFromRegion(govKey, regionStr);
   const names = {
     qaladiza: { ckb: 'قەڵادزێ', kmr: 'قەلادزێ', ar: 'قلعة دزة', en: 'Qaladiza' },
+    zharawa: { ckb: 'ژاراوە', kmr: 'ژاراوە', ar: 'زاراوة', en: 'Zharawa' },
     sangasar: { ckb: 'سەنگەسەر', kmr: 'سەنگەسەر', ar: 'سنكسر', en: 'Sangasar' },
     ranya: { ckb: 'ڕانیە', kmr: 'رانیە', ar: 'رانية', en: 'Ranya' },
     chwarqurna: { ckb: 'چوارقوڕنە', kmr: 'جوارقورنە', ar: 'جوارقورنة', en: 'Chwarqurna' },
@@ -12162,39 +12164,39 @@ function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
     if (isQaladizaLocal) {
       keys = ['qaladiza'];
     } else if (isRanyaArea) {
-      keys = ['qaladiza', 'sangasar', 'ranya'];
+      keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya'];
     } else if (isDukanArea) {
-      keys = ['qaladiza', 'sangasar', 'ranya', 'dukan'];
+      keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'dukan'];
     } else {
-      keys = ['qaladiza', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah'];
+      keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah'];
     }
   } else if (g === 'halabja') {
-    keys = ['qaladiza', 'ranya', 'dukan', 'sulaymaniyah', 'saidsadiq', 'halabja'];
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah', 'saidsadiq', 'halabja'];
   } else if (g === 'erbil') {
-    keys = ['qaladiza', 'sangasar', 'ranya', 'chwarqurna', 'koya', 'erbil'];
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'chwarqurna', 'koya', 'erbil'];
   } else if (g === 'duhok') {
-    keys = ['qaladiza', 'ranya', 'koya', 'erbil', 'akre', 'duhok'];
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'koya', 'erbil', 'akre', 'duhok'];
   } else if (g === 'kirkuk') {
-    keys = ['qaladiza', 'ranya', 'dukan', 'chamchamal', 'kirkuk'];
-    borderIdx = 3;
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'dukan', 'chamchamal', 'kirkuk'];
+    borderIdx = 5;
   } else if (g === 'diyala') {
-    keys = ['qaladiza', 'sulaymaniyah', 'darbandikhan', 'kalar', 'diyala'];
-    borderIdx = 3;
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah', 'darbandikhan', 'kalar', 'diyala'];
+    borderIdx = 7;
   } else if (g === 'salahaddin') {
-    keys = ['qaladiza', 'dukan', 'chamchamal', 'kirkuk', 'tuz', 'salahaddin'];
-    borderIdx = 2;
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'dukan', 'chamchamal', 'kirkuk', 'tuz', 'salahaddin'];
+    borderIdx = 5;
   } else if (g === 'nineveh') {
-    keys = ['qaladiza', 'ranya', 'erbil', 'khabat', 'nineveh'];
-    borderIdx = 3;
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'erbil', 'khabat', 'nineveh'];
+    borderIdx = 5;
   } else if (g === 'baghdad') {
-    keys = ['qaladiza', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'tuz', 'baghdad'];
-    borderIdx = 2;
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'tuz', 'baghdad'];
+    borderIdx = 6;
   } else if (['anbar', 'babil', 'karbala', 'wasit', 'najaf'].includes(g)) {
-    keys = ['qaladiza', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'baghdad'];
-    borderIdx = 2;
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'baghdad'];
+    borderIdx = 6;
   } else {
-    keys = ['qaladiza', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'baghdad', 'babil'];
-    borderIdx = 2;
+    keys = ['qaladiza', 'zharawa', 'sangasar', 'ranya', 'dukan', 'sulaymaniyah', 'chamchamal', 'kirkuk', 'baghdad', 'babil'];
+    borderIdx = 6;
   }
 
   const stops = keys.map(lbl);
@@ -12240,6 +12242,7 @@ function buildDeliveryRouteWaypoints(govKey, qazaId, nahyaId, regionStr, lang) {
 
   const gpsCoordsMap = {
     qaladiza: getShopGpsCoords(),
+    zharawa: [36.1972, 45.0558],
     sangasar: [36.2356, 44.9714],
     ranya: [36.2564, 44.8819],
     chwarqurna: [36.2089, 44.8017],
@@ -14007,6 +14010,29 @@ function updateCartTotals() {
   document.getElementById('usdSubtotalText').textContent = formatUsdAmount(usdSubtotal);
   document.getElementById('shippingText').textContent = formatPrice(deliv.fee);
   document.getElementById('deliveryDaysText').textContent = deliv.daysText;
+  const timeNoteEl = document.getElementById('deliveryTimeNote');
+  if (timeNoteEl) {
+    const _durMs = (typeof getDeliveryDurationMsForRegion === 'function')
+      ? getDeliveryDurationMsForRegion(deliv.govKey, deliv.fullRegionLabel)
+      : 0;
+    const _totalH = Math.max(1, Math.round(_durMs / 3600000));
+    const _d = Math.floor(_totalH / 24);
+    const _h = _totalH % 24;
+    let _est = '';
+    if (currentLang === 'ar') {
+      _est = (_d > 0 ? (_d + ' يوم' + (_h > 0 ? ' و ' + _h + ' ساعة' : '')) : (_h + ' ساعة'));
+      timeNoteEl.textContent = 'يتم تسليم الطلبات للمندوب صباحاً فقط من الساعة 9 إلى 11. يبدأ المندوب بتوصيل الطلبات الساعة 12 ظهراً، ومن ذلك الوقت يصلك الطلب تقريباً بعد ' + _est + '.';
+    } else if (currentLang === 'en') {
+      _est = (_d > 0 ? (_d + ' day(s)' + (_h > 0 ? ' and ' + _h + ' hour(s)' : '')) : (_h + ' hour(s)'));
+      timeNoteEl.textContent = 'Orders are handed to the courier in the morning only, from 9:00 to 11:00 AM. The courier starts delivering at 12:00 PM noon, and from that time your order arrives in approximately ' + _est + '.';
+    } else if (currentLang === 'kmr') {
+      _est = (_d > 0 ? (_d + ' رۆژ' + (_h > 0 ? ' و ' + _h + ' سەعات' : '')) : (_h + ' سەعات'));
+      timeNoteEl.textContent = 'کەلوپەل تەنێ سپێدەهیان دھێنە دان ب مەندوبی ژ سەعات 9 بۆ 11. سەعات 12 نیڤرۆ مەندوب دەست ب گەهاندنێ دکەت، ژ وی دەمی ب نێزیکی پشتی ' + _est + ' دگەهیتە دەف تە.';
+    } else {
+      _est = (_d > 0 ? (_d + ' ڕۆژ' + (_h > 0 ? ' و ' + _h + ' سەعات' : '')) : (_h + ' سەعات'));
+      timeNoteEl.textContent = 'کاڵاکان تەنها بەیانیان دەدرێتە دەست مەندوب لە سەعات 9 بۆ 11. سەعات 12ی نیوەڕۆ مەندوب دەست دەکات بە گواستنەوەی کاڵاکان، لەو کاتەوە بە نزیکی دوای ' + _est + ' دەگاتە لای تۆ.';
+    }
+  }
 
   const totalIqdWithShipping = iqdSubtotal + deliv.fee;
   let grandStr = formatPrice(totalIqdWithShipping);
@@ -14193,6 +14219,23 @@ function submitOrder(channel) {
   const addr = (document.getElementById('custAddr').value || '').trim();
   if (!name || !phone) {
     showToast('⚠️ تکایە ناو و ژمارە مۆبایلت بنووسە');
+    return;
+  }
+  if (!addr) {
+    const addrEl = document.getElementById('custAddr');
+    if (addrEl) {
+      addrEl.focus();
+      addrEl.style.borderColor = '#dc2626';
+      addrEl.style.boxShadow = '0 0 0 3px rgba(220,38,38,0.18)';
+      setTimeout(() => { addrEl.style.borderColor = ''; addrEl.style.boxShadow = ''; }, 2600);
+    }
+    const msgMap = {
+      ckb: '⚠️ تکایە ناونیشانی ورد بنووسە بۆ ئەوەی بتوانیت لیستی کڕین بنێریت',
+      kmr: '⚠️ هیڤیە ناڤونیشانێ هویر بنڤیسە دا بشێی لیستا کرینێ بهنێری',
+      ar: '⚠️ يرجى كتابة العنوان التفصيلي لتتمكن من إرسال قائمة الطلب',
+      en: '⚠️ Please enter your exact address before submitting your order'
+    };
+    showToast(msgMap[currentLang] || msgMap.ckb);
     return;
   }
 
