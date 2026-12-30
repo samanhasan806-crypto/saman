@@ -14658,7 +14658,171 @@ async function deleteAdminOrderFolder(idsCsv, customerLabel) {
   showToast('🗑️ فایلی داواکاری بە تەواوی سڕایەوە (' + countTxt + ' داواکاری)');
 }
 
+function _ensureCustomerStatsObj() {
+  if (!state.customerStats || typeof state.customerStats !== 'object') {
+    state.customerStats = {};
+  }
+  return state.customerStats;
+}
+
+function getCustomerLifetimeStats(phoneRaw) {
+  const pk = normalizePhoneKey(phoneRaw || '');
+  const statsMap = _ensureCustomerStatsObj();
+  const saved = pk ? (statsMap[pk] || null) : null;
+  const archivedTotal = Number(saved?.archivedTotal || 0);
+  const archivedDelivered = Number(saved?.archivedDelivered || 0);
+  const archivedRejected = Number(saved?.archivedRejected || 0);
+
+  let liveTotal = 0;
+  let liveDelivered = 0;
+  let liveRejected = 0;
+  if (pk && Array.isArray(state.orders)) {
+    state.orders.forEach(o => {
+      if (normalizePhoneKey(o.customerPhone || '') === pk) {
+        liveTotal += 1;
+        if (o.outcome === 'delivered' || o.deliveredAt) liveDelivered += 1;
+        if (o.outcome === 'rejected') liveRejected += 1;
+      }
+    });
+  }
+  return {
+    phoneKey: pk,
+    archivedTotal,
+    archivedDelivered,
+    archivedRejected,
+    liveTotal,
+    liveDelivered,
+    liveRejected,
+    total: archivedTotal + liveTotal,
+    delivered: archivedDelivered + liveDelivered,
+    rejected: archivedRejected + liveRejected
+  };
+}
+
+function autoMarkDeliveredAfterTwoWeeks() {
+  if (!Array.isArray(state.orders) || !state.orders.length) return 0;
+  const TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
+  const cutoff = Date.now() - TWO_WEEKS_MS;
+  let changed = 0;
+  state.orders.forEach(o => {
+    const ts = Number(o.ts || 0);
+    if (!o.outcome && ts > 0 && ts <= cutoff) {
+      o.outcome = 'delivered';
+      o.autoDelivered = true;
+      if (!o.deliveredAt) o.deliveredAt = Date.now();
+      changed += 1;
+    }
+  });
+  if (changed > 0) {
+    saveState();
+    if (typeof pushStateToUniversalDb === 'function') {
+      try { pushStateToUniversalDb(true); } catch (e) {}
+    }
+    showToast('✅ ' + localizeDigits(changed) + ' داواکاریی دوای ٢ هەفتە خۆکار کران بە وەرگیرا');
+  }
+  return changed;
+}
+
+function pruneOldOrdersOverOneYear() {
+  if (!Array.isArray(state.orders) || !state.orders.length) return 0;
+  if (window._prunedOneYearThisSession) return 0;
+  window._prunedOneYearThisSession = true;
+
+  const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+  const cutoff = Date.now() - ONE_YEAR_MS;
+  const statsMap = _ensureCustomerStatsObj();
+
+  // Sort oldest first so archiving proceeds cleanly from oldest to newest
+  const sortedAsc = [...state.orders].sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
+  const kept = [];
+  const prunedIds = [];
+  sortedAsc.forEach(o => {
+    const ts = Number(o.ts || 0);
+    if (ts > 0 && ts < cutoff) {
+      const pk = normalizePhoneKey(o.customerPhone || '');
+      if (pk) {
+        if (!statsMap[pk]) {
+          statsMap[pk] = {
+            name: o.customerName || 'کڕیار',
+            phone: o.customerPhone || '',
+            archivedTotal: 0,
+            archivedDelivered: 0,
+            archivedRejected: 0,
+            lastOrderAt: ts
+          };
+        }
+        statsMap[pk].archivedTotal = Number(statsMap[pk].archivedTotal || 0) + 1;
+        if (o.outcome === 'delivered' || o.deliveredAt) {
+          statsMap[pk].archivedDelivered = Number(statsMap[pk].archivedDelivered || 0) + 1;
+        }
+        if (o.outcome === 'rejected') {
+          statsMap[pk].archivedRejected = Number(statsMap[pk].archivedRejected || 0) + 1;
+        }
+        if (o.customerName) statsMap[pk].name = o.customerName;
+        if (o.customerPhone) statsMap[pk].phone = o.customerPhone;
+        if (ts > Number(statsMap[pk].lastOrderAt || 0)) statsMap[pk].lastOrderAt = ts;
+      }
+      prunedIds.push(o.id);
+    } else {
+      kept.push(o);
+    }
+  });
+
+  if (prunedIds.length > 0) {
+    kept.sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+    state.orders = kept;
+    saveState();
+    if (typeof purgeOrdersFromFirebaseDb === 'function') {
+      try { purgeOrdersFromFirebaseDb(prunedIds, []); } catch (e) {}
+    }
+    if (typeof pushStateToUniversalDb === 'function') {
+      try { pushStateToUniversalDb(true); } catch (e) {}
+    }
+    showToast('🧹 ' + localizeDigits(prunedIds.length) + ' داواکاریی سەرووی ١ ساڵ خۆکار سڕانەوە و ژمارەی مێژووی مشتەرییەکان مایەوە');
+  }
+  return prunedIds.length;
+}
+
+function adminSetOrderOutcome(orderId, outcome) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const o = (state.orders || []).find(x => x.id === orderId);
+  if (!o) return;
+  const next = (o.outcome === outcome) ? '' : outcome;
+  o.outcome = next;
+  if (next === 'delivered') {
+    if (!o.deliveredAt) o.deliveredAt = Date.now();
+  }
+  saveState();
+  if (typeof pushStateToUniversalDb === 'function') pushStateToUniversalDb(true);
+  renderAdminOrders();
+  if (next === 'rejected') {
+    showToast('❌ داواکارییەکە نیشانەکرا بە ڕەتکراوە / وەرینەگرت');
+  } else if (next === 'delivered') {
+    showToast('✅ داواکارییەکە نیشانەکرا بە وەرگیرا / گەیەندرا');
+  } else {
+    showToast('↩️ نیشانەی داواکاری لابرا');
+  }
+}
+
+function clearCustomerStatsHistory(phoneKey, custLabel) {
+  if (!validateCurrentDeviceAdminAccess()) return;
+  const pk = String(phoneKey || '').trim();
+  if (!pk) return;
+  const msg = 'ئایا دڵنیایت لە سڕینەوەی مێژووی ژمارەیی داواکارییەکانی «' + (custLabel || pk) + '»؟ (لە داتابەیسیش دەسڕێتەوە)';
+  if (!confirm(msg)) return;
+  const statsMap = _ensureCustomerStatsObj();
+  if (statsMap[pk]) {
+    delete statsMap[pk];
+  }
+  saveState();
+  if (typeof pushStateToUniversalDb === 'function') pushStateToUniversalDb(true);
+  renderAdminOrders();
+  showToast('🗑️ مێژووی ژمارەیی مشتەری لە خۆت و داتابەیس سڕایەوە');
+}
+
 function renderAdminOrders() {
+  autoMarkDeliveredAfterTwoWeeks();
+  pruneOldOrdersOverOneYear();
   updateUnreadOrdersBadges();
   updateVisitorDeliveryMapToggleUi();
   if (typeof syncDeliveryTimeConfigUi === 'function') syncDeliveryTimeConfigUi();
@@ -14806,6 +14970,10 @@ function renderAdminOrders() {
         btns += '</div>';
         return btns;
       })() +
+      '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">' +
+        '<button type="button" class="sm-btn' + ((o.outcome === 'delivered') ? ' green' : '') + '" style="' + ((o.outcome === 'delivered') ? 'background:#16a34a; color:#fff; border-color:#16a34a;' : 'border-color:#86efac; color:#15803d;') + '" onclick="adminSetOrderOutcome(\'' + oid + '\', \'delivered\')">' + ((o.outcome === 'delivered') ? '✅ وەرگیراوە (نیشانەکراوە)' : '✅ نیشانە: وەرگیرا') + '</button>' +
+        '<button type="button" class="sm-btn' + ((o.outcome === 'rejected') ? ' red' : '') + '" style="' + ((o.outcome === 'rejected') ? 'background:#dc2626; color:#fff; border-color:#dc2626;' : 'border-color:#fca5a5; color:#b91c1c;') + '" onclick="adminSetOrderOutcome(\'' + oid + '\', \'rejected\')">' + ((o.outcome === 'rejected') ? '❌ ڕەتکرایەوە / وەرینەگرت (نیشانەکراوە)' : '❌ نیشانە: ڕەتکرایەوە / وەرینەگرت') + '</button>' +
+      '</div>' +
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px;">' +
         '<strong>💵 کۆی گشتی: ' + totalDisplay + '</strong>' +
         '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
@@ -14849,7 +15017,22 @@ function renderAdminOrders() {
           '<span>🏷️ ' + codesLabel + '</span>' +
           '<span style="direction:ltr; unicode-bidi:embed;">📞 ' + escapeHtml(latest.customerPhone || '—') + '</span>' +
         '</div>' +
-        '<div style="font-size:11px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(latest.ts) + '</div>' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">' +
+          '<div style="font-size:11px; color:var(--muted);">🕒 ' + formatFullDateTimeDisplay(latest.ts) + '</div>' +
+          (() => {
+            const st = getCustomerLifetimeStats(latest.customerPhone || '');
+            if (!st.phoneKey) return '';
+            let p = '<div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; font-size:10.5px; font-weight:800;">';
+            p += '<span style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; border-radius:999px; padding:1px 7px;">📊 کۆ: ' + localizeDigits(st.total) + '</span>';
+            if (st.delivered > 0) p += '<span style="background:#dcfce7; color:#15803d; border:1px solid #86efac; border-radius:999px; padding:1px 7px;">✅ وەرگیرا: ' + localizeDigits(st.delivered) + '</span>';
+            if (st.rejected > 0) p += '<span style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:999px; padding:1px 7px;">❌ ڕەتکراوە: ' + localizeDigits(st.rejected) + '</span>';
+            if (st.archivedTotal > 0 || st.rejected > 0 || st.delivered > 0) {
+              p += '<button type="button" style="border:1px solid #cbd5e1; background:#fff; color:#475569; border-radius:999px; padding:1px 6px; font-size:10px; cursor:pointer;" onclick="event.preventDefault(); event.stopPropagation(); clearCustomerStatsHistory(\'' + escapeHtml(st.phoneKey) + '\', \'' + safeCustLabel + '\')" title="سڕینەوەی مێژووی ژمارەکان">🗑️ مێژوو</button>';
+            }
+            p += '</div>';
+            return p;
+          })() +
+        '</div>' +
       '</summary>' +
       '<div style="padding:8px; display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--border);">' +
         (totalGrpCount > 1
@@ -14865,6 +15048,28 @@ function renderAdminOrders() {
       '</div>' +
     '</details>';
   }).join('');
+  const activePhoneKeys = new Set(orderedGroups.map(g => normalizePhoneKey(g.orders[0]?.customerPhone || '')).filter(Boolean));
+  const archivedOnlyEntries = Object.entries(_ensureCustomerStatsObj())
+    .filter(([pk, v]) => pk && !activePhoneKeys.has(pk) && Number(v?.archivedTotal || 0) > 0)
+    .sort((a, b) => Number(b[1]?.lastOrderAt || 0) - Number(a[1]?.lastOrderAt || 0));
+  if (archivedOnlyEntries.length) {
+    box.innerHTML += '<details style="margin-top:10px; background:var(--card); border:1.5px dashed var(--border); border-radius:12px; overflow:hidden;">' +
+      '<summary style="cursor:pointer; padding:10px 12px; font-weight:800; font-size:12.5px; color:var(--muted); list-style:none;">📊 مێژووی ژمارەیی مشتەرییە کۆنەکان (سەرووی ١ ساڵ) — ' + localizeDigits(archivedOnlyEntries.length) + ' مشتەری</summary>' +
+      '<div style="padding:8px 12px; border-top:1px dashed var(--border); display:flex; flex-direction:column; gap:6px;">' +
+      archivedOnlyEntries.map(([pk, v]) => {
+        const lbl = escapeHtml(v.name || 'کڕیار').replace(/'/g, '');
+        return '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; padding:6px 8px; background:var(--soft-surface); border-radius:8px;">' +
+          '<div><strong>' + escapeHtml(v.name || 'کڕیار') + '</strong> <span style="direction:ltr; unicode-bidi:embed; color:var(--muted);">(' + escapeHtml(v.phone || pk) + ')</span></div>' +
+          '<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">' +
+            '<span style="background:#e0f2fe; color:#0369a1; border-radius:999px; padding:1px 7px; font-size:11px; font-weight:700;">کۆ: ' + localizeDigits(v.archivedTotal || 0) + '</span>' +
+            (v.archivedDelivered ? '<span style="background:#dcfce7; color:#15803d; border-radius:999px; padding:1px 7px; font-size:11px; font-weight:700;">وەرگیرا: ' + localizeDigits(v.archivedDelivered) + '</span>' : '') +
+            (v.archivedRejected ? '<span style="background:#fee2e2; color:#b91c1c; border-radius:999px; padding:1px 7px; font-size:11px; font-weight:700;">ڕەتکراوە: ' + localizeDigits(v.archivedRejected) + '</span>' : '') +
+            '<button type="button" class="sm-btn red" style="padding:2px 7px; font-size:10.5px;" onclick="clearCustomerStatsHistory(\'' + escapeHtml(pk) + '\', \'' + lbl + '\')">🗑️ سڕینەوە</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') +
+      '</div></details>';
+  }
   if (window._openAdminGpsIds && window._openAdminGpsIds.size) {
     box.querySelectorAll('details.admin-order-gps-details[open] .inline-gps-map-box').forEach(b => {
       if (!b.dataset.gpsInit) {
