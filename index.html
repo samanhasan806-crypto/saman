@@ -5854,17 +5854,22 @@ const PART_TYPE_FILTER_ITEMS = [
 
   // --- سەلاجەی ئینڤێتەر ---
   { group: 'fridge_inv', key: 'finv_board', ckb: 'کارتی ئینڤێتەری سەلاجە', kmr: 'کارتا ئینڤێرتەرێ سەلاجێ', ar: 'كارت إنفرتر ثلاجة', en: 'Inverter Fridge Board',
-    hasAll: [/ئینڤێ?رتە?ر|انفرتر|إنفرتر|inverter/i, /کارت|كارت|بۆڕد|بۆرد|بورد|درایڤ|board|pcb|driver/i],
-    notAny: [/سبلێت|سپلیت|سبلت|مكيف|ac|غەسال|غسالة|جلشۆر/i] },
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|بوردا|لوحة|عقل|درایڤ|درايف|مۆدیول|موديول|board|pcb|card|driver|module|da41|ebr|bn44/i],
+    hasAny: [/ئینڤێ?رتە?ر|ئینفێ?تە?ر|ئیاڤێتە?ر|انفرتر|إنفرتر|انفیرتر|إنفیرتر|أنفرتر|انفتر|inverter|inv\b|driver|درایڤ|درايف|سەلاج|ثلاج|سلاج|سامسۆنگ|سامسونج|samsung|\blg\b|دايوو|دایوو|daewoo|بیکۆ|بيكو|beko|da41|ebr/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مکیف|مكيف|\bac\b|غەسال|غساله|غسالة|جلشۆر|washer|قاپ|جلاي|dishwash|گسک|مکنس|مكنس|12\s*v|24\s*v/i] },
+  { group: 'fridge_inv', key: 'finv_driver', ckb: 'درایڤ / مۆدیولی کۆمپرێسەری ئینڤێتەر', kmr: 'درایڤێ کۆمپرێسەرێ ئینڤێرتەر', ar: 'درايف / موديول إنفرتر ثلاجة', en: 'Inverter Driver Module',
+    hasAll: [/درایڤ|درايف|مۆدیول|موديول|driver|module|inverter|انفرتر|انفیرتر|ئینڤێ?رتە?ر|ئینفێ?تە?ر/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مکیف|مكيف|\bac\b|غەسال|غساله|غسالة/i] },
   { group: 'fridge_inv', key: 'finv_comp', ckb: 'کۆمپرێسەری ئینڤێتەری سەلاجە', kmr: 'کۆمپرێسەرێ ئینڤێرتەرێ سەلاجێ', ar: 'كمبريسر إنفرتر ثلاجة', en: 'Inverter Fridge Compressor',
-    hasAll: [/ئینڤێ?رتە?ر|انفرتر|إنفرتر|inverter/i, /ماتۆڕ|ماتۆر|کۆمپرێس|كمبريسر|كمبروسر|compressor/i],
-    notAny: [/سبلێت|سپلیت|سبلت|مكيف|ac/i] },
+    hasAll: [/ماتور|ماتۆڕ|ماتۆر|ماطور|کومبریس|کۆمپرێس|کمبریسر|کمبروسر|compressor/i],
+    hasAny: [/ئینڤێ?رتە?ر|ئینفێ?تە?ر|ئیاڤێتە?ر|انفرتر|انفیرتر|انفتر|inverter|inv\b|سەلاج|ثلاج|سلج|ماتور|کمبریسر/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مکیف|مكيف|\bac\b|غەسال|غساله|غسالة|گسک|مکنس|مۆلید|مولد/i] },
   { group: 'fridge_inv', key: 'finv_fan', ckb: 'پانکە / فانی DCـی سەلاجە', kmr: 'فانێ DC یێ سەلاجێ', ar: 'مروحة / فان DC ثلاجة', en: 'Inverter DC Fridge Fan',
     hasAll: [/فان|پانکە|مروحة|fan/i, /12\s*v|dc|ئینڤێ?رتە?ر|انفرتر|inverter/i],
-    notAny: [/سبلێت|سپلیت|مكيف|ac/i] },
+    notAny: [/سبلێت|سپلیت|مكيف|\bac\b/i] },
   { group: 'fridge_inv', key: 'finv_sensor', ckb: 'هەستەوەری سەلاجەی ئینڤێتەر', kmr: 'حەساسێ سەلاجەیا ئینڤێرتەر', ar: 'حساس ثلاجة إنفرتر', en: 'Inverter Fridge Sensor',
     hasAll: [/هەستەوەر|حەساس|حساس|سێنسەر|sensor/i],
-    notAny: [/سبلێت|سپلیت|سبلت|مكيف|ac|غەسال|غسالة|قاپ|جلاي/i] },
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b|غەسال|غسالة|قاپ|جلاي/i] },
 
   // --- غەسالەی تۆماتیک ---
   { group: 'washer_auto', key: 'wa_board', ckb: 'کارتی غەسالەی تۆماتیک', kmr: 'کارتا غەسالەیا تۆماتیک', ar: 'كارت غسالة أوتوماتيك', en: 'Auto Washer Board',
@@ -5894,13 +5899,13 @@ const PART_TYPE_FILTER_ITEMS = [
 
   // --- سبلێتی ئینڤێتەر ---
   { group: 'split_inv', key: 'sinv_board', ckb: 'کارتی سبلێتی ئینڤێتەر (ناو/دەرەوە)', kmr: 'کارتا سپلیتێ ئینڤێرتەر', ar: 'كارت سبلت إنفرتر داخلي/خارجي', en: 'Inverter Split AC Board',
-    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|ac/i, /کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /ئینڤێ?رتە?ر|انفرتر|إنفرتر|inverter/i] },
+    hasAll: [/سبلێت|سپلیت|سبلت|مکیف|مكيف|\bac\b/i, /کارت|كارت|بۆڕد|بۆرد|بورد|درایڤ|board|pcb|card|driver/i] },
   { group: 'split_inv', key: 'sinv_comp', ckb: 'کۆمپرێسەری ئینڤێتەری سبلێت', kmr: 'کۆمپرێسەرێ ئینڤێرتەرێ سپلیتی', ar: 'كمبريسر سبلت إنفرتر', en: 'Inverter AC Compressor',
-    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|ac/i, /ماتۆڕ|کۆمپرێس|كمبريسر|كمبروسر|compressor/i, /ئینڤێ?رتە?ر|انفرتر|إنفرتر|inverter/i] },
+    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b/i, /ماتۆڕ|کۆمپرێس|كمبريسر|كمبروسر|compressor/i, /ئینڤێ?رتە?ر|انفرتر|إنفرتر|inverter/i] },
   { group: 'split_inv', key: 'sinv_fan', ckb: 'فانی DCـی سبلێتی ئینڤێتەر', kmr: 'فانێ DC یێ سپلیتی', ar: 'مروحة DC سبلت إنفرتر', en: 'Inverter AC DC Fan',
-    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|ac/i, /فان|پانکە|مروحة|fan/i] },
+    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b/i, /فان|پانکە|مروحة|fan/i] },
   { group: 'split_inv', key: 'sinv_sensor', ckb: 'هەستەوەری سبلێت', kmr: 'حەساسێ سپلیتی', ar: 'حساس سبلت / مكيف', en: 'Split AC Sensor',
-    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|ac/i, /هەستەوەر|حەساس|حساس|سێنسەر|sensor/i] },
+    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b/i, /هەستەوەر|حەساس|حساس|سێنسەر|sensor/i] },
 
 
   // --- سەلاجەی عادی ---
@@ -5920,6 +5925,24 @@ const PART_TYPE_FILTER_ITEMS = [
     rx: /سویچ|سويتش|دوگمە|لێد|ليد|گڵۆپ|مصباح|ڕووناکی|انارة|led|switch|light/i },
   { group: 'fridge_std', key: 'std_filter_drier', ckb: 'فلتەر و وشککەرەوە (درایر)', kmr: 'فلتەر و وشککەر (درایەر)', ar: 'فلتر ومجفف ثلاجة', en: 'Filter Drier',
     rx: /وشککەر|درایەر|دراير|مجفف|فلتر|فلتەر|filter drier|drier/i },
+  { group: 'fridge_std', key: 'std_evaporator', ckb: 'ئێڤاپۆرەیتەر / موبەخیر', kmr: 'موبەخیر / ئێڤاپۆرەیتەر', ar: 'مبخر / فريزر ثلاجة', en: 'Evaporator Coil',
+    rx: /موبەخیر|موبخیر|مبخر|ایفاپ|evaporator|کۆیل ناوەوە|فریزر ناوەوە/i },
+  { group: 'fridge_std', key: 'std_condenser', ckb: 'کۆندێنسەر / شەبەکەی دواوە', kmr: 'کۆندێنسەر / شەبەکە', ar: 'كوندنسر / شبكة خلفية ثلاجة', en: 'Condenser Coil',
+    rx: /کۆندێنسەر|کوندنسر|شەبەک|شبکه|شبكة|condenser/i },
+  { group: 'fridge_std', key: 'std_capillary', ckb: 'کاپیلەری / بۆری تەسک', kmr: 'کاپیلەری / بۆرییا تەنگ', ar: 'كابيلاري / أنبوب شعري', en: 'Capillary Tube',
+    rx: /کاپیلەری|کابیلاری|شعری|بۆری تەسک|capillary/i },
+  { group: 'fridge_std', key: 'std_handle_hinge', ckb: 'دەسک، مەفسەل و ڕەفەی سەلاجە', kmr: 'دەستک، مەفسەل و ڕەفە', ar: 'مقبض ومفصل ورف ثلاجة', en: 'Handle, Hinge & Shelf',
+    rx: /دەسک|دستک|مقبض|مەفسەل|مفصل|ڕەفە|رف|سەبەت|سلة|جامی سەلاج|قەباغ|غطاء|handle|hinge|shelf|tray/i },
+  { group: 'fridge_std', key: 'std_drain_pipe', ckb: 'سۆندەی دڕەین و قاپی ئاوی دواوە', kmr: 'سۆندا دڕەین و قاپێ ئاڤێ', ar: 'أنبوب تصريف وصينية ماء ثلاجة', en: 'Drain Pipe & Drip Tray',
+    rx: /دڕەین|درەین|تصریف|قاپی ئاو|صينية ماء|سینیی ئاو|drain|drip tray/i },
+  { group: 'fridge_nofrost', key: 'nf_display_board', ckb: 'بۆردی شاشەی دەرگای سەلاجە', kmr: 'بۆردێ شاشەیا سەلاجێ', ar: 'بورد / شاشة باب ثلاجة', en: 'Fridge Display Board',
+    rx: /شاشە|شاشة|کۆنتڕۆڵ پەنێڵ|دیسپڵەی|display|control panel/i },
+  { group: 'fridge_nofrost', key: 'nf_damper', ckb: 'دامپەر / دەرگای هەوای ناوەوە', kmr: 'دامپەرێ هەوایێ سەلاجێ', ar: 'دامبر / بوابة هواء ثلاجة', en: 'Air Damper',
+    rx: /دامپەر|دامبر|بوابه هواء|دەرگای هەوا|damper/i },
+  { group: 'fridge_nofrost', key: 'nf_bimetal', ckb: 'بایمیتاڵ / تێرمۆفیوز / سێرمافیوز', kmr: 'بایمیتاڵ / تێرمۆفیوز', ar: 'بايميتال / ثرموفيوز ثلاجة', en: 'Bimetal / Thermal Fuse',
+    rx: /بایمیتاڵ|بایمتال|بايميتال|تێرمۆفیوز|ترموفيوز|ثرموفيوز|سێرمافیوز|سەرمافیوز|فیوز|فيوز|bimetal|thermal fuse|fuse/i },
+  { group: 'fridge_nofrost', key: 'nf_icemaker', ckb: 'یەخساز / ئایسمەیکەر و شەمعەی ئاو', kmr: 'یەخساز و شەمعەیا ئاڤێ', ar: 'صانع ثلج وفلتر ماء ثلاجة', en: 'Ice Maker & Water Filter',
+    rx: /یەخساز|یەخ|ئایسمەیکەر|صانع ثلج|شەمعەی ئاو|فلتەر ئاو|ice maker|icemaker|water filter/i },
   { group: 'fridge_std', key: 'std_gas_pipe', ckb: 'غاز / فریۆن و بۆری مس', kmr: 'غاز / فریۆن و بۆرییا مس', ar: 'غاز فريون وبوري نحاس', en: 'Refrigerant Gas & Copper Pipe',
     rx: /غاز|فریۆن|فريون|بۆری|بوري|نحاس|freon|r134|r600|r410|r22|r32|copper/i },
 
@@ -6091,14 +6114,37 @@ function setSelectedPartType(val) {
   renderFeed();
 }
 
+function _normKuArPart(raw) {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0640\u200C\u200D]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[يیىێئ]/g, 'ی')
+    .replace(/[كک]/g, 'ک')
+    .replace(/[ةەه]/g, 'ه')
+    .replace(/[ۆؤو]/g, 'و')
+    .replace(/[ڕر]/g, 'ر')
+    .replace(/[ڵل]/g, 'ل')
+    .replace(/[ڤف]/g, 'ف')
+    .replace(/[پب]/g, 'ب')
+    .replace(/[چج]/g, 'ج')
+    .replace(/[گ]/g, 'ک')
+    .replace(/[ژز]/g, 'ز');
+}
+
 function productMatchesPartType(p, typeKey) {
   if (!typeKey || typeKey === 'all') return true;
   const rule = PART_TYPE_FILTER_ITEMS.find(it => it.key === typeKey);
   if (!rule) return true;
-  const text = [p.title || '', p.desc || '', p.model || '', p.cat || ''].join(' ');
-  if (rule.rx) return rule.rx.test(text);
-  if (rule.hasAll && !rule.hasAll.every(r => r.test(text))) return false;
-  if (rule.notAny && rule.notAny.some(r => r.test(text))) return false;
+  const rawText = [p.title || '', p.desc || '', p.model || '', p.cat || ''].join(' ');
+  const normText = _normKuArPart(rawText);
+  const testRx = (r) => r.test(rawText) || r.test(normText);
+
+  if (rule.catOnly && p.cat && !rule.catOnly.includes(p.cat)) return false;
+  if (rule.notAny && rule.notAny.some(testRx)) return false;
+  if (rule.rx) return testRx(rule.rx);
+  if (rule.hasAll && !rule.hasAll.every(testRx)) return false;
+  if (rule.hasAny && !rule.hasAny.some(testRx)) return false;
   return true;
 }
 
