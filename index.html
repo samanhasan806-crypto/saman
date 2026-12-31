@@ -18391,7 +18391,7 @@ async function toggleAiVoiceInput() {
           break;
         }
       }
-      const opts = { audioBitsPerSecond: 32000 };
+      const opts = { audioBitsPerSecond: 20000 };
       if (chosenMime) opts.mimeType = chosenMime;
       const mr = new MediaRecorder(stream, opts);
       const chunks = [];
@@ -18460,7 +18460,7 @@ async function toggleAiVoiceInput() {
             if (rms > threshold) {
               heardSpeech = true;
               lastLoudTs = now;
-            } else if (heardSpeech && (now - lastLoudTs) >= 1600) {
+            } else if (heardSpeech && (now - lastLoudTs) >= 1000) {
               // User finished speaking and paused for 1.6s -> auto-stop & send
               stopVad();
               try { _aiState.mediaRecorder.stop(); } catch (e) {}
@@ -18518,7 +18518,7 @@ async function toggleAiVoiceInput() {
       // Safety auto-stop after 25s so audio stays light and fast
       _aiState._recTimer = setTimeout(() => {
         try { if (_aiState.recording && _aiState.mediaRecorder) _aiState.mediaRecorder.stop(); } catch (e) {}
-      }, 25000);
+      }, 18000);
       return;
     } catch (err) {
       _aiState.recording = false;
@@ -19111,16 +19111,21 @@ async function sendAiAssistantMessage() {
   _aiSetStatus(_aiT('ai_thinking', '⏳ خەریکی شیکارکردنە...'), '#0369a1');
 
   let localMatches = []; try { localMatches = _localFallbackMatchProducts(promptText); } catch (e) { localMatches = []; }
-  let catalogMini = []; try { catalogMini = (Array.isArray(state.products) ? state.products : []).slice(0, 300).map(p => ({
-    id: p.id,
-    title: p.title || '',
-    model: p.model || '',
-    cat: p.cat || '',
-    desc: String(p.desc || '').replace(/\s+/g, ' ').slice(0, 90)
-  })); } catch (e) { catalogMini = []; }
-  const recentHistory = _aiState.messages.slice(-7, -1).map(m => ({
+  let catalogMini = []; try {
+    const _allP = Array.isArray(state.products) ? state.products : [];
+    const _lmIds = new Set((localMatches || []).map(x => x && x.id).filter(Boolean));
+    const _ordered = _allP.filter(p => _lmIds.has(p.id)).concat(_allP.filter(p => !_lmIds.has(p.id))).slice(0, 120);
+    catalogMini = _ordered.map(p => ({
+      id: p.id,
+      title: p.title || '',
+      model: p.model || '',
+      cat: p.cat || '',
+      desc: String(p.desc || '').replace(/\s+/g, ' ').slice(0, 48)
+    }));
+  } catch (e) { catalogMini = []; }
+  const recentHistory = _aiState.messages.slice(-5, -1).map(m => ({
     role: m.role === 'user' ? 'user' : 'model',
-    text: String(m.text || '').slice(0, 400)
+    text: String(m.text || '').slice(0, 260)
   }));
 
   let appsScriptUrl = '';
@@ -19138,10 +19143,19 @@ async function sendAiAssistantMessage() {
   if (state.tiktokLink) _shopInfoLines.push('TikTok: ' + state.tiktokLink);
   if (state.telegramLink) _shopInfoLines.push('Telegram: ' + state.telegramLink);
   if (state.mapLocation) _shopInfoLines.push('Map link: ' + state.mapLocation);
+  const _noCallByLang = {
+    ckb: 'تکایە تەلەفۆن مەکە. ئێمە بە تەلەفۆن ناتوانین و نازانین پارچەی پێویستت بۆ بدۆزینەوە، تکایە وێنە و زانیاری تەواو بنێرە.',
+    kmr: 'هیڤیدارم تەلەفۆنێ نەکە. ئەم ب تەلەفۆنێ نەشێین و نزانین پارچەیا پێدڤی بۆ تە ببینین، هیڤیدارم وێنە و زانیاریێن تەمام بهنێرە.',
+    ar: 'يرجى عدم الاتصال الهاتفي. نحن لا نستطيع معرفة وإيجاد القطعة المناسبة عبر الهاتف، يرجى إرسال صور ومعلومات كاملة.',
+    en: 'Please do not call. We cannot identify or find the right part over the phone, so please send clear photos and complete details.'
+  };
+  const _langTargetName = currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic (العربية العراقية)' : (currentLang === 'kmr' ? 'pure, natural Badini Kurdish (کوردی بادینی)' : 'pure, natural Sorani Kurdish (کوردی سۆرانی)'));
+  const _activeNoCallLine = _noCallByLang[currentLang] || _noCallByLang.ckb;
+
   const _shopContextPrompt = _shopInfoLines.length
-    ? ('[REAL SHOP CONTACT INFO — DO NOT print raw phone number digits in your reply and DO NOT invite phone calls. When greeting or asked for contact info, tell the customer to send photos and details by text on WhatsApp, Viber, or Messenger, please do not call, and always add right after it that we cannot identify or find the right part over the phone so please send clear photos and complete details (in Sorani: «تکایە تەلەفۆن مەکە. ئێمە بە تەلەفۆن ناتوانین و نازانین پارچەی پێویستت بۆ بدۆزینەوە، تکایە وێنە و زانیاری تەواو بنێرە.»; direct buttons appear automatically below your message):\n' +
-       _shopInfoLines.join('\n') + ']\n\nSTRICT RULE FOR MATCHED_IDS: ONLY include product IDs that genuinely belong to the EXACT SAME appliance category (washer/ghasala vs fridge vs split AC vs dishwasher) and actually fit the customer problem; if the shop has NO matching part for that appliance, return MATCHED_IDS:[] (empty). STRICT: Reply ONLY in ' + (currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic' : (currentLang === 'kmr' ? 'pure, natural Badini Kurdish without mixing Arabic sentences' : 'pure, natural Sorani Kurdish without mixing unnecessary Arabic words or sentences'))) + '. Customer question: ' + promptText)
-    : promptText;
+    ? ('[REAL SHOP CONTACT INFO — NEVER print raw phone digits or invite calls. Direct WhatsApp/Viber/Messenger buttons appear automatically below your message. When greeting or asked for contact info, include this exact note in ' + _langTargetName + ': «' + _activeNoCallLine + '»\n' +
+       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply 100% ONLY in ' + _langTargetName + ' — NEVER mix in sentences from another language! Keep your reply concise (2-4 short sentences) for fast reading. For MATCHED_IDS, ONLY include product IDs from the EXACT SAME appliance category that genuinely match; otherwise return MATCHED_IDS:[]. Customer question: ' + promptText)
+    : ('STRICT: Reply 100% ONLY in ' + _langTargetName + '. Keep your reply concise (2-4 short sentences). Customer question: ' + promptText);
 
   const _isGreeting = /^(سڵاو|سلاو|سلام|مرحبا|هلا|اهلا|أهلا|hi|hello|hey|salam|slaw|choni|چۆنی|چۆنیت)(\s|!|\?|\.|$)/i.test(promptText);
   const _isContactAsk = /(ژمارە|ژماره|مۆبایل|موبایل|تەلەفۆن|واتسئاپ|واتساب|ڤایبەر|ناونیشان|شوێن|دوکان|رقم|هاتف|جوال|موبايل|عنوان|مكان|واتس|فايبر|phone|number|mobile|whatsapp|viber|address|location|contact)/i.test(promptText);
