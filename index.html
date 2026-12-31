@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="ku" dir="rtl">
 <head>
@@ -1634,6 +1633,195 @@
   .svg-washer-spin { transform-origin: 12px 14.5px; animation: washerDrumSpin 2.8s linear infinite; }
   .svg-dish-spark { transform-origin: 12px 12px; animation: dishSparkle 1.9s ease-in-out infinite; }
   .svg-tool-rock { transform-origin: 12px 12px; animation: toolRock 2.2s ease-in-out infinite; }
+
+  /* Compact single-row search + Year / Camera / Part-Type / Calculator toolbar */
+  .compact-search-toolbar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+    margin-bottom: 8px !important;
+    width: 100%;
+  }
+  .compact-search-input {
+    flex: 1 1 0 !important;
+    min-width: 90px !important;
+    width: auto !important;
+    height: 44px !important;
+    padding: 0 11px !important;
+    font-size: 13px !important;
+    border-radius: 12px !important;
+    margin: 0 !important;
+  }
+  .compact-tools-strip {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .compact-tool-pill {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 44px;
+    height: 44px;
+    padding: 3px 6px;
+    border-radius: 11px;
+    border: 1.5px solid var(--border);
+    background: var(--input-bg, var(--card));
+    color: var(--text);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+    box-sizing: border-box;
+  }
+  .compact-tool-pill:active { transform: scale(0.95); }
+  .compact-tool-ico { font-size: 15px; line-height: 1; pointer-events: none; }
+  .compact-tool-svg { width: 16px; height: 16px; display: block; pointer-events: none; }
+  .compact-tool-lbl {
+    font-size: 9px;
+    font-weight: 900;
+    line-height: 1.05;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .compact-select-pill {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--card);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .compact-select-pill.is-filtered {
+    background: rgba(24, 119, 242, 0.14);
+    border-width: 2px;
+    box-shadow: 0 2px 8px rgba(24, 119, 242, 0.22);
+  }
+  .compact-type-pill.is-filtered {
+    background: rgba(217, 119, 6, 0.16);
+    border-color: #d97706;
+    color: #b45309;
+    box-shadow: 0 2px 8px rgba(217, 119, 6, 0.22);
+  }
+  .compact-overlay-select {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 0 !important;
+    cursor: pointer !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    z-index: 2;
+  }
+  .compact-cam-pill {
+    background: linear-gradient(135deg, #1877f2, #0d9488);
+    border-color: rgba(255,255,255,0.22);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(24, 119, 242, 0.26);
+  }
+  .compact-calc-pill {
+    background: linear-gradient(135deg, var(--primary), #0f52ba);
+    border-color: rgba(255,255,255,0.22);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(24, 119, 242, 0.26);
+  }
+  @media (min-width: 640px) {
+    .compact-tool-pill { min-width: 56px; padding: 3px 9px; }
+    .compact-tool-lbl { font-size: 10px; }
+    .compact-search-toolbar { gap: 7px !important; }
+    .compact-tools-strip { gap: 6px; }
+  }
+
+  /* Clear Return-to-Main-Page notice banner when any filter is active */
+  .active-filter-return-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px 10px 10px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #fef3c7, #ffedd5);
+    border: 1.5px solid #f59e0b;
+    color: #78350f;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.18);
+  }
+  .active-filter-return-banner.hidden { display: none !important; }
+  body.dark .active-filter-return-banner,
+  html.dark .active-filter-return-banner {
+    background: linear-gradient(135deg, rgba(180, 83, 9, 0.28), rgba(120, 53, 15, 0.34));
+    border-color: #f59e0b;
+    color: #fef3c7;
+  }
+  .active-filter-return-text {
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.45;
+    flex: 1 1 180px;
+  }
+  .active-filter-return-btn {
+    border: none;
+    border-radius: 10px;
+    background: #dc2626;
+    color: #fff;
+    padding: 8px 13px;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
+    flex-shrink: 0;
+  }
+  .active-filter-return-btn:active { transform: scale(0.96); }
+
+
+  .inline-part-type-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .part-group-sep-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #92400e;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  body.dark .part-group-sep-chip,
+  html.dark .part-group-sep-chip {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fde68a;
+  }
+  .cat-pill.part-sub-pill {
+    font-size: 11.5px;
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cat-pill.part-sub-pill.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(24, 119, 242, 0.30);
+  }
+
 </style>
 <script id="embedded-db-config" type="application/json">{"url": "https://saman-hasan-default-rtdb.europe-west1.firebasedatabase.app", "node": "saman-hasan", "providerType": "auto", "apiKey": "", "otpEndpoint": "https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec", "serverApiKey": ""}</script>
 <script id="embedded-site-snapshot" type="application/json">{}</script>
@@ -2755,20 +2943,26 @@
   </div>
 
   <section class="filter-card">
-    <div class="filter-top-row">
-      <input id="searchInput" class="search-box" placeholder="🔍 گەڕان بە ناوی کاڵا یان مۆدێل..." oninput="handleManualTextSearchInput()">
-      <div class="year-calc-group">
-        <select id="yearFilterSelect" class="year-filter-select" aria-label="Year Filter" onchange="setSelectedYear(this.value)"></select>
-        <button type="button" id="btnOpenMiniCalc" class="calc-trigger-btn" onclick="toggleMiniCalculator()" title="حاسیبە" aria-label="حاسیبە"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="12" y2="19"/><line x1="16" y1="19" x2="16.01" y2="19"/></svg><span class="calc-btn-label">حاسیبە</span></button>
+    <div class="filter-top-row compact-search-toolbar">
+      <input id="searchInput" class="search-box compact-search-input" placeholder="🔍 گەڕان بە ناو..." oninput="handleManualTextSearchInput()">
+      <div class="compact-tools-strip">
+        <div class="compact-tool-pill compact-select-pill" title="هەڵبژاردنی ساڵەکان">
+          <span class="compact-tool-ico" aria-hidden="true">📅</span>
+          <span class="compact-tool-lbl" data-t="compact_lbl_year">ساڵ</span>
+          <select id="yearFilterSelect" class="year-filter-select compact-overlay-select" aria-label="Year Filter" onchange="setSelectedYear(this.value)"></select>
+        </div>
+        <button type="button" id="btnUnifiedSmartSearch" class="compact-tool-pill compact-cam-pill" onclick="openUnifiedSearchHub()" title="گەڕانی کامێرا، وێنە و بارکۆد" aria-label="گەڕانی کامێرا، وێنە و بارکۆد">
+          <span class="compact-tool-ico" aria-hidden="true">📷</span>
+          <span class="compact-tool-lbl" data-t="compact_lbl_cam">کامێرا</span>
+        </button>
+        <button type="button" id="btnOpenMiniCalc" class="compact-tool-pill compact-calc-pill" onclick="toggleMiniCalculator()" title="حاسیبە" aria-label="حاسیبە">
+          <svg class="compact-tool-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="12" y2="19"/><line x1="16" y1="19" x2="16.01" y2="19"/></svg>
+          <span class="compact-tool-lbl" data-t="compact_lbl_calc">حاسیبە</span>
+        </button>
       </div>
     </div>
 
     <div class="unified-search-bar" id="unifiedSearchBar" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <button type="button" id="btnUnifiedSmartSearch" class="unified-search-icon-btn" onclick="openUnifiedSearchHub()" style="flex:1 1 auto;">
-        <span>📷</span>
-        <span data-t="unified_search_btn">گەڕانی کامێرا، وێنە و بارکۆد</span>
-      </button>
-      <select id="partTypeFilterSelect" class="year-filter-select" aria-label="Part Type Filter" onchange="setSelectedPartType(this.value)" style="flex:1 1 165px; min-width:0; max-width:100%; font-size:12px; padding-left:6px; padding-right:8px; font-weight:800; border:1.5px solid var(--primary); color:var(--primary);"></select>
       <button type="button" id="btnOpenAiAssistant" onclick="openAiAssistantModal()" style="flex:1 1 100%; min-width:0; max-width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.25); background:linear-gradient(135deg,#1e3a8a,#4f46e5,#0f766e); color:#fff; font-size:12.5px; font-weight:900; line-height:1.45; text-align:center; white-space:normal; cursor:pointer; box-shadow:0 4px 14px rgba(79,70,229,0.34);">
         <svg width="36" height="36" viewBox="0 0 28 28" fill="none" aria-hidden="true" style="flex-shrink:0; filter:drop-shadow(0 1px 4px rgba(0,0,0,0.28));"><defs><linearGradient id="geminiSparkGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60a5fa"/><stop offset="48%" stop-color="#c084fc"/><stop offset="100%" stop-color="#34d399"/></linearGradient></defs><path d="M14 2C14.8 8.8 19.2 13.2 26 14C19.2 14.8 14.8 19.2 14 26C13.2 19.2 8.8 14.8 2 14C8.8 13.2 13.2 8.8 14 2Z" fill="url(#geminiSparkGrad)"/><path d="M22.5 3.5C22.8 5.6 24.4 7.2 26.5 7.5C24.4 7.8 22.8 9.4 22.5 11.5C22.2 9.4 20.6 7.8 18.5 7.5C20.6 7.2 22.2 5.6 22.5 3.5Z" fill="#fde047"/></svg>
         <span data-t="ai_assistant_btn">بۆ پرسیارکردن لە کێشەی ئامێرەکەت و دۆزینەوەی پارچەی پێویست لەناو سایتەکە کلیک لێرە بکە</span>
@@ -2788,8 +2982,14 @@
       <button type="button" class="cat-pill" data-cat="washer" onclick="setCategory('washer', this)" data-t="cat_washer">جلشۆر</button>
       <button type="button" class="cat-pill" data-cat="dishwasher" onclick="setCategory('dishwasher', this)" data-t="cat_dish">قاپشۆر</button>
       <button type="button" class="cat-pill" data-cat="tools" onclick="setCategory('tools', this)" data-t="cat_tools">ئامێری پشکنین</button>
+      <span id="inlinePartTypePills" class="inline-part-type-pills"></span>
     </div>
   </section>
+
+  <div id="activeFilterReturnBanner" class="active-filter-return-banner hidden" role="status" aria-live="polite">
+    <div id="activeFilterReturnText" class="active-filter-return-text"></div>
+    <button type="button" id="btnResetAllBrowseFilters" class="active-filter-return-btn" onclick="resetAllBrowseFilters()">↩️ گەڕانەوە بۆ پەڕەی سەرەکی</button>
+  </div>
 
   <main id="productsFeed"></main>
 </div>
@@ -5054,7 +5254,7 @@ async function forceCheckMaintenanceStatus() {
 }
 
 const i18n = {
-  ckb: {
+  ckb: { compact_lbl_year: 'ساڵ', compact_lbl_cam: 'کامێرا', compact_lbl_type: 'جۆر', compact_lbl_calc: 'حاسیبە',
     top_lbl_saved: 'کاڵا پاشەکەوت کراوەکان', top_lbl_cart: 'کاڵا ئامادە کراوەکان بۆ کڕین', top_lbl_orders: 'چاودێری گواستنەوەی کاڵا',
     similar_items_lbl: '🔗 کاڵا هاوشێوەکان (بۆ لای ڕاست و چەپ ڕایبکێشە)',
     shop_sub: 'فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر',
@@ -5124,7 +5324,7 @@ const i18n = {
     empty_cart: 'سەبەتەکەت بەتاڵە',
     empty_saved: 'هیچ کاڵایەک پاشەکەوت نەکراوە'
   },
-  kmr: {
+  kmr: { compact_lbl_year: 'ساڵ', compact_lbl_cam: 'کامێرا', compact_lbl_type: 'جۆر', compact_lbl_calc: 'حاسیبە',
     top_lbl_saved: 'کەلوپەلێن پاشەکەوتکری', top_lbl_cart: 'کەلوپەلێن ئامادە بۆ کڕینێ', top_lbl_orders: 'چاڤدێریا ڤەگوهاستنا کاڵای',
     similar_items_lbl: '🔗 کەلوپەلێن هەڤشێوە (بۆ راست و چەپ بکێشە)',
     shop_sub: 'فروشتنا هەمی جورێن پارچەیێن یەدەگ یێن سەلاجە، سپلیت، جلشۆر و قاپشۆران',
@@ -5194,7 +5394,7 @@ const i18n = {
     empty_cart: 'سەبەتا تە یا ڤالایە',
     empty_saved: 'چ کەلوپەل نەهاتنە پاراستن'
   },
-  ar: {
+  ar: { compact_lbl_year: 'سنة', compact_lbl_cam: 'كاميرا', compact_lbl_type: 'النوع', compact_lbl_calc: 'حاسبة',
     top_lbl_saved: 'القطع المحفوظة', top_lbl_cart: 'قطع جاهزة للشراء', top_lbl_orders: 'تتبع شحن الطلب',
     similar_items_lbl: '🔗 قطع مشابهة (اسحب يميناً ويساراً)',
     shop_sub: 'بيع جميع قطع غيار الثلاجات والسبلت والغسالات والجلايات',
@@ -5264,7 +5464,7 @@ const i18n = {
     empty_cart: 'سلتك فارغة',
     empty_saved: 'لا توجد مواد محفوظة'
   },
-  en: {
+  en: { compact_lbl_year: 'Year', compact_lbl_cam: 'Cam', compact_lbl_type: 'Type', compact_lbl_calc: 'Calc',
     top_lbl_saved: 'Saved items', top_lbl_cart: 'Ready to buy', top_lbl_orders: 'Track delivery',
     similar_items_lbl: '🔗 Similar Items (Swipe left or right)',
     shop_sub: 'Spare parts for refrigerators, split ACs, washing machines & dishwashers',
@@ -5634,19 +5834,74 @@ function formatYearOptionText(yearNum) {
 let selectedPartTypeFilter = 'all';
 
 const PART_TYPE_GROUP_LABELS = {
-  fridge_std: { ckb: '🧊 سەلاجەی عادی', kmr: '🧊 سەلاجەیا عادی', ar: '🧊 ثلاجة عادية', en: '🧊 Standard Refrigerator' },
-  fridge_nofrost: { ckb: '❄️ سەلاجەی هەوایی / نۆفرۆست', kmr: '❄️ سەلاجەیا هەوایی / نۆفرۆست', ar: '❄️ ثلاجة هوائية / نوفروست', en: '❄️ No-Frost / Air Refrigerator' },
-  split_ac: { ckb: '💨 سبلێت / مکیف', kmr: '💨 سپلیت / مکیف', ar: '💨 سبلت / مكيف', en: '💨 Split AC' },
-  washer: { ckb: '🧺 غەسالە / جلشۆر', kmr: '🧺 غەسالە / جلشۆر', ar: '🧺 غسالة ملابس', en: '🧺 Washing Machine' },
+  fridge_inv: { ckb: '⚡ سەلاجەی ئینڤێتەر', kmr: '⚡ سەلاجەیا ئینڤێرتەر', ar: '⚡ ثلاجة إنفرتر', en: '⚡ Inverter Fridge' },
+  fridge_std: { ckb: '🧊 سەلاجەی عادی', kmr: '🧊 سەلاجەیا عادی', ar: '🧊 ثلاجة عادية', en: '🧊 Normal Fridge' },
+  fridge_nofrost: { ckb: '❄️ سەلاجەی هەوایی / نۆفرۆست', kmr: '❄️ سەلاجەیا هەوایی / نۆفرۆست', ar: '❄️ ثلاجة هوائية / نوفروست', en: '❄️ No-Frost Fridge' },
+  washer_auto: { ckb: '🤖 غەسالەی تۆماتیک', kmr: '🤖 غەسالەیا تۆماتیک', ar: '🤖 غسالة أوتوماتيك', en: '🤖 Automatic Washer' },
+  washer_std: { ckb: '🧺 غەسالەی عادی', kmr: '🧺 غەسالەیا عادی', ar: '🧺 غسالة عادية', en: '🧺 Normal Washer' },
+  washer: { ckb: '🧺 پارچەی غەسالە (گشت)', kmr: '🧺 پارچەیێن غەسالێ', ar: '🧺 قطع غسالات (عام)', en: '🧺 Washer Parts' },
+  split_inv: { ckb: '⚡ سبلێتی ئینڤێتەر', kmr: '⚡ سپلیتێ ئینڤێرتەر', ar: '⚡ سبلت إنفرتر', en: '⚡ Inverter Split AC' },
+  split_ac: { ckb: '💨 سبلێتی عادی', kmr: '💨 سپلیتێ عادی', ar: '💨 سبلت عادي', en: '💨 Normal Split AC' },
   dishwasher: { ckb: '🍽️ قاپشۆر', kmr: '🍽️ قاپشۆر', ar: '🍽️ جلاية صحون', en: '🍽️ Dishwasher' },
   vacuum: { ckb: '🧹 گسکی کارەبایی', kmr: '🧹 گسکێ کارەبایی', ar: '🧹 مكنسة كهربائية', en: '🧹 Vacuum Cleaner' },
   generator: { ckb: '⚡ مۆلیدەی کارەبا', kmr: '⚡ مۆلیدەیا کارەبێ', ar: '⚡ مولد كهرباء', en: '⚡ Electric Generator' },
-  chainsaw: { ckb: '🪚 موشاری داربڕین', kmr: '🪚 موشارا داربڕینێ', ar: '🪚 منشار خشب', en: '🪚 Chainsaw / Wood Saw' },
-  other_elec: { ckb: '🔌 ئامێرە کارەباییەکانی تر', kmr: '🔌 ئامیرێن کارەبایی یێن دی', ar: '🔌 أجهزة كهربائية أخرى', en: '🔌 Other Electric Appliances' }
+  chainsaw: { ckb: '🪚 موشاری داربڕین', kmr: '🪚 موشارا داربڕینێ', ar: '🪚 منشار خشب', en: '🪚 Chainsaw' },
+  other_elec: { ckb: '🏠 ئامێرەکانی ناو ماڵ', kmr: '🏠 ئامیرێن ناڤ مالێ', ar: '🏠 الأجهزة المنزلية', en: '🏠 Home Appliances' }
 };
 
 const PART_TYPE_FILTER_ITEMS = [
   { key: 'all', ckb: '🧩 جیاکردنەوەی کاڵاکان (هەمووی)', kmr: '🧩 ژێکجوداکرنا کاڵایان (هەمی)', ar: '🧩 تصنيف القطع (الكل)', en: '🧩 Filter Parts (All)' },
+
+  // --- سەلاجەی ئینڤێتەر ---
+  { group: 'fridge_inv', key: 'finv_board', ckb: 'کارتی ئینڤێتەری سەلاجە', kmr: 'کارتا ئینڤێرتەرێ سەلاجێ', ar: 'كارت إنفرتر ثلاجة', en: 'Inverter Fridge Board',
+    hasAll: [/ئینڤێ?رتە?ر|انفرتر|إنفرتر|inverter/i, /کارت|كارت|بۆڕد|بۆرد|بورد|درایڤ|board|pcb|driver/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|ac|غەسال|غسالة|جلشۆر/i] },
+  { group: 'fridge_inv', key: 'finv_comp', ckb: 'کۆمپرێسەری ئینڤێتەری سەلاجە', kmr: 'کۆمپرێسەرێ ئینڤێرتەرێ سەلاجێ', ar: 'كمبريسر إنفرتر ثلاجة', en: 'Inverter Fridge Compressor',
+    hasAll: [/ئینڤێ?رتە?ر|انفرتر|إنفرتر|inverter/i, /ماتۆڕ|ماتۆر|کۆمپرێس|كمبريسر|كمبروسر|compressor/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|ac/i] },
+  { group: 'fridge_inv', key: 'finv_fan', ckb: 'پانکە / فانی DCـی سەلاجە', kmr: 'فانێ DC یێ سەلاجێ', ar: 'مروحة / فان DC ثلاجة', en: 'Inverter DC Fridge Fan',
+    hasAll: [/فان|پانکە|مروحة|fan/i, /12\s*v|dc|ئینڤێ?رتە?ر|انفرتر|inverter/i],
+    notAny: [/سبلێت|سپلیت|مكيف|ac/i] },
+  { group: 'fridge_inv', key: 'finv_sensor', ckb: 'هەستەوەری سەلاجەی ئینڤێتەر', kmr: 'حەساسێ سەلاجەیا ئینڤێرتەر', ar: 'حساس ثلاجة إنفرتر', en: 'Inverter Fridge Sensor',
+    hasAll: [/هەستەوەر|حەساس|حساس|سێنسەر|sensor/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|ac|غەسال|غسالة|قاپ|جلاي/i] },
+
+  // --- غەسالەی تۆماتیک ---
+  { group: 'washer_auto', key: 'wa_board', ckb: 'کارتی غەسالەی تۆماتیک', kmr: 'کارتا غەسالەیا تۆماتیک', ar: 'كارت غسالة أوتوماتيك', en: 'Auto Washer Board',
+    hasAll: [/غەسال|غسالة|غساله|جلشۆر|washer/i, /کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i] },
+  { group: 'washer_auto', key: 'wa_doorlock', ckb: 'قوفڵی دەرگای غەسالەی تۆماتیک', kmr: 'قوفلێ دەرگەهێ غەسالێ', ar: 'قفل باب غسالة أوتوماتيك', en: 'Washer Door Lock',
+    hasAll: [/قوفڵ|قفل|سویچ دەرگا|door lock|lock/i],
+    notAny: [/سەلاج|ثلاجة/i] },
+  { group: 'washer_auto', key: 'wa_pump', ckb: 'پەمپی ئاوڕۆی غەسالەی تۆماتیک', kmr: 'پەمپێ ئاڤێ یێ غەسالێ', ar: 'مضخة تصريف غسالة أوتوماتيك', en: 'Washer Drain Pump',
+    hasAll: [/پەمپ|پۆمپ|مضخة|ترومبە|pump|drain/i],
+    notAny: [/قاپ|جلاي|dishwash/i] },
+  { group: 'washer_auto', key: 'wa_valve', ckb: 'ڤاڵڤی هاتنەژوورەوەی ئاو', kmr: 'ڤالڤێ ئاڤێ یێ غەسالێ', ar: 'صمام دخول الماء (فالف)', en: 'Water Inlet Valve',
+    rx: /ڤاڵڤ|فالف|صمام ماء|صمام|inlet valve|solenoid/i },
+  { group: 'washer_auto', key: 'wa_heater', ckb: 'هیتەری غەسالەی تۆماتیک', kmr: 'هیتەرێ غەسالەیا تۆماتیک', ar: 'هيتر غسالة أوتوماتيك', en: 'Washer Heater',
+    hasAll: [/هیتەر|هيتر|heater/i, /غەسال|غسالة|غساله|جلشۆر|washer/i] },
+  { group: 'washer_auto', key: 'wa_shock', ckb: 'ئامۆرتیسۆر و بۆڵبرین و سەفێنە', kmr: 'ئامۆرتیسۆر و بۆلبەرینگ', ar: 'مساعدات وبولبرنغ وكاسكيت غسالة', en: 'Shock Absorber, Bearing & Seal',
+    rx: /بۆڵبرین|بۆلبەرین|بولبرنغ|ئامۆرتیسۆر|دەبڵ|مساعد|کاسکیت|bearing|shock|seal/i },
+
+  // --- غەسالەی عادی ---
+  { group: 'washer_std', key: 'ws_timer', ckb: 'تایمەری غەسالەی عادی', kmr: 'تایمەرێ غەسالەیا عادی', ar: 'تايمر غسالة عادية', en: 'Normal Washer Timer',
+    hasAll: [/تایمەر|تايمر|timer/i, /غەسال|غسالة|غساله|جلشۆر|washer|عادی|عادية/i] },
+  { group: 'washer_std', key: 'ws_motor', ckb: 'ماتۆڕی شتن و وشککەرەوە', kmr: 'ماتۆرێ شووشتن و وشککرنێ', ar: 'ماطور غسيل وتنشيف', en: 'Wash / Spin Motor',
+    hasAll: [/ماتۆڕ|ماتۆر|ماطور|motor/i, /غەسال|غسالة|جلشۆر|شتن|غسيل|وشک|تنشيف|spin/i] },
+  { group: 'washer_std', key: 'ws_belt', ckb: 'قایش و پولی غەسالە', kmr: 'قایش و پۆلیێ غەسالێ', ar: 'قاش وبكرة غسالة', en: 'Washer Belt & Pulley',
+    rx: /قایش|سیر|قاش|بكرة|پولی|belt|pulley/i },
+  { group: 'washer_std', key: 'ws_hose', ckb: 'سۆندەی ئاو و گیربۆکسی غەسالە', kmr: 'سۆندا ئاڤێ و گیربۆکس', ar: 'صوندة ماء وجيربوكس غسالة', en: 'Drain Hose & Gearbox',
+    rx: /سۆندە|صوندة|هورن|گیربۆکس|جيربوكس|hose|gearbox/i },
+
+  // --- سبلێتی ئینڤێتەر ---
+  { group: 'split_inv', key: 'sinv_board', ckb: 'کارتی سبلێتی ئینڤێتەر (ناو/دەرەوە)', kmr: 'کارتا سپلیتێ ئینڤێرتەر', ar: 'كارت سبلت إنفرتر داخلي/خارجي', en: 'Inverter Split AC Board',
+    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|ac/i, /کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /ئینڤێ?رتە?ر|انفرتر|إنفرتر|inverter/i] },
+  { group: 'split_inv', key: 'sinv_comp', ckb: 'کۆمپرێسەری ئینڤێتەری سبلێت', kmr: 'کۆمپرێسەرێ ئینڤێرتەرێ سپلیتی', ar: 'كمبريسر سبلت إنفرتر', en: 'Inverter AC Compressor',
+    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|ac/i, /ماتۆڕ|کۆمپرێس|كمبريسر|كمبروسر|compressor/i, /ئینڤێ?رتە?ر|انفرتر|إنفرتر|inverter/i] },
+  { group: 'split_inv', key: 'sinv_fan', ckb: 'فانی DCـی سبلێتی ئینڤێتەر', kmr: 'فانێ DC یێ سپلیتی', ar: 'مروحة DC سبلت إنفرتر', en: 'Inverter AC DC Fan',
+    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|ac/i, /فان|پانکە|مروحة|fan/i] },
+  { group: 'split_inv', key: 'sinv_sensor', ckb: 'هەستەوەری سبلێت', kmr: 'حەساسێ سپلیتی', ar: 'حساس سبلت / مكيف', en: 'Split AC Sensor',
+    hasAll: [/سبلێت|سپلیت|سبلت|مكيف|ac/i, /هەستەوەر|حەساس|حساس|سێنسەر|sensor/i] },
+
 
   // --- سەلاجەی عادی ---
   { group: 'fridge_std', key: 'std_thermostat', ckb: 'ترمۆستاتی سەلاجەی عادی', kmr: 'ترمۆستاتێ سەلاجەیا عادی', ar: 'ثرموستات ثلاجة عادية', en: 'Fridge Thermostat',
@@ -5780,26 +6035,55 @@ const PART_TYPE_FILTER_ITEMS = [
 ];
 
 function populatePartTypeFilterDropdown() {
-  const sel = document.getElementById('partTypeFilterSelect');
-  if (!sel) return;
   const lg = ['ckb', 'kmr', 'ar', 'en'].includes(currentLang) ? currentLang : 'ckb';
   const prev = selectedPartTypeFilter || 'all';
-  const topItems = PART_TYPE_FILTER_ITEMS.filter(it => !it.group);
-  let html = topItems.map(it =>
-    '<option value="' + it.key + '">' + escapeHtml(it[lg] || it.ckb) + '</option>'
-  ).join('');
 
+  // Keep optional select synced if present
+  const sel = document.getElementById('partTypeFilterSelect');
+  if (sel) {
+    const topItems = PART_TYPE_FILTER_ITEMS.filter(it => !it.group);
+    let html = topItems.map(it =>
+      '<option value="' + it.key + '">' + escapeHtml(it[lg] || it.ckb) + '</option>'
+    ).join('');
+    Object.keys(PART_TYPE_GROUP_LABELS).forEach(gKey => {
+      const gItems = PART_TYPE_FILTER_ITEMS.filter(it => it.group === gKey);
+      if (!gItems.length) return;
+      const gLabel = PART_TYPE_GROUP_LABELS[gKey][lg] || PART_TYPE_GROUP_LABELS[gKey].ckb;
+      html += '<optgroup label="' + escapeHtml(gLabel) + '">' +
+        gItems.map(it => '<option value="' + it.key + '">' + escapeHtml(it[lg] || it.ckb) + '</option>').join('') +
+      '</optgroup>';
+    });
+    sel.innerHTML = html;
+    sel.value = prev;
+    if (sel.value !== prev) sel.value = 'all';
+  }
+
+  // Render inline appliance group labels + individual part pills right after "ئامێری پشکنین"
+  const wrap = document.getElementById('inlinePartTypePills');
+  if (!wrap) return;
+  let pillsHtml = '';
   Object.keys(PART_TYPE_GROUP_LABELS).forEach(gKey => {
     const gItems = PART_TYPE_FILTER_ITEMS.filter(it => it.group === gKey);
     if (!gItems.length) return;
     const gLabel = PART_TYPE_GROUP_LABELS[gKey][lg] || PART_TYPE_GROUP_LABELS[gKey].ckb;
-    html += '<optgroup label="' + escapeHtml(gLabel) + '">' +
-      gItems.map(it => '<option value="' + it.key + '">' + escapeHtml(it[lg] || it.ckb) + '</option>').join('') +
-    '</optgroup>';
+    pillsHtml += '<span class="part-group-sep-chip">' + escapeHtml(gLabel) + '</span>';
+    gItems.forEach(it => {
+      const isAct = (prev === it.key);
+      const lbl = escapeHtml(it[lg] || it.ckb);
+      pillsHtml += '<button type="button" class="cat-pill part-sub-pill' + (isAct ? ' active' : '') + '" data-part-type="' + it.key + '" onclick="selectPartTypePill(\'' + it.key + '\', this)">' + lbl + '</button>';
+    });
   });
-  sel.innerHTML = html;
-  sel.value = prev;
-  if (sel.value !== prev) sel.value = 'all';
+  wrap.innerHTML = pillsHtml;
+}
+
+function selectPartTypePill(key, btn) {
+  selectedPartTypeFilter = key || 'all';
+  activeCat = 'all';
+  document.querySelectorAll('.cat-pill').forEach(p => {
+    if (p.hasAttribute('data-cat')) p.classList.toggle('active', p.getAttribute('data-cat') === 'all');
+    if (p.hasAttribute('data-part-type')) p.classList.toggle('active', p.getAttribute('data-part-type') === selectedPartTypeFilter);
+  });
+  renderFeed();
 }
 
 function setSelectedPartType(val) {
@@ -5852,6 +6136,98 @@ function setSelectedYear(val) {
   selectedYearFilter = val || 'all';
   renderFeed();
 }
+
+function resetAllBrowseFilters() {
+  activeCat = 'all';
+  selectedPartTypeFilter = 'all';
+  selectedYearFilter = 'all';
+  const ySel = document.getElementById('yearFilterSelect');
+  if (ySel) ySel.value = 'all';
+  const pSel = document.getElementById('partTypeFilterSelect');
+  if (pSel) pSel.value = 'all';
+  document.querySelectorAll('.cat-pill').forEach(p => {
+    p.classList.toggle('active', p.getAttribute('data-cat') === 'all');
+  });
+  if (typeof activeVisualMatches !== 'undefined' && (activeVisualMatches !== null || activeVisualNoMatch)) {
+    activeVisualMatches = null;
+    activeVisualNoMatch = false;
+    activeVisualLabel = '';
+    if (typeof updateVisionFilterIndicator === 'function') updateVisionFilterIndicator();
+  }
+  renderFeed();
+}
+
+function updateActiveFilterReturnBanner() {
+  const banner = document.getElementById('activeFilterReturnBanner');
+  const textEl = document.getElementById('activeFilterReturnText');
+  const btnEl = document.getElementById('btnResetAllBrowseFilters');
+
+  const ySel = document.getElementById('yearFilterSelect');
+  const pSel = document.getElementById('partTypeFilterSelect');
+  const yPill = ySel ? ySel.closest('.compact-select-pill') : null;
+  const pPill = pSel ? pSel.closest('.compact-select-pill') : null;
+
+  const hasYear = selectedYearFilter && selectedYearFilter !== 'all';
+  const hasType = selectedPartTypeFilter && selectedPartTypeFilter !== 'all';
+  const hasCat = activeCat && activeCat !== 'all';
+
+  if (yPill) yPill.classList.toggle('is-filtered', !!hasYear);
+  if (pPill) pPill.classList.toggle('is-filtered', !!hasType);
+
+  if (!banner || !textEl || !btnEl) return;
+
+  const anyFilter = hasYear || hasType || hasCat;
+  banner.classList.toggle('hidden', !anyFilter);
+  if (!anyFilter) return;
+
+  const parts = [];
+  if (hasCat) {
+    const activePillBtn = document.querySelector('.cat-pill[data-cat="' + activeCat + '"]');
+    const catName = activePillBtn ? activePillBtn.textContent.trim() : activeCat;
+    const catPrefix = { ckb: 'بەش: ', kmr: 'بەش: ', ar: 'القسم: ', en: 'Category: ' };
+    parts.push((catPrefix[currentLang] || catPrefix.ckb) + catName);
+  }
+  if (hasType) {
+    const foundIt = (typeof PART_TYPE_FILTER_ITEMS !== 'undefined') ? PART_TYPE_FILTER_ITEMS.find(it => it.key === selectedPartTypeFilter) : null;
+    const lgKey = ['ckb', 'kmr', 'ar', 'en'].includes(currentLang) ? currentLang : 'ckb';
+    const typeName = foundIt ? (foundIt[lgKey] || foundIt.ckb) : selectedPartTypeFilter;
+    const typePrefix = { ckb: 'پارچە: ', kmr: 'پارچە: ', ar: 'القطعة: ', en: 'Part: ' };
+    parts.push((typePrefix[currentLang] || typePrefix.ckb) + typeName);
+  }
+  if (hasYear) {
+    const yrPrefix = { ckb: 'ساڵ: ', kmr: 'ساڵ: ', ar: 'السنة: ', en: 'Year: ' };
+    const yrVal = (typeof localizeDigits === 'function') ? localizeDigits(selectedYearFilter) : selectedYearFilter;
+    parts.push((yrPrefix[currentLang] || yrPrefix.ckb) + yrVal);
+  }
+
+  const leadMap = {
+    ckb: '⚠️ ئێستا تەنها ئەمانە دەبینیت — ',
+    kmr: '⚠️ نوکە تنێ ئەڤان دبینیت — ',
+    ar: '⚠️ أنت تعرض حالياً فقط — ',
+    en: '⚠️ Filtered view — '
+  };
+  const btnMap = {
+    ckb: '↩️ گەڕانەوە بۆ پەڕەی سەرەکی',
+    kmr: '↩️ ڤەگەڕیان بۆ پەڕێ سەرەکی',
+    ar: '↩️ العودة للصفحة الرئيسية',
+    en: '↩️ Back to main page'
+  };
+  textEl.textContent = (leadMap[currentLang] || leadMap.ckb) + parts.join(' • ');
+  btnEl.textContent = btnMap[currentLang] || btnMap.ckb;
+
+  // Update short toolbar labels by language
+  const lbls = {
+    ckb: { year: 'ساڵ', cam: 'کامێرا', type: 'جۆر', calc: 'حاسیبە' },
+    kmr: { year: 'ساڵ', cam: 'کامێرا', type: 'جۆر', calc: 'حاسیبە' },
+    ar:  { year: 'سنة', cam: 'كاميرا', type: 'النوع', calc: 'حاسبة' },
+    en:  { year: 'Year', cam: 'Cam', type: 'Type', calc: 'Calc' }
+  }[currentLang] || { year: 'ساڵ', cam: 'کامێرا', type: 'جۆر', calc: 'حاسیبە' };
+  document.querySelectorAll('[data-t="compact_lbl_year"]').forEach(el => el.textContent = lbls.year);
+  document.querySelectorAll('[data-t="compact_lbl_cam"]').forEach(el => el.textContent = lbls.cam);
+  document.querySelectorAll('[data-t="compact_lbl_type"]').forEach(el => el.textContent = lbls.type);
+  document.querySelectorAll('[data-t="compact_lbl_calc"]').forEach(el => el.textContent = lbls.calc);
+}
+
 
 function sanitizeDbNodePath(raw) {
   return String(raw || '')
@@ -9934,7 +10310,13 @@ function changeLang(lang) {
 
 function setCategory(cat, btn) {
   activeCat = cat;
-  document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+  if (cat === 'all') selectedPartTypeFilter = 'all';
+  document.querySelectorAll('.cat-pill').forEach(p => {
+    p.classList.remove('active');
+    if (selectedPartTypeFilter && selectedPartTypeFilter !== 'all' && p.getAttribute('data-part-type') === selectedPartTypeFilter) {
+      p.classList.add('active');
+    }
+  });
   if (btn) btn.classList.add('active');
   renderFeed();
 }
@@ -10417,6 +10799,7 @@ function buildCrossLangSearchHaystack(parts) {
 }
 
 function renderFeed() {
+  if (typeof updateActiveFilterReturnBanner === 'function') updateActiveFilterReturnBanner();
   const feed = document.getElementById('productsFeed');
   const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
   const t = i18n[currentLang] || i18n.ckb;
@@ -19648,4 +20031,3 @@ function showFbExternalBrowserPromptIfNeeded() {
 </script>
 </body>
 </html>
-```
