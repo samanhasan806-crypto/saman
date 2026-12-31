@@ -17824,14 +17824,80 @@ async function handleAiVideoPicked(ev) {
   }
 }
 
-function toggleAiVoiceInput() {
+async function _transcribeAudioWithGemini(audioBlob) {
+  let appsScriptUrl = '';
+  try {
+    const cfg = (typeof getAllUniversalDbConfig === 'function') ? getAllUniversalDbConfig() : {};
+    appsScriptUrl = (cfg.otpEndpoint || '').trim();
+  } catch (e) {}
+  if (!appsScriptUrl || !audioBlob || !audioBlob.size) return '';
+
+  // Clean mimeType (Gemini expects e.g. audio/webm, audio/mp4, audio/ogg without ;codecs=...)
+  let rawMime = String(audioBlob.type || 'audio/webm').split(';')[0].trim().toLowerCase();
+  if (!rawMime || !rawMime.startsWith('audio/')) rawMime = 'audio/webm';
+  if (rawMime === 'audio/x-m4a' || rawMime === 'audio/m4a') rawMime = 'audio/mp4';
+
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = String(reader.result || '');
+      resolve(res.includes(',') ? res.split(',')[1] : '');
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(audioBlob);
+  });
+  if (!base64) return '';
+
+  const langHintMap = {
+    ckb: 'Sorani Kurdish (کوردی سۆرانی)',
+    kmr: 'Badini / Kurmanji Kurdish (کوردی بادینی)',
+    ar: 'Iraqi Arabic (العربية العراقية)',
+    en: 'English'
+  };
+  const langHint = langHintMap[currentLang] || langHintMap.ckb;
+
+  const transcribePrompt =
+    'AUDIO TRANSCRIPTION ONLY: Listen very carefully to the attached voice recording. ' +
+    'The speaker is likely speaking ' + langHint + ' (possibly mixing brand names, appliance parts, or model codes). ' +
+    'Transcribe EXACTLY what the speaker said in the SAME language and script. ' +
+    'Preserve spare-part terminology (سەلاجە، بۆرد، کارت، هەستەوەر، سێنسەر، تایمەر، فیوز، هیتەر، کۆمپرێسۆر، ماتۆڕ، ڕیلێ، کەپەستەر، سبلێت، غەسالە، قاپشۆر، گسکی کارەبایی، مۆلیدە، موشاری داربڕین) and brand names (Samsung, LG, Daewoo, Beko, Bosch, Hitachi, Hisense, Midea, etc.) accurately. ' +
+    'Output ONLY the exact transcribed sentence — NO extra commentary, NO greetings, NO quotes, and NO MATCHED_IDS line.';
+
+  const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 25000) : null;
+  try {
+    const resp = await fetch(appsScriptUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      signal: _ctrl ? _ctrl.signal : undefined,
+      body: JSON.stringify({
+        action: 'geminiAssistant',
+        lang: currentLang || 'ckb',
+        prompt: transcribePrompt,
+        images: [{ mimeType: rawMime, data: base64 }],
+        catalog: [],
+        history: []
+      })
+    });
+    const data = await resp.json();
+    if (data && data.ok && data.reply) {
+      return String(data.reply)
+        .replace(/MATCHED_IDS:\s*\[[\s\S]*?\]/gi, '')
+        .replace(/\*+/g, '')
+        .replace(/^["'«»]|["'«»]$/g, '')
+        .trim();
+    }
+  } catch (e) {
+  } finally {
+    if (_timer) clearTimeout(_timer);
+  }
+  return '';
+}
+
+function _startBrowserSpeechFallback() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
     _aiSetStatus('⚠️ مۆبایل/بڕاوزەرەکەت پشتگیری دەنگ ناکات، تکایە بنووسە', '#b91c1c');
-    return;
-  }
-  if (_aiState.listening && _aiState.recognition) {
-    try { _aiState.recognition.stop(); } catch (e) {}
     return;
   }
   const rec = new SR();
@@ -17860,6 +17926,119 @@ function toggleAiVoiceInput() {
     }
   };
   try { rec.start(); } catch (e) { _aiState.listening = false; }
+}
+
+async function toggleAiVoiceInput() {
+  const vBtn = document.getElementById('aiVoiceBtn');
+
+  // If currently recording with MediaRecorder, stop & transcribe with Gemini
+  if (_aiState.recording && _aiState.mediaRecorder) {
+    try {
+      if (_aiState._recTimer) { clearTimeout(_aiState._recTimer); _aiState._recTimer = null; }
+      _aiState.mediaRecorder.stop();
+    } catch (e) {}
+    return;
+  }
+
+  // If currently listening with browser SpeechRecognition fallback, stop it
+  if (_aiState.listening && _aiState.recognition) {
+    try { _aiState.recognition.stop(); } catch (e) {}
+    return;
+  }
+
+  // Preferred high-accuracy path: record real microphone audio & transcribe via Gemini AI (native Kurdish/Arabic/English)
+  const canMediaRec = (typeof MediaRecorder !== 'undefined') && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+  if (canMediaRec) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+      let chosenMime = '';
+      for (const m of candidates) {
+        if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m)) {
+          chosenMime = m;
+          break;
+        }
+      }
+      const opts = { audioBitsPerSecond: 32000 };
+      if (chosenMime) opts.mimeType = chosenMime;
+      const mr = new MediaRecorder(stream, opts);
+      const chunks = [];
+      _aiState.mediaRecorder = mr;
+      _aiState.recording = true;
+      if (vBtn) {
+        vBtn.style.background = '#dc2626';
+        vBtn.dataset.origHtml = vBtn.dataset.origHtml || vBtn.innerHTML;
+        vBtn.innerHTML = '⏹️';
+      }
+      const recLblMap = {
+        ckb: '🎙️ دەنگ تۆمار دەکرێت... (بۆ وەستان و نووسین دووبارە کلیک بکە)',
+        kmr: '🎙️ دەنگ تۆمار دبیت... (بۆ راوەستان و نڤیسین دیسان کلیک بکە)',
+        ar: '🎙️ جاري تسجيل الصوت... (اضغط مجدداً للإيقاف والتحويل)',
+        en: '🎙️ Recording voice... (tap again to stop & transcribe)'
+      };
+      _aiSetStatus(recLblMap[currentLang] || recLblMap.ckb, '#dc2626');
+
+      mr.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+      mr.onstop = async () => {
+        _aiState.recording = false;
+        _aiState.mediaRecorder = null;
+        if (_aiState._recTimer) { clearTimeout(_aiState._recTimer); _aiState._recTimer = null; }
+        try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        if (vBtn) {
+          vBtn.style.background = '';
+          if (vBtn.dataset.origHtml) vBtn.innerHTML = vBtn.dataset.origHtml;
+        }
+        const blob = new Blob(chunks, { type: chosenMime || (chunks[0] && chunks[0].type) || 'audio/webm' });
+        if (!blob.size || blob.size < 600) {
+          _aiSetStatus('⚠️ دەنگێک تۆمار نەکرا، تکایە دووبارە قسە بکە', '#b91c1c');
+          return;
+        }
+        const procMap = {
+          ckb: '✨ Gemini خەریکی وەرگێڕانی وردی دەنگەکەتە بۆ نووسین...',
+          kmr: '✨ Gemini دەنگێ تە ب هویرى دکەتە نڤیسین...',
+          ar: '✨ جاري تحويل صوتك بدقة عبر Gemini...',
+          en: '✨ Gemini is accurately transcribing your voice...'
+        };
+        _aiSetStatus(procMap[currentLang] || procMap.ckb, '#1d4ed8');
+        const transcript = await _transcribeAudioWithGemini(blob);
+        if (transcript) {
+          const inp = document.getElementById('aiPromptInput');
+          if (inp) {
+            inp.value = (inp.value ? inp.value + ' ' : '') + transcript;
+            inp.focus();
+          }
+          const doneMap = {
+            ckb: '✅ دەنگەکە بە وردی نووسرایەوە — دەتوانیت بینێریت یان دەستکاری بکەیت',
+            kmr: '✅ دەنگ ب دروستی هاتە نڤیسین — دشیێی بهنێری یان بگوهۆری',
+            ar: '✅ تم تحويل الصوت بدقة — يمكنك الإرسال أو التعديل',
+            en: '✅ Voice transcribed accurately — ready to send or edit'
+          };
+          _aiSetStatus(doneMap[currentLang] || doneMap.ckb, '#15803d');
+        } else {
+          _aiSetStatus('⚠️ نەتوانرا دەنگەکە بگۆڕدرێت بۆ نووسین، دووبارە تاقی بکەرەوە', '#b91c1c');
+        }
+      };
+
+      mr.start(250);
+      // Auto-stop after 25s so audio stays light and fast
+      _aiState._recTimer = setTimeout(() => {
+        try { if (_aiState.recording && _aiState.mediaRecorder) _aiState.mediaRecorder.stop(); } catch (e) {}
+      }, 25000);
+      return;
+    } catch (err) {
+      _aiState.recording = false;
+      _aiState.mediaRecorder = null;
+      if (vBtn) {
+        vBtn.style.background = '';
+        if (vBtn.dataset.origHtml) vBtn.innerHTML = vBtn.dataset.origHtml;
+      }
+      // Fallback to browser SpeechRecognition if microphone permission allows it
+      _startBrowserSpeechFallback();
+      return;
+    }
+  }
+
+  _startBrowserSpeechFallback();
 }
 
 let _aiActiveSpeakBtn = null;
