@@ -5633,47 +5633,150 @@ function formatYearOptionText(yearNum) {
 
 let selectedPartTypeFilter = 'all';
 
+const PART_TYPE_GROUP_LABELS = {
+  fridge_std: { ckb: '🧊 سەلاجەی عادی', kmr: '🧊 سەلاجەیا عادی', ar: '🧊 ثلاجة عادية', en: '🧊 Standard Refrigerator' },
+  fridge_nofrost: { ckb: '❄️ سەلاجەی هەوایی / نۆفرۆست', kmr: '❄️ سەلاجەیا هەوایی / نۆفرۆست', ar: '❄️ ثلاجة هوائية / نوفروست', en: '❄️ No-Frost / Air Refrigerator' },
+  split_ac: { ckb: '💨 سبلێت / مکیف', kmr: '💨 سپلیت / مکیف', ar: '💨 سبلت / مكيف', en: '💨 Split AC' },
+  washer: { ckb: '🧺 غەسالە / جلشۆر', kmr: '🧺 غەسالە / جلشۆر', ar: '🧺 غسالة ملابس', en: '🧺 Washing Machine' },
+  dishwasher: { ckb: '🍽️ قاپشۆر', kmr: '🍽️ قاپشۆر', ar: '🍽️ جلاية صحون', en: '🍽️ Dishwasher' },
+  vacuum: { ckb: '🧹 گسکی کارەبایی', kmr: '🧹 گسکێ کارەبایی', ar: '🧹 مكنسة كهربائية', en: '🧹 Vacuum Cleaner' },
+  generator: { ckb: '⚡ مۆلیدەی کارەبا', kmr: '⚡ مۆلیدەیا کارەبێ', ar: '⚡ مولد كهرباء', en: '⚡ Electric Generator' },
+  chainsaw: { ckb: '🪚 موشاری داربڕین', kmr: '🪚 موشارا داربڕینێ', ar: '🪚 منشار خشب', en: '🪚 Chainsaw / Wood Saw' },
+  other_elec: { ckb: '🔌 ئامێرە کارەباییەکانی تر', kmr: '🔌 ئامیرێن کارەبایی یێن دی', ar: '🔌 أجهزة كهربائية أخرى', en: '🔌 Other Electric Appliances' }
+};
+
 const PART_TYPE_FILTER_ITEMS = [
-  { key: 'all', ckb: '🧩 جیاکردنەوەی کاڵاکان', kmr: '🧩 ژێکجوداکرنا کاڵایان', ar: '🧩 تصنيف القطع', en: '🧩 Filter Parts' },
-  { key: 'defrost_sensor', ckb: 'هەستەوەر دیفرۆست', kmr: 'حەساسێ دیفرۆستێ', ar: 'حساس ديفروست', en: 'Defrost Sensor',
-    rx: /هەستەوەر|هەستەوەور|حەساس|حساس|حصاص|حساص|سێنسەر|دیفرۆست|ديفروست|defrost|sensor/i },
-  { key: 'fuse', ckb: 'فیوز', kmr: 'فیوز', ar: 'فيوز', en: 'Fuse',
-    rx: /فیوز|فيوز|fuse|بیمێتەڵ|bimet/i },
-  { key: 'timer', ckb: 'تایمەر', kmr: 'تایمەر', ar: 'تايمر', en: 'Timer',
+  { key: 'all', ckb: '🧩 جیاکردنەوەی کاڵاکان (هەمووی)', kmr: '🧩 ژێکجوداکرنا کاڵایان (هەمی)', ar: '🧩 تصنيف القطع (الكل)', en: '🧩 Filter Parts (All)' },
+
+  // --- سەلاجەی عادی ---
+  { group: 'fridge_std', key: 'std_thermostat', ckb: 'ترمۆستاتی سەلاجەی عادی', kmr: 'ترمۆستاتێ سەلاجەیا عادی', ar: 'ثرموستات ثلاجة عادية', en: 'Fridge Thermostat',
+    rx: /ترمۆستات|تێرمۆستات|ثرموستات|ترموشتات|thermostat/i },
+  { group: 'fridge_std', key: 'std_compressor', ckb: 'ماتۆڕ / کۆمپرێسەری سەلاجە', kmr: 'ماتۆر / کۆمپرێسەرێ سەلاجێ', ar: 'ماطور / كمبريسر ثلاجة', en: 'Fridge Compressor',
+    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|کۆمپرێس|كمبريسر|كمبروسر|compressor/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b|غەسال|غسالة|غساله|جلشۆر|گسک|مكنسة|مۆلید|مولد/i] },
+  { group: 'fridge_std', key: 'std_relay_overload', ckb: 'ڕیڵەی و ئۆڤەرلۆد', kmr: 'ڕیڵەی و ئۆڤەرلۆد', ar: 'ريلي وأوفرلود', en: 'Relay & Overload',
+    rx: /ڕیڵەی|ریلی|ريلي|ئۆڤەرلۆد|اوفرلود|أوفرلود|پیتی سی|ptc|relay|overload/i },
+  { group: 'fridge_std', key: 'std_capacitor', ckb: 'کاپاسیتۆری سەلاجە', kmr: 'کاپاسیتۆرێ سەلاجێ', ar: 'كاباستور ثلاجة', en: 'Fridge Capacitor',
+    hasAll: [/کاپاسیتۆر|كاباستور|كاباسيتور|متسعة|مكثف|capacitor/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|مۆلید|مولد/i] },
+  { group: 'fridge_std', key: 'std_door_gasket', ckb: 'لاستیک و قاڵبی دەرگای سەلاجە', kmr: 'لاستیکا دەرگەهێ سەلاجێ', ar: 'لاستيك / إطار باب ثلاجة', en: 'Fridge Door Gasket',
+    rx: /لاستیک|لاستيك|کێشی دەرگا|دەرگای سەلاج|ربلة باب|جوان|gasket|door seal/i },
+  { group: 'fridge_std', key: 'std_switch_led', ckb: 'سویچ دەرگا و گڵۆپ / لێد', kmr: 'سویچێ دەرگەهی و لێد', ar: 'سويتش باب ومصباح / ليد', en: 'Door Switch & LED Light',
+    rx: /سویچ|سويتش|دوگمە|لێد|ليد|گڵۆپ|مصباح|ڕووناکی|انارة|led|switch|light/i },
+  { group: 'fridge_std', key: 'std_filter_drier', ckb: 'فلتەر و وشککەرەوە (درایر)', kmr: 'فلتەر و وشککەر (درایەر)', ar: 'فلتر ومجفف ثلاجة', en: 'Filter Drier',
+    rx: /وشککەر|درایەر|دراير|مجفف|فلتر|فلتەر|filter drier|drier/i },
+  { group: 'fridge_std', key: 'std_gas_pipe', ckb: 'غاز / فریۆن و بۆری مس', kmr: 'غاز / فریۆن و بۆرییا مس', ar: 'غاز فريون وبوري نحاس', en: 'Refrigerant Gas & Copper Pipe',
+    rx: /غاز|فریۆن|فريون|بۆری|بوري|نحاس|freon|r134|r600|r410|r22|r32|copper/i },
+
+  // --- سەلاجەی هەوایی / نۆفرۆست ---
+  { group: 'fridge_nofrost', key: 'nf_board', ckb: 'کارتی سەلاجەی هەوایی / بۆرد', kmr: 'کارتا سەلاجەیا هەوایی / بۆرد', ar: 'كارت / بورد ثلاجة هوائية', en: 'No-Frost Fridge Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|عقل|board|pcb/i],
+    notAny: [/غەسال|غسالة|غساله|جلشۆر|washer|سبلێت|سپلیت|سبلت|مكيف|\bac\b|قاپ|جلاي|dishwash|گسک|مكنسة|12\s*v|24\s*v/i] },
+  { group: 'fridge_nofrost', key: 'nf_defrost_sensor', ckb: 'هەستەوەر / سێنسەری دیفرۆست', kmr: 'حەساسێ دیفرۆستێ', ar: 'حساس ديفروست', en: 'Defrost Sensor',
+    hasAll: [/هەستەوەر|هەستەوەور|حەساس|حساس|حصاص|حساص|سێنسەر|دیفرۆست|ديفروست|defrost|sensor/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b|غەسال|غسالة|قاپ|جلاي/i] },
+  { group: 'fridge_nofrost', key: 'nf_heater', ckb: 'هیتەری سەلاجە', kmr: 'هیتەرێ سەلاجێ', ar: 'هيتر ثلاجة', en: 'Defrost Heater',
+    hasAll: [/هیتەر|هيتر|heater/i],
+    notAny: [/غەسال|غسالة|قاپ|جلاي|ئاوگەرم|بۆیلەر|سخان|مایکرۆ/i] },
+  { group: 'fridge_nofrost', key: 'nf_timer', ckb: 'تایمەری دیفرۆست', kmr: 'تایمەرێ دیفرۆستێ', ar: 'تايمر ديفروست', en: 'Defrost Timer',
     rx: /تایمەر|تايمر|timer/i },
-  { key: 'heater', ckb: 'هیتەر', kmr: 'هیتەر', ar: 'هيتر (سخان)', en: 'Heater',
-    rx: /هیتەر|هيتر|سخان|heater/i },
-  { key: 'freezer', ckb: 'فلێزەر', kmr: 'فلێزەر', ar: 'فليزر / مبخر', en: 'Freezer / Evaporator',
-    rx: /فلێزەر|فریزەر|فلیزر|فليزر|مجەمیدە|مبخر|freezer|evaporat/i },
-  { key: 'fridge_inv_motor', ckb: 'ماتۆڕ ئینڤێتەر', kmr: 'ماتۆرێ ئینڤێرتەر', ar: 'ماطور إنفرتر (ثلاجة)', en: 'Inverter Compressor',
-    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|کۆمپرێس|كمبريس|كومبريس|بزوێنەر|compressor|motor/i, /ئینڤ|إنفر|انفر|invert/i],
-    notAny: [/سبلێت|سپلیت|سبلت|ac|غەسال|غسالة|جلشۆر|قاپ|جلاية|کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i] },
-  { key: 'fridge_std_motor', ckb: 'ماتۆڕ ئاسایی', kmr: 'ماتۆرێ ئاسایی', ar: 'ماطور عادي (ثلاجة)', en: 'Standard Compressor',
-    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|کۆمپرێس|كمبريس|كومبريس|بزوێنەر|compressor|motor/i],
-    notAny: [/ئینڤ|إنفر|انفر|invert|12\s*v|24\s*v|سبلێت|سپلیت|سبلت|ac|غەسال|غسالة|جلشۆر|قاپ|جلاية|کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i] },
-  { key: 'fridge_inv_board', ckb: 'کارتی ماتۆڕ ئینڤێتەر', kmr: 'کارتا ماتۆرێ ئینڤێرتەر', ar: 'كارت ماطور إنفرتر', en: 'Inverter Motor Board',
-    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /ئینڤ|إنفر|انفر|invert/i] },
-  { key: 'fridge_board', ckb: 'کارتی سەلاجە', kmr: 'کارتا سەلاجێ', ar: 'كارت بورد ثلاجة', en: 'Fridge Control Board',
-    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i],
-    notAny: [/غەسال|غسالة|جلشۆر|washer|سبلێت|سپلیت|سبلت|ac|قاپ|جلاية|dishwash/i] },
-  { key: 'tester', ckb: 'ئامێری پشکنین', kmr: 'ئامیرێ پشکنینێ', ar: 'جهاز فحص', en: 'Diagnostic Tester',
-    rx: /ئامێری?\s*پشکنین|جهاز\s*فحص|کاشف|كاشف|پشکنین|تێستەر|tester|diagnostic/i },
-  { key: 'motor_12_24v', ckb: 'ماتۆڕی 12V / 24V', kmr: 'ماتۆرێ 12V / 24V', ar: 'ماطور 12V / 24V', en: '12V / 24V Motor',
-    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|کۆمپرێس|كمبريس|بزوێنەر|motor|compressor/i, /12\s*v|24\s*v|12\s*فولت|24\s*فولت|١٢|٢٤/i],
-    notAny: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i] },
-  { key: 'board_12_24v', ckb: 'کارتی ماتۆڕی 12V / 24V', kmr: 'کارتا ماتۆرێ 12V / 24V', ar: 'كارت ماطور 12V / 24V', en: '12V / 24V Motor Board',
+  { group: 'fridge_nofrost', key: 'nf_fuse', ckb: 'فیوز و بیمێتەڵ', kmr: 'فیوز و بیمێتەڵ', ar: 'فيوز وبميتل', en: 'Thermal Fuse & Bimetal',
+    rx: /فیوز|فيوز|fuse|بیمێتەڵ|بميتل|bimet/i },
+  { group: 'fridge_nofrost', key: 'nf_fan', ckb: 'پانکە و ماتۆڕی پانکەی سەلاجە', kmr: 'پانکە و ماتۆرێ پانکا سەلاجێ', ar: 'مروحة وماطور مروحة ثلاجة', en: 'Fridge Fan Motor',
+    hasAll: [/پانکە|پانک|پانك|پەروانە|مروحة|مروحه|fan/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b/i] },
+  { group: 'fridge_nofrost', key: 'nf_damper', ckb: 'دامپەر (دەرگای هەوا)', kmr: 'دامپەر (دەرگەهێ هەوای)', ar: 'دامبر (بوابة هواء)', en: 'Air Damper',
+    rx: /دامپەر|دامبر|damper/i },
+  { group: 'fridge_nofrost', key: 'nf_inv_board', ckb: 'کارتی ئینڤێتەری سەلاجە', kmr: 'کارتا ئینڤێرتەرا سەلاجێ', ar: 'كارت إنفرتر ثلاجة', en: 'Fridge Inverter Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /ئینڤ|إنفر|انفر|invert/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b|غەسال|غسالة/i] },
+  { group: 'fridge_nofrost', key: 'board_12_24v', ckb: 'کارتی ماتۆڕی 12V / 24V', kmr: 'کارتا ماتۆرێ 12V / 24V', ar: 'كارت ماطور 12V / 24V', en: '12V / 24V Motor Board',
     hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /12\s*v|24\s*v|12\s*فولت|24\s*فولت|١٢|٢٤/i] },
-  { key: 'washer_board', ckb: 'کارتی غەسالە', kmr: 'کارتا غەسالێ', ar: 'كارت غسالة', en: 'Washer Board',
-    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /غەسال|غسالة|غساله|جلشۆر|جلشور|washer/i] },
-  { key: 'ac_board', ckb: 'کارتی سبلێت', kmr: 'کارتا سپلیتێ', ar: 'كارت سبلت', en: 'AC Board',
-    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /سبلێت|سپلیت|سبلت|مكيف|ac/i] },
-  { key: 'ac_inv_motor', ckb: 'ماتۆڕی سبلێت ئینڤێتەر', kmr: 'ماتۆرێ سپلیتا ئینڤێرتەر', ar: 'ماطور سبلت إنفرتر', en: 'AC Inverter Motor',
-    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|بزوێنەر|motor|پانکە|مروحة|fan/i, /سبلێت|سپلیت|سبلت|مكيف|ac/i, /ئینڤ|إنفر|انفر|invert/i] },
-  { key: 'ac_std_motor', ckb: 'ماتۆڕی سبلێت ئاسایی', kmr: 'ماتۆرێ سپلیتا ئاسایی', ar: 'ماطور سبلت عادي', en: 'AC Standard Motor',
-    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|بزوێنەر|motor|پانکە|مروحة|fan/i, /سبلێت|سپلیت|سبلت|مكيف|ac/i],
+  { group: 'fridge_nofrost', key: 'nf_tester', ckb: 'ئامێری پشکنین / تێستەر', kmr: 'ئامیرێ پشکنینێ / تێستەر', ar: 'جهاز فحص / تيستر', en: 'Diagnostic Tester',
+    rx: /پشکنین|تێستەر|تێست|فحص|كاشف|تيستر|tester|diagnostic/i },
+
+  // --- سبلێت / مکیف ---
+  { group: 'split_ac', key: 'ac_board', ckb: 'کارتی سبلێت', kmr: 'کارتا سپلیتێ', ar: 'كارت سبلت', en: 'AC Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /سبلێت|سپلیت|سبلت|مكيف|\bac\b/i] },
+  { group: 'split_ac', key: 'ac_inv_motor', ckb: 'ماتۆڕی سبلێت ئینڤێتەر', kmr: 'ماتۆرێ سپلیتا ئینڤێرتەر', ar: 'ماطور سبلت إنفرتر', en: 'AC Inverter Motor',
+    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|بزوێنەر|motor|پانکە|مروحة|fan/i, /سبلێت|سپلیت|سبلت|مكيف|\bac\b/i, /ئینڤ|إنفر|انفر|invert/i] },
+  { group: 'split_ac', key: 'ac_std_motor', ckb: 'ماتۆڕی سبلێت ئاسایی', kmr: 'ماتۆرێ سپلیتا ئاسایی', ar: 'ماطور سبلت عادي', en: 'AC Standard Motor',
+    hasAll: [/ماتۆڕ|ماتۆر|ماتور|ماطور|بزوێنەر|motor|پانکە|مروحة|fan/i, /سبلێت|سپلیت|سبلت|مكيف|\bac\b/i],
     notAny: [/ئینڤ|إنفر|انفر|invert/i] },
-  { key: 'dishwasher_board', ckb: 'کارتی قاپ شۆر', kmr: 'کارتا قاپشۆرێ', ar: 'كارت جلاية صحون', en: 'Dishwasher Board',
-    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /قاپ|جلاية|جلايه|dishwash/i] }
+  { group: 'split_ac', key: 'ac_compressor', ckb: 'کۆمپرێسەری سبلێت', kmr: 'کۆمپرێسەرێ سپلیتێ', ar: 'كمبريسر سبلت', en: 'AC Compressor',
+    hasAll: [/کۆمپرێس|كمبريسر|كمبروسر|compressor/i, /سبلێت|سپلیت|سبلت|مكيف|\bac\b/i] },
+  { group: 'split_ac', key: 'ac_capacitor', ckb: 'کاپاسیتۆری سبلێت', kmr: 'کاپاسیتۆرێ سپلیتێ', ar: 'كاباستور سبلت', en: 'AC Capacitor',
+    hasAll: [/کاپاسیتۆر|كاباستور|كاباسيتور|متسعة|مكثف|capacitor/i, /سبلێت|سپلیت|سبلت|مكيف|\bac\b/i] },
+  { group: 'split_ac', key: 'ac_sensor', ckb: 'هەستەوەری سبلێت', kmr: 'حەساسێ سپلیتێ', ar: 'حساس سبلت', en: 'AC Sensor',
+    hasAll: [/هەستەوەر|حەساس|حساس|سێنسەر|sensor/i, /سبلێت|سپلیت|سبلت|مكيف|\bac\b/i] },
+  { group: 'split_ac', key: 'ac_remote', ckb: 'کۆنتڕۆڵی سبلێت (ریمۆت)', kmr: 'کۆنتڕۆڵا سپلیتێ (ریمۆت)', ar: 'ريموت كونترول سبلت', en: 'AC Remote Control',
+    rx: /ریمۆت|ريموت|کۆنتڕۆڵ|كۆنترۆل|remote/i },
+  { group: 'split_ac', key: 'ac_contactor', ckb: 'کۆنتاکتۆر و پەمپی ئاوی سبلێت', kmr: 'کۆنتاکتۆر و پەمپا ئاڤا سپلیتێ', ar: 'كونتاكتور ومضخة ماء سبلت', en: 'AC Contactor & Drain Pump',
+    rx: /کۆنتاکتۆر|كونتاكتور|contactor|پەمپی سبلێت|مضخة سبلت/i },
+
+  // --- غەسالە / جلشۆر ---
+  { group: 'washer', key: 'washer_board', ckb: 'کارتی غەسالە', kmr: 'کارتا غەسالێ', ar: 'كارت غسالة', en: 'Washer Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /غەسال|غسالة|غساله|جلشۆر|جلشور|washer/i] },
+  { group: 'washer', key: 'washer_pump', ckb: 'پەمپی ئاوی غەسالە', kmr: 'پەمپا ئاڤا غەسالێ', ar: 'مضخة تصريف ماء غسالة', en: 'Washer Drain Pump',
+    hasAll: [/پەمپ|پۆمپ|مضخة|وتربامب|pump/i, /غەسال|غسالة|غساله|جلشۆر|جلشور|washer/i] },
+  { group: 'washer', key: 'washer_door_lock', ckb: 'قفڵی دەرگای غەسالە', kmr: 'قوفلا دەرگەهێ غەسالێ', ar: 'قفل باب غسالة', en: 'Washer Door Lock',
+    rx: /قفڵ|قوفل|قفل|دەرگای غەسال|door lock/i },
+  { group: 'washer', key: 'washer_shock_bearing', ckb: 'شۆک و بڵێتە (بەرینگ)', kmr: 'شۆک و بڵێتە (بەرینگ)', ar: 'مساعدات (شوك) وبولبرينغ غسالة', en: 'Shock Absorbers & Bearings',
+    rx: /شۆک|شوك|مساعدات|بڵێتە|بولبرينغ|بەرینگ|bearing|amortisseur|shock/i },
+  { group: 'washer', key: 'washer_belt_motor', ckb: 'ماتۆڕ و قایشی غەسالە', kmr: 'ماتۆر و قایشا غەسالێ', ar: 'ماطور وقشاط غسالة', en: 'Washer Motor & Belt',
+    hasAll: [/ماتۆڕ|ماتور|ماطور|قایش|قشاط|سير|belt|motor/i, /غەسال|غسالة|غساله|جلشۆر|جلشور|washer/i] },
+  { group: 'washer', key: 'washer_valve', ckb: 'والڤی ئاوی غەسالە (سۆلێنۆید)', kmr: 'ڤالڤێ ئاڤا غەسالێ', ar: 'صمام ماء غسالة (سولينويد)', en: 'Washer Inlet Valve',
+    rx: /والڤ|ڤالڤ|سۆلێنۆید|صمام ماء|سلنويد|inlet valve|solenoid/i },
+  { group: 'washer', key: 'washer_heater', ckb: 'هیتەری غەسالە', kmr: 'هیتەرێ غەسالێ', ar: 'هيتر غسالة', en: 'Washer Heater',
+    hasAll: [/هیتەر|هيتر|heater/i, /غەسال|غسالة|غساله|جلشۆر|جلشور|washer/i] },
+  { group: 'washer', key: 'washer_pressure', ckb: 'پرێشەر سویچ / سێنسەری ئاو', kmr: 'پرێشەر سویچ / حەساسێ ئاڤێ', ar: 'حساس مستوى ماء (برشر)', en: 'Water Level / Pressure Switch',
+    rx: /پرێشەر|برشر|مستوى ماء|pressure switch/i },
+
+  // --- قاپشۆر ---
+  { group: 'dishwasher', key: 'dishwasher_board', ckb: 'کارتی قاپشۆر', kmr: 'کارتا قاپشۆرێ', ar: 'كارت جلاية صحون', en: 'Dishwasher Board',
+    hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /قاپ|جلاية|جلايه|dishwash/i] },
+  { group: 'dishwasher', key: 'dishwasher_pump', ckb: 'پەمپی قاپشۆر', kmr: 'پەمپا قاپشۆرێ', ar: 'مضخة جلاية صحون', en: 'Dishwasher Pump',
+    hasAll: [/پەمپ|پۆمپ|مضخة|pump/i, /قاپ|جلاية|جلايه|dishwash/i] },
+  { group: 'dishwasher', key: 'dishwasher_heater', ckb: 'هیتەر و پارچەکانی تری قاپشۆر', kmr: 'هیتەر و پارچێن دی یێن قاپشۆرێ', ar: 'هيتر وقطع أخرى للجلاية', en: 'Dishwasher Heater & Parts',
+    hasAll: [/قاپ|جلاية|جلايه|dishwash/i],
+    notAny: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb|پەمپ|مضخة|pump/i] },
+
+  // --- گسکی کارەبایی ---
+  { group: 'vacuum', key: 'vacuum_motor', ckb: 'ماتۆڕی گسکی کارەبایی', kmr: 'ماتۆرێ گسکێ کارەبایی', ar: 'ماطور مكنسة كهربائية', en: 'Vacuum Motor',
+    hasAll: [/ماتۆڕ|ماتور|ماطور|motor/i, /گسک|گسك|مكنسة|مكنسه|vacuum/i] },
+  { group: 'vacuum', key: 'vacuum_carbon', ckb: 'کاربۆن / فحمی گسک', kmr: 'کاربۆن / فحمێ گسکی', ar: 'فحمات مكنسة كهربائية', en: 'Vacuum Carbon Brushes',
+    hasAll: [/کاربۆن|كاربون|فحم|carbon|brush/i, /گسک|گسك|مكنسة|مكنسه|vacuum/i] },
+  { group: 'vacuum', key: 'vacuum_parts', ckb: 'فلتەر، تورەگە، بۆری و سویچی گسک', kmr: 'فلتەر و پارچێن دی یێن گسکی', ar: 'فلتر وكيس وخرطوم وسويتش مكنسة', en: 'Vacuum Filter, Bag & Hose',
+    hasAll: [/گسک|گسك|مكنسة|مكنسه|vacuum/i],
+    notAny: [/ماتۆڕ|ماتور|ماطور|motor|کاربۆن|فحم/i] },
+
+  // --- مۆلیدەی کارەبا ---
+  { group: 'generator', key: 'gen_avr', ckb: 'ئەی ڤی ئاڕ (AVR) مۆلیدە', kmr: 'ئەی ڤی ئاڕ (AVR) مۆلیدێ', ar: 'منظم فولتية (AVR) مولد', en: 'Generator AVR',
+    rx: /\bavr\b|ئەی ڤی ئاڕ|منظم فولت/i },
+  { group: 'generator', key: 'gen_carbon_rect', ckb: 'کاربۆن، فحم و ڕکتیفایەر', kmr: 'کاربۆن و ڕکتیفایەرێ مۆلیدێ', ar: 'فحمات وركتيفاير مولد', en: 'Generator Brushes & Rectifier',
+    hasAll: [/کاربۆن|فحم|ڕکتیفایەر|ركتيفاير|rectifier|diode|دایۆد/i, /مۆلید|مولد|داینەمۆ|generator/i] },
+  { group: 'generator', key: 'gen_carb_filter', ckb: 'کاربۆرێتەر و فلتەری مۆلیدە', kmr: 'کاربۆرێتەر و فلتەرێ مۆلیدێ', ar: 'كابريتر وفلتر مولد', en: 'Generator Carburetor & Filter',
+    hasAll: [/کاربۆرێتەر|كابريتر|فلتەر|فلتر|carburetor|filter/i, /مۆلید|مولد|generator/i] },
+  { group: 'generator', key: 'gen_coil_plug', ckb: 'کۆیل، شەمعە، هاندەر و سویچ', kmr: 'کۆیل و شەمعە و هاندەرێ مۆلیدێ', ar: 'كويل وبوجي وهندل وسويتش مولد', en: 'Generator Coil, Plug & Recoil',
+    hasAll: [/مۆلید|مولد|generator/i],
+    notAny: [/\bavr\b|ئەی ڤی ئاڕ|منظم فولت|کاربۆرێتەر|كابريتر/i] },
+
+  // --- موشاری داربڕین ---
+  { group: 'chainsaw', key: 'saw_chain_bar', ckb: 'زنجیر و شەمشێری موشاری داربڕین', kmr: 'زنجیر و لامەیا موشارا داربڕینێ', ar: 'سلسلة (زنجير) وسيف منشار خشب', en: 'Chainsaw Chain & Guide Bar',
+    hasAll: [/زنجیر|سلسلة|شەمشێر|لامە|سيف|chain|bar/i, /موشار|منشار|داربڕ|داربر|chainsaw/i] },
+  { group: 'chainsaw', key: 'saw_engine_parts', ckb: 'کاربۆرێتەر، شەمعە، سلندەر و پەمپی ڕۆن', kmr: 'کاربۆرێتەر و شەمعە و سلندەرێ موشارێ', ar: 'كابريتر وبوجي وسلندر ومضخة زيت منشار', en: 'Chainsaw Carburetor, Plug & Cylinder',
+    hasAll: [/موشار|منشار|داربڕ|داربر|chainsaw/i],
+    notAny: [/زنجیر|سلسلة|شەمشێر|لامە|سيف/i] },
+
+  // --- ئامێرە کارەباییەکانی تر ---
+  { group: 'other_elec', key: 'microwave_parts', ckb: 'پارچەی مایکرۆوەیڤ (ماگنیترۆن / میکا)', kmr: 'پارچێن مایکرۆوەیڤێ', ar: 'قطع مايكروويف (ماغنترون / ميكا)', en: 'Microwave Parts',
+    rx: /مایکرۆ|مايكرو|ماگنیترۆن|ماغنترون|میکا|ميكا|microwave|magnetron/i },
+  { group: 'other_elec', key: 'boiler_heater', ckb: 'ئاوگەرمکەر (بۆیلەر / سخان)', kmr: 'ئاوگەرمکەر (بۆیلەر / سخان)', ar: 'سخان ماء / بويلر', en: 'Water Heater / Boiler Parts',
+    rx: /بۆیلەر|بويلر|سخان|ئاوگەرم|boiler|water heater/i },
+  { group: 'other_elec', key: 'water_pump', ckb: 'مۆتۆڕی ئاو و پەمپ', kmr: 'مۆتۆرێ ئاڤێ و پەمپ', ar: 'ماطور ماء ومضخة', en: 'Water Motor & Pump',
+    rx: /مۆتۆڕی ئاو|ماتۆڕی ئاو|ماطور ماء|مضخة ماء|water pump/i },
+  { group: 'other_elec', key: 'small_appliances', ckb: 'ئوتو، تەباخ، فڕن، عەسارە و میکسەر', kmr: 'ئوتو، تەباخ، فڕن، عەسارە و میکسەر', ar: 'مكواة وطباخ وفرن وعصارة وخلاط', en: 'Iron, Oven, Blender & Small Appliances',
+    rx: /ئوتو|مكواة|تەباخ|طباخ|فڕن|فرن|عەسارە|عصارة|میکسەر|خلاط|قۆری|oven|iron|blender/i }
 ];
 
 function populatePartTypeFilterDropdown() {
@@ -5681,10 +5784,22 @@ function populatePartTypeFilterDropdown() {
   if (!sel) return;
   const lg = ['ckb', 'kmr', 'ar', 'en'].includes(currentLang) ? currentLang : 'ckb';
   const prev = selectedPartTypeFilter || 'all';
-  sel.innerHTML = PART_TYPE_FILTER_ITEMS.map(it =>
+  const topItems = PART_TYPE_FILTER_ITEMS.filter(it => !it.group);
+  let html = topItems.map(it =>
     '<option value="' + it.key + '">' + escapeHtml(it[lg] || it.ckb) + '</option>'
   ).join('');
+
+  Object.keys(PART_TYPE_GROUP_LABELS).forEach(gKey => {
+    const gItems = PART_TYPE_FILTER_ITEMS.filter(it => it.group === gKey);
+    if (!gItems.length) return;
+    const gLabel = PART_TYPE_GROUP_LABELS[gKey][lg] || PART_TYPE_GROUP_LABELS[gKey].ckb;
+    html += '<optgroup label="' + escapeHtml(gLabel) + '">' +
+      gItems.map(it => '<option value="' + it.key + '">' + escapeHtml(it[lg] || it.ckb) + '</option>').join('') +
+    '</optgroup>';
+  });
+  sel.innerHTML = html;
   sel.value = prev;
+  if (sel.value !== prev) sel.value = 'all';
 }
 
 function setSelectedPartType(val) {
@@ -10590,7 +10705,7 @@ function renderFeed() {
           '<span style="font-size:12px; font-weight:800;">🛠️ کۆنتڕۆڵی کاڵا:</span>' +
           '<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; width:100%;">' +
             '<button type="button" class="sm-btn blue" style="justify-content:center; padding:7px 2px; font-size:11px; white-space:nowrap;" onclick="openEditModal(\'product\', \'' + safeId(item.id) + '\')">✏️ دەستکاری</button>' +
-            '<button type="button" class="sm-btn red" style="justify-content:center; padding:7px 2px; font-size:11px; white-space:nowrap;" onclick="deleteItem(\'product\', \'' + safeId(item.id) + '\')">🗑️ سڕینەوە</button>' +
+            '<button type="button" class="sm-btn red" style="justify-content:center; padding:7px 2px; font-size:11px; white-space:nowrap;" onclick="deleteItem(\'product\', \'' + safeId(item.id) + '\')">??️ سڕینەوە</button>' +
             '<button type="button" class="sm-btn" style="justify-content:center; padding:7px 2px; font-size:10.5px; white-space:nowrap;" onclick="togglePinItem(\'product\', \'' + safeId(item.id) + '\')">' + (item.pinned ? ('📌 #' + localizeDigits(Number(item.pinOrder) > 0 ? Number(item.pinOrder) : 1)) : '📌 پێشەوە') + '</button>' +
             '<button type="button" class="sm-btn ' + (isAvail ? 'amber' : 'green') + '" style="justify-content:center; padding:7px 2px; font-size:10.5px; white-space:nowrap;" onclick="toggleProductAvailability(\'' + safeId(item.id) + '\')">' +
               (isAvail ? '🚫 نییە' : '✅ بەردەستە') +
@@ -17953,6 +18068,94 @@ function refreshAiModalLanguage() {
   });
 }
 
+function _aiDigitsToAscii(s) {
+  return String(s || '')
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
+}
+
+function _aiCopyValue(val, btnEl) {
+  const txtVal = String(val || '').trim();
+  if (!txtVal) return;
+  const done = () => {
+    try { if (typeof showToast === 'function') showToast('📋 کۆپی کرا: ' + txtVal); } catch (e) {}
+    if (btnEl) {
+      const prev = btnEl.textContent;
+      btnEl.textContent = '✓';
+      setTimeout(() => { btnEl.textContent = prev; }, 1200);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txtVal).then(done).catch(() => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txtVal; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        done();
+      } catch (e) {}
+    });
+  } else {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txtVal; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      done();
+    } catch (e) {}
+  }
+}
+
+function _aiToWaNumber(rawPhone) {
+  let d = _aiDigitsToAscii(rawPhone).replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('07') && d.length === 11) return '964' + d.slice(1);
+  if (d.startsWith('7') && d.length === 10) return '964' + d;
+  return d;
+}
+
+function _formatAiMessageHtml(rawText) {
+  let html = escapeHtml(String(rawText || ''));
+  // 1) Make URLs clickable + add copy button
+  const urlPlaceholders = [];
+  html = html.replace(/(https?:\/\/[^\s<>"'()]+)/gi, (full) => {
+    let url = full;
+    let trail = '';
+    while (/[.,;:!?)]$/.test(url)) {
+      trail = url.slice(-1) + trail;
+      url = url.slice(0, -1);
+    }
+    const safeHref = safeUrl(url, '');
+    if (!safeHref) return full;
+    const escAttr = escapeHtml(safeHref).replace(/'/g, '&#39;');
+    const chip =
+      '<a href="' + escAttr + '" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8; font-weight:800; text-decoration:underline; word-break:break-all;">' + escapeHtml(url) + '</a>' +
+      ' <button type="button" data-copy="' + escAttr + '" onclick="_aiCopyValue(this.dataset.copy, this)"  title="کۆپی" style="border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:6px; padding:1px 5px; font-size:10px; font-weight:800; cursor:pointer; vertical-align:middle;">📋</button>';
+    const idx = urlPlaceholders.push(chip) - 1;
+    return '___AI_LINK_' + idx + '___' + trail;
+  });
+
+  // 2) Make phone numbers (Latin/Kurdish/Arabic digits) clickable for Call + WhatsApp + Copy
+  html = html.replace(/(?:\+|00)?(?:964|٠٩٦٤)?[\s-]*(?:0|٠)?[\s-]*[7٧][\s-]*[\d٠-٩۰-۹][\s-]*[\d٠-٩۰-۹][\s-]*[\d٠-٩۰-۹][\s-]*[\d٠-٩۰-۹][\s-]*[\d٠-٩۰-۹][\s-]*[\d٠-٩۰-۹][\s-]*[\d٠-٩۰-۹][\s-]*[\d٠-٩۰-۹][\s-]*[\d٠-٩۰-۹]/g, (match) => {
+    const ascii = _aiDigitsToAscii(match).replace(/[^\d+]/g, '');
+    const waNum = _aiToWaNumber(ascii);
+    if (!waNum || waNum.length < 10) return match;
+    const telHref = 'tel:+' + waNum;
+    const waHref = 'https://wa.me/' + waNum;
+    const displayNum = escapeHtml(match.trim());
+    const copyArg = escapeHtml(ascii).replace(/'/g, '&#39;');
+    return (
+      '<span style="display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px; vertical-align:middle; margin:2px 0;">' +
+        '<a href="' + telHref + '" style="direction:ltr; unicode-bidi:embed; color:#0f766e; font-weight:900; text-decoration:none; background:#ccfbf1; padding:1px 7px; border-radius:999px; font-size:12.5px;">📞 ' + displayNum + '</a>' +
+        '<a href="' + waHref + '" target="_blank" rel="noopener noreferrer" style="color:#fff; background:#16a34a; font-weight:800; text-decoration:none; padding:2px 7px; border-radius:999px; font-size:10.5px;">واتسئاپ</a>' +
+        '<button type="button" data-copy="' + copyArg + '" onclick="_aiCopyValue(this.dataset.copy, this)" title="کۆپی" style="border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; border-radius:999px; padding:1px 6px; font-size:10px; font-weight:800; cursor:pointer;">📋</button>' +
+      '</span>'
+    );
+  });
+
+  // Restore URL placeholders
+  html = html.replace(/___AI_LINK_(\d+)___/g, (_, i) => urlPlaceholders[Number(i)] || '');
+  return html;
+}
+
 function _aiAppendMsg(role, text, matchedProducts, previewUrls, opts) {
   const _opts = opts || {};
   const box = document.getElementById('aiChatMessages');
@@ -17978,8 +18181,19 @@ function _aiAppendMsg(role, text, matchedProducts, previewUrls, opts) {
   }
 
   const txtEl = document.createElement('div');
-  txtEl.textContent = isUser ? text : String(text || '').replace(/\*\*([^*]+)\*\*/g, '$1');
-  if (_opts.isWelcome) txtEl.setAttribute('data-ai-welcome', '1');
+  txtEl.style.userSelect = 'text';
+  txtEl.style.webkitUserSelect = 'text';
+  if (isUser) {
+    txtEl.textContent = text;
+  } else {
+    const cleanText = String(text || '').replace(/\*\*([^*]+)\*\*/g, '$1');
+    if (_opts.isWelcome) {
+      txtEl.textContent = cleanText;
+      txtEl.setAttribute('data-ai-welcome', '1');
+    } else {
+      txtEl.innerHTML = _formatAiMessageHtml(cleanText);
+    }
+  }
   msgDiv.appendChild(txtEl);
 
   if (!isUser && text) {
