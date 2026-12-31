@@ -17743,7 +17743,16 @@ function _prepareTextForSpeech(rawText, lang) {
   return s.slice(0, 800);
 }
 
+let _aiActiveAudioEl = null;
+
 function stopAiSpeech() {
+  try {
+    if (_aiActiveAudioEl) {
+      _aiActiveAudioEl.pause();
+      _aiActiveAudioEl.currentTime = 0;
+      _aiActiveAudioEl = null;
+    }
+  } catch (e) {}
   try {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   } catch (e) {}
@@ -17755,22 +17764,33 @@ function stopAiSpeech() {
   }
 }
 
-function speakAiText(text, btnEl) {
-  if (!('speechSynthesis' in window) || !text) return;
-  try {
-    // Toggle off if tapping the same button while playing
-    if (btnEl && _aiActiveSpeakBtn === btnEl && window.speechSynthesis.speaking) {
-      stopAiSpeech();
-      return;
-    }
+function _playAiAudioUrl(dataUrl, btnEl) {
+  const stopLabelMap = { ckb: '⏹️ وەستاندن', kmr: '⏹️ ڕاوەستاندن', ar: '⏹️ إيقاف', en: '⏹️ Stop' };
+  const audio = new Audio(dataUrl);
+  _aiActiveAudioEl = audio;
+  if (btnEl) {
+    _aiActiveSpeakBtn = btnEl;
+    btnEl.textContent = stopLabelMap[currentLang] || stopLabelMap.ckb;
+    btnEl.style.background = '#fee2e2';
+    btnEl.style.color = '#b91c1c';
+  }
+  audio.onended = () => { if (_aiActiveAudioEl === audio) stopAiSpeech(); };
+  audio.onerror = () => { if (_aiActiveAudioEl === audio) stopAiSpeech(); };
+  return audio.play();
+}
+
+function _speakAiFallbackBrowser(text, btnEl) {
+  if (!('speechSynthesis' in window) || !text) {
     stopAiSpeech();
+    return;
+  }
+  try {
     const cleanSpoken = _prepareTextForSpeech(text, currentLang);
-    if (!cleanSpoken) return;
+    if (!cleanSpoken) { stopAiSpeech(); return; }
     const u = new SpeechSynthesisUtterance(cleanSpoken);
     u.lang = currentLang === 'en' ? 'en-US' : (currentLang === 'ar' ? 'ar-SA' : 'ar-IQ');
     const femaleVoice = _pickPreferredFemaleVoice(currentLang);
     if (femaleVoice) u.voice = femaleVoice;
-    // Soft, gentle, pleasant female tone
     u.pitch = 1.08;
     u.rate = 0.96;
 
@@ -17784,7 +17804,83 @@ function speakAiText(text, btnEl) {
     u.onend = () => { if (_aiActiveSpeakBtn === btnEl) stopAiSpeech(); };
     u.onerror = () => { if (_aiActiveSpeakBtn === btnEl) stopAiSpeech(); };
     window.speechSynthesis.speak(u);
+  } catch (e) { stopAiSpeech(); }
+}
+
+async function speakAiText(text, btnEl) {
+  if (!text) return;
+  // Toggle off if tapping the same button while playing or loading
+  if (btnEl && _aiActiveSpeakBtn === btnEl) {
+    stopAiSpeech();
+    return;
+  }
+  stopAiSpeech();
+
+  const rawClean = String(text || '')
+    .replace(/\*+/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 700);
+  if (!rawClean) return;
+
+  const cacheKey = currentLang + '::' + rawClean;
+  if (btnEl && btnEl._cachedTtsKey === cacheKey && btnEl._cachedTtsUrl) {
+    try {
+      await _playAiAudioUrl(btnEl._cachedTtsUrl, btnEl);
+      return;
+    } catch (e) {}
+  }
+
+  // Try real studio Gemini TTS via cod.gs (action: 'geminiTts') for natural Kurdish/Arabic/English speech
+  let appsScriptUrl = '';
+  try {
+    const cfg = (typeof getAllUniversalDbConfig === 'function') ? getAllUniversalDbConfig() : {};
+    appsScriptUrl = (cfg.otpEndpoint || '').trim();
   } catch (e) {}
+
+  if (appsScriptUrl) {
+    const loadingMap = { ckb: '⏳ ئامادەکردن...', kmr: '⏳ ئامادەکرن...', ar: '⏳ جاري التحضير...', en: '⏳ Loading...' };
+    if (btnEl) {
+      _aiActiveSpeakBtn = btnEl;
+      btnEl.textContent = loadingMap[currentLang] || loadingMap.ckb;
+      btnEl.style.background = '#e0f2fe';
+      btnEl.style.color = '#0369a1';
+    }
+    try {
+      const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 18000) : null;
+      const resp = await fetch(appsScriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        signal: _ctrl ? _ctrl.signal : undefined,
+        body: JSON.stringify({
+          action: 'geminiTts',
+          lang: currentLang || 'ckb',
+          text: rawClean
+        })
+      });
+      if (_timer) clearTimeout(_timer);
+      const data = await resp.json();
+      if (_aiActiveSpeakBtn !== btnEl) return; // User cancelled while waiting
+      if (data && data.ok && data.audioBase64) {
+        const mime = data.mimeType || 'audio/wav';
+        const dataUrl = 'data:' + mime + ';base64,' + data.audioBase64;
+        if (btnEl) {
+          btnEl._cachedTtsKey = cacheKey;
+          btnEl._cachedTtsUrl = dataUrl;
+        }
+        await _playAiAudioUrl(dataUrl, btnEl);
+        return;
+      }
+    } catch (e) {
+      if (_aiActiveSpeakBtn !== btnEl) return;
+    }
+  }
+
+  // Fallback smoothly to browser voice if Gemini TTS isn't deployed yet or busy
+  _speakAiFallbackBrowser(text, btnEl);
 }
 
 function jumpToProductFromAi(prodId) {
