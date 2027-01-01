@@ -1647,10 +1647,11 @@
   }
   .compact-search-input {
     flex: 1 1 0 !important;
-    min-width: 90px !important;
+    min-width: 78px !important;
+    max-width: 68% !important;
     width: auto !important;
     height: 44px !important;
-    padding: 0 11px !important;
+    padding: 0 10px !important;
     font-size: 13px !important;
     border-radius: 12px !important;
     margin: 0 !important;
@@ -1721,10 +1722,19 @@
     z-index: 2;
   }
   .compact-cam-pill {
+    flex-direction: row !important;
+    gap: 5px !important;
+    padding: 0 10px !important;
     background: linear-gradient(135deg, #1877f2, #0d9488);
     border-color: rgba(255,255,255,0.22);
     color: #fff;
     box-shadow: 0 2px 8px rgba(24, 119, 242, 0.26);
+  }
+  .compact-cam-pill .compact-tool-lbl {
+    font-size: 11px !important;
+    font-weight: 900 !important;
+    white-space: nowrap !important;
+    letter-spacing: 0;
   }
   .compact-calc-pill {
     background: linear-gradient(135deg, var(--primary), #0f52ba);
@@ -2984,7 +2994,7 @@
       <div class="compact-tools-strip">
         <button type="button" id="btnUnifiedSmartSearch" class="compact-tool-pill compact-cam-pill" onclick="openUnifiedSearchHub()" title="گەڕانی کامێرا، وێنە و بارکۆد" aria-label="گەڕانی کامێرا، وێنە و بارکۆد">
           <span class="compact-tool-ico" aria-hidden="true">📷</span>
-          <span class="compact-tool-lbl" data-t="compact_lbl_cam">کامێرا</span>
+          <span class="compact-tool-lbl" data-t="compact_lbl_cam">گەڕان بە کامێرا</span>
         </button>
         <button type="button" id="btnOpenMiniCalc" class="compact-tool-pill compact-calc-pill" onclick="toggleMiniCalculator()" title="حاسیبە" aria-label="حاسیبە">
           <svg class="compact-tool-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="12" y2="19"/><line x1="16" y1="19" x2="16.01" y2="19"/></svg>
@@ -5286,7 +5296,7 @@ async function forceCheckMaintenanceStatus() {
 }
 
 const i18n = {
-  ckb: { compact_lbl_year: 'ساڵ', compact_lbl_cam: 'کامێرا', compact_lbl_type: 'جۆر', compact_lbl_calc: 'حاسیبە',
+  ckb: { compact_lbl_year: 'ساڵ', compact_lbl_cam: 'گەڕان بە کامێرا', compact_lbl_type: 'جۆر', compact_lbl_calc: 'حاسیبە',
     top_lbl_saved: 'کاڵا پاشەکەوت کراوەکان', top_lbl_cart: 'کاڵا ئامادە کراوەکان بۆ کڕین', top_lbl_orders: 'چاودێری گواستنەوەی کاڵا',
     similar_items_lbl: '🔗 کاڵا هاوشێوەکان (بۆ لای ڕاست و چەپ ڕایبکێشە)',
     shop_sub: 'فرۆشتنی هەموو جۆرە پارچەی یەدەگی سەلاجە، سپلیت، جلشۆر و قاپشۆر',
@@ -5356,7 +5366,7 @@ const i18n = {
     empty_cart: 'سەبەتەکەت بەتاڵە',
     empty_saved: 'هیچ کاڵایەک پاشەکەوت نەکراوە'
   },
-  kmr: { compact_lbl_year: 'ساڵ', compact_lbl_cam: 'کامێرا', compact_lbl_type: 'جۆر', compact_lbl_calc: 'حاسیبە',
+  kmr: { compact_lbl_year: 'ساڵ', compact_lbl_cam: 'گەڕان ب کامێرا', compact_lbl_type: 'جۆر', compact_lbl_calc: 'حاسیبە',
     top_lbl_saved: 'کەلوپەلێن پاشەکەوتکری', top_lbl_cart: 'کەلوپەلێن ئامادە بۆ کڕینێ', top_lbl_orders: 'چاڤدێریا ڤەگوهاستنا کاڵای',
     similar_items_lbl: '🔗 کەلوپەلێن هەڤشێوە (بۆ راست و چەپ بکێشە)',
     shop_sub: 'فروشتنا هەمی جورێن پارچەیێن یەدەگ یێن سەلاجە، سپلیت، جلشۆر و قاپشۆران',
@@ -5426,7 +5436,7 @@ const i18n = {
     empty_cart: 'سەبەتا تە یا ڤالایە',
     empty_saved: 'چ کەلوپەل نەهاتنە پاراستن'
   },
-  ar: { compact_lbl_year: 'سنة', compact_lbl_cam: 'كاميرا', compact_lbl_type: 'النوع', compact_lbl_calc: 'حاسبة',
+  ar: { compact_lbl_year: 'سنة', compact_lbl_cam: 'بحث بالكاميرا', compact_lbl_type: 'النوع', compact_lbl_calc: 'حاسبة',
     top_lbl_saved: 'القطع المحفوظة', top_lbl_cart: 'قطع جاهزة للشراء', top_lbl_orders: 'تتبع شحن الطلب',
     similar_items_lbl: '🔗 قطع مشابهة (اسحب يميناً ويساراً)',
     shop_sub: 'بيع جميع قطع غيار الثلاجات والسبلت والغسالات والجلايات',
@@ -5496,7 +5506,7 @@ const i18n = {
     empty_cart: 'سلتك فارغة',
     empty_saved: 'لا توجد مواد محفوظة'
   },
-  en: { compact_lbl_year: 'Year', compact_lbl_cam: 'Cam', compact_lbl_type: 'Type', compact_lbl_calc: 'Calc',
+  en: { compact_lbl_year: 'Year', compact_lbl_cam: 'Camera Search', compact_lbl_type: 'Type', compact_lbl_calc: 'Calc',
     top_lbl_saved: 'Saved items', top_lbl_cart: 'Ready to buy', top_lbl_orders: 'Track delivery',
     similar_items_lbl: '🔗 Similar Items (Swipe left or right)',
     shop_sub: 'Spare parts for refrigerators, split ACs, washing machines & dishwashers',
@@ -6313,11 +6323,11 @@ function updateActiveFilterReturnBanner() {
 
   // Update short toolbar labels by language
   const lbls = {
-    ckb: { year: 'ساڵ', cam: 'کامێرا', type: 'جۆر', calc: 'حاسیبە' },
-    kmr: { year: 'ساڵ', cam: 'کامێرا', type: 'جۆر', calc: 'حاسیبە' },
-    ar:  { year: 'سنة', cam: 'كاميرا', type: 'النوع', calc: 'حاسبة' },
-    en:  { year: 'Year', cam: 'Cam', type: 'Type', calc: 'Calc' }
-  }[currentLang] || { year: 'ساڵ', cam: 'کامێرا', type: 'جۆر', calc: 'حاسیبە' };
+    ckb: { year: 'ساڵ', cam: 'گەڕان بە کامێرا', type: 'جۆر', calc: 'حاسیبە' },
+    kmr: { year: 'ساڵ', cam: 'گەڕان ب کامێرا', type: 'جۆر', calc: 'حاسیبە' },
+    ar:  { year: 'سنة', cam: 'بحث بالكاميرا', type: 'النوع', calc: 'حاسبة' },
+    en:  { year: 'Year', cam: 'Camera Search', type: 'Type', calc: 'Calc' }
+  }[currentLang] || { year: 'ساڵ', cam: 'گەڕان بە کامێرا', type: 'جۆر', calc: 'حاسیبە' };
   document.querySelectorAll('[data-t="compact_lbl_year"]').forEach(el => el.textContent = lbls.year);
   document.querySelectorAll('[data-t="compact_lbl_cam"]').forEach(el => el.textContent = lbls.cam);
   document.querySelectorAll('[data-t="compact_lbl_type"]').forEach(el => el.textContent = lbls.type);
@@ -18335,12 +18345,21 @@ async function _transcribeAudioWithGemini(audioBlob) {
   };
   const langHint = langHintMap[currentLang] || langHintMap.ckb;
 
+  const termsHintMap = {
+    ckb: 'سەلاجە، بۆرد، کارت، هەستەوەر، سێنسەر، تایمەر، فیوز، هیتەر، کۆمپرێسۆر، ماتۆڕ، ڕیلێ، کەپەستەر، سبلێت، غەسالە، قاپشۆر، گسکی کارەبایی، مۆلیدە، موشاری داربڕین',
+    kmr: 'سەلاجە، بۆرد، کارت، هەستەوەر، سێنسەر، تایمەر، فیوز، هیتەر، کۆمپرێسۆر، ماتۆر، ڕیلێ، کەپەستەر، سبلێت، غەسالە، قاپشۆر، مۆلیدە، موشارا داربڕینێ',
+    ar: 'ثلاجة، كارت بورد، حساس ديفروست، تايمر، فيوز حراري، هيتر، كمبريسور، ماطور، ريلي، كابستر، سبلت، غسالة أوتوماتيك، غسالة صحون، مكنسة كهربائية، مولدة، منشار',
+    en: 'refrigerator, PCB board, defrost sensor, timer, thermal fuse, heater, compressor, motor, relay, capacitor, split AC, washing machine, dishwasher, vacuum cleaner, generator, chainsaw'
+  };
+  const activeTermsHint = termsHintMap[currentLang] || termsHintMap.ckb;
+
   const transcribePrompt =
-    'AUDIO TRANSCRIPTION ONLY: Listen very carefully to the attached voice recording. ' +
-    'The speaker is likely speaking ' + langHint + ' (possibly mixing brand names, appliance parts, or model codes). ' +
-    'Transcribe EXACTLY what the speaker said in the SAME language and script. ' +
-    'Preserve spare-part terminology (سەلاجە، بۆرد، کارت، هەستەوەر، سێنسەر، تایمەر، فیوز، هیتەر، کۆمپرێسۆر، ماتۆڕ، ڕیلێ، کەپەستەر، سبلێت، غەسالە، قاپشۆر، گسکی کارەبایی، مۆلیدە، موشاری داربڕین) and brand names (Samsung, LG, Daewoo, Beko, Bosch, Hitachi, Hisense, Midea, etc.) accurately. ' +
-    'Output ONLY the exact transcribed sentence — NO extra commentary, NO greetings, NO quotes, and NO MATCHED_IDS line.';
+    'STRICT VERBATIM AUDIO TRANSCRIPTION ONLY: Listen very carefully to the attached voice recording. ' +
+    'Target language: ' + langHint + '. ' +
+    'DO NOT translate, paraphrase, or mix languages! Write the exact spoken words in ' + langHint + ' using the native script of ' + langHint + ' (only keep international brand names like Samsung, LG, Daewoo, Beko, Bosch, Hitachi, Hisense, Midea or alphanumeric model codes in English). ' +
+    'Domain spare-part vocabulary reference: ' + activeTermsHint + '. ' +
+    'If the audio is unclear or silent, output an empty string. ' +
+    'Output ONLY the exact transcribed sentence — NO commentary, NO translation, NO greetings, NO quotes, and NO MATCHED_IDS line.';
 
   const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 25000) : null;
@@ -18746,39 +18765,62 @@ async function speakAiText(text, btnEl) {
       btnEl.style.background = '#e0f2fe';
       btnEl.style.color = '#0369a1';
     }
-    try {
+    const _fetchGeminiTtsOnce = async () => {
       const _ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 18000) : null;
-      const resp = await fetch(appsScriptUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        signal: _ctrl ? _ctrl.signal : undefined,
-        body: JSON.stringify({
-          action: 'geminiTts',
-          lang: currentLang || 'ckb',
-          voice: 'Aoede',
-          text: rawClean
-        })
-      });
-      if (_timer) clearTimeout(_timer);
-      const data = await resp.json();
-      if (_aiActiveSpeakBtn !== btnEl) return; // User cancelled while waiting
-      if (data && data.ok && data.audioBase64) {
-        const mime = data.mimeType || 'audio/wav';
-        const dataUrl = 'data:' + mime + ';base64,' + data.audioBase64;
-        if (btnEl) {
-          btnEl._cachedTtsKey = cacheKey;
-          btnEl._cachedTtsUrl = dataUrl;
-        }
-        await _playAiAudioUrl(dataUrl, btnEl);
-        return;
+      const _timer = _ctrl ? setTimeout(() => { try { _ctrl.abort(); } catch (e) {} }, 24000) : null;
+      try {
+        const resp = await fetch(appsScriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          signal: _ctrl ? _ctrl.signal : undefined,
+          body: JSON.stringify({
+            action: 'geminiTts',
+            lang: currentLang || 'ckb',
+            voice: 'Aoede',
+            text: rawClean
+          })
+        });
+        return await resp.json();
+      } finally {
+        if (_timer) clearTimeout(_timer);
       }
-    } catch (e) {
-      if (_aiActiveSpeakBtn !== btnEl) return;
+    };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const data = await _fetchGeminiTtsOnce();
+        if (_aiActiveSpeakBtn !== btnEl) return; // User cancelled while waiting
+        if (data && data.ok && data.audioBase64) {
+          const mime = data.mimeType || 'audio/wav';
+          const dataUrl = 'data:' + mime + ';base64,' + data.audioBase64;
+          if (btnEl) {
+            btnEl._cachedTtsKey = cacheKey;
+            btnEl._cachedTtsUrl = dataUrl;
+          }
+          await _playAiAudioUrl(dataUrl, btnEl);
+          return;
+        }
+      } catch (e) {
+        if (_aiActiveSpeakBtn !== btnEl) return;
+      }
+      if (attempt === 0) {
+        await new Promise(r => setTimeout(r, 950));
+        if (_aiActiveSpeakBtn !== btnEl) return;
+      }
     }
   }
 
-  // Fallback smoothly to browser voice if Gemini TTS isn't deployed yet or busy
+  // Keep ONE consistent pleasant voice (Aoede) for Kurdish (ckb/kmr) — never fall back to a jarring random Arabic browser voice that garbles Kurdish
+  if (currentLang === 'ckb' || currentLang === 'kmr') {
+    stopAiSpeech();
+    const retryMap = {
+      ckb: '⚠️ دەنگی سەرەکی لەم ساتەدا قەرەباڵغە، تکایە دووبارە کلیک بکە',
+      kmr: '⚠️ دەنگێ سەرەکی نوکە قەرەبالغە، هیڤیە دووبارە کلیک بکە'
+    };
+    if (typeof _aiSetStatus === 'function') _aiSetStatus(retryMap[currentLang] || retryMap.ckb, '#b45309');
+    return;
+  }
+
+  // For English/Arabic only, fallback cleanly to the single locked browser female voice
   _speakAiFallbackBrowser(text, btnEl);
 }
 
@@ -19216,10 +19258,14 @@ async function sendAiAssistantMessage() {
   const _langTargetName = currentLang === 'en' ? 'English' : (currentLang === 'ar' ? 'Iraqi Arabic (العربية العراقية)' : (currentLang === 'kmr' ? 'pure, natural Badini Kurdish (کوردی بادینی)' : 'pure, natural Sorani Kurdish (کوردی سۆرانی)'));
   const _activeNoCallLine = _noCallByLang[currentLang] || _noCallByLang.ckb;
 
+  const _strictLangRule = (currentLang === 'ckb' || currentLang === 'kmr')
+    ? ('STRICT LANGUAGE RULE: Reply 100% ONLY in ' + _langTargetName + ' — NEVER mix in Arabic or English sentences! Use natural, pure Kurdish words (کێشە not مشكلة، پارچە not قطعة، تکایە not يرجى، سوپاس not شكراً، هەڵە not خطأ، کارەبا not كهرباء، بەردەستە not متوفر، پشکنین not فحص، چاککردنەوە not تصليح) and keep sentences short and clear for natural voice reading.')
+    : ('STRICT LANGUAGE RULE: Reply 100% ONLY in ' + _langTargetName + ' — NEVER mix in Kurdish or any other language! Use clear, natural everyday phrasing suitable for voice reading.');
+
   const _shopContextPrompt = _shopInfoLines.length
     ? ('[REAL SHOP CONTACT INFO — NEVER print raw phone digits or invite calls. Direct WhatsApp/Viber/Messenger buttons appear automatically below your message. When greeting or asked for contact info, include this exact note in ' + _langTargetName + ': «' + _activeNoCallLine + '»\n' +
-       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply 100% ONLY in ' + _langTargetName + ' — NEVER mix in words or sentences from another language! When replying in Sorani/Badini Kurdish, use ONLY pure Kurdish words (کێشە not مشكلة، پارچە not قطعة، تکایە not يرجى، سوپاس not شكراً، هەڵە not خطأ، کارەبا not كهرباء، بەردەستە not متوفر، پشکنین not فحص، چاککردنەوە not تصليح). You are an expert technician for ALL home electrical appliances (normal & inverter refrigerators, freezers, normal & inverter split ACs, normal & automatic washing machines, dishwashers, vacuum cleaners, generators, chainsaws, microwaves, ovens, irons, blenders, water pumps, fans, heaters, water boilers). For ANY fault or error code the customer describes, clearly state: (1) the likely cause, (2) the practical fix/check step, and (3) the spare part needed (if any). Keep your reply clear and concise (2-5 short sentences) so it speaks naturally and loads fast. For MATCHED_IDS, ONLY include product IDs from the EXACT SAME appliance category that genuinely match; otherwise return MATCHED_IDS:[]. Customer question: ' + promptText)
-    : ('STRICT: Reply 100% ONLY in ' + _langTargetName + '. Keep your reply concise (2-4 short sentences). Customer question: ' + promptText);
+       _shopInfoLines.join('\n') + ']\n\n' + _strictLangRule + ' You are an expert technician for ALL home electrical appliances (normal & inverter refrigerators, freezers, normal & inverter split ACs, normal & automatic washing machines, dishwashers, vacuum cleaners, generators, chainsaws, microwaves, ovens, irons, blenders, water pumps, fans, heaters, water boilers). For ANY fault or error code the customer describes, clearly state: (1) the likely cause, (2) the practical fix/check step, and (3) the spare part needed (if any). Keep your reply clear and concise (2-5 short sentences) so it speaks naturally and loads fast. For MATCHED_IDS, ONLY include product IDs from the EXACT SAME appliance category that genuinely match; otherwise return MATCHED_IDS:[]. Customer question: ' + promptText)
+    : (_strictLangRule + ' Keep your reply concise (2-4 short sentences). Customer question: ' + promptText);
 
   const _isGreeting = /^(سڵاو|سلاو|سلام|مرحبا|هلا|اهلا|أهلا|hi|hello|hey|salam|slaw|choni|چۆنی|چۆنیت)(\s|!|\?|\.|$)/i.test(promptText);
   const _isContactAsk = /(ژمارە|ژماره|مۆبایل|موبایل|تەلەفۆن|واتسئاپ|واتساب|ڤایبەر|ناونیشان|شوێن|دوکان|رقم|هاتف|جوال|موبايل|عنوان|مكان|واتس|فايبر|phone|number|mobile|whatsapp|viber|address|location|contact)/i.test(promptText);
