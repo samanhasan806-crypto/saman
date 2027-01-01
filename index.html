@@ -1824,6 +1824,31 @@
     box-shadow: 0 2px 8px rgba(24, 119, 242, 0.30);
   }
 
+
+  .inline-year-pill {
+    flex-shrink: 0 !important;
+    height: 36px !important;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    border: 1.5px solid var(--primary) !important;
+    background: var(--card) !important;
+    color: var(--primary) !important;
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    cursor: pointer;
+    margin: 0 !important;
+  }
+  .inline-year-pill.is-filtered {
+    background: #fef3c7 !important;
+    border-color: #d97706 !important;
+    color: #92400e !important;
+  }
+  body.dark .inline-year-pill.is-filtered,
+  html.dark .inline-year-pill.is-filtered {
+    background: rgba(217, 119, 6, 0.25) !important;
+    color: #fde68a !important;
+  }
+
 </style>
 <script id="embedded-db-config" type="application/json">{"url": "https://saman-hasan-default-rtdb.europe-west1.firebasedatabase.app", "node": "saman-hasan", "providerType": "auto", "apiKey": "", "otpEndpoint": "https://script.google.com/macros/s/AKfycbxkF_QhkXepQF7jCo6ImRO6z5-BDyXllfH35RXe5fOO0Rem7klmmbYd0XzWljDddmn9/exec", "serverApiKey": ""}</script>
 <script id="embedded-site-snapshot" type="application/json">{}</script>
@@ -2957,11 +2982,6 @@
     <div class="filter-top-row compact-search-toolbar">
       <input id="searchInput" class="search-box compact-search-input" placeholder="🔍 گەڕان بە ناو..." oninput="handleManualTextSearchInput()">
       <div class="compact-tools-strip">
-        <div class="compact-tool-pill compact-select-pill" title="هەڵبژاردنی ساڵەکان">
-          <span class="compact-tool-ico" aria-hidden="true">📅</span>
-          <span class="compact-tool-lbl" data-t="compact_lbl_year">ساڵ</span>
-          <select id="yearFilterSelect" class="year-filter-select compact-overlay-select" aria-label="Year Filter" onchange="setSelectedYear(this.value)"></select>
-        </div>
         <button type="button" id="btnUnifiedSmartSearch" class="compact-tool-pill compact-cam-pill" onclick="openUnifiedSearchHub()" title="گەڕانی کامێرا، وێنە و بارکۆد" aria-label="گەڕانی کامێرا، وێنە و بارکۆد">
           <span class="compact-tool-ico" aria-hidden="true">📷</span>
           <span class="compact-tool-lbl" data-t="compact_lbl_cam">کامێرا</span>
@@ -2986,6 +3006,7 @@
     </div>
 
     <div class="cat-pills" id="catPills">
+      <select id="yearFilterSelect" class="year-filter-select inline-year-pill" aria-label="Year Filter" onchange="setSelectedYear(this.value)"></select>
       <button type="button" class="cat-pill active" data-cat="all" onclick="setCategory('all', this)" data-t="cat_all">هەموو کاڵاکان</button>
       <button type="button" class="cat-pill" data-cat="note" onclick="setCategory('note', this)" data-t="cat_notes">نووسراوەکان</button>
       <button type="button" class="cat-pill" data-cat="fridge" onclick="setCategory('fridge', this)" data-t="cat_fridge">سەلاجە</button>
@@ -6191,6 +6212,18 @@ function populateAllYearDropdowns() {
 
 function setSelectedYear(val) {
   selectedYearFilter = val || 'all';
+  const ySel = document.getElementById('yearFilterSelect');
+  if (ySel) ySel.classList.toggle('is-filtered', selectedYearFilter !== 'all');
+  if (selectedYearFilter !== 'all' && typeof showToast === 'function') {
+    const yrTxt = (typeof localizeDigits === 'function') ? localizeDigits(selectedYearFilter) : selectedYearFilter;
+    const msgMap = {
+      ckb: '📅 تۆ تەنها ئەو کاڵایانە دەبینیت کە لە ساڵی ' + yrTxt + ' دانراون',
+      kmr: '📅 تو تنێ وان کاڵایان دبینیت یێن ل ساڵا ' + yrTxt + ' هاتینە دانان',
+      ar: '📅 أنت تشاهد فقط القطع المضافة في سنة ' + yrTxt,
+      en: '📅 Showing only items added in ' + yrTxt
+    };
+    showToast(msgMap[currentLang] || msgMap.ckb);
+  }
   renderFeed();
 }
 
@@ -6229,6 +6262,7 @@ function updateActiveFilterReturnBanner() {
   const hasCat = activeCat && activeCat !== 'all';
 
   if (yPill) yPill.classList.toggle('is-filtered', !!hasYear);
+  if (ySel) ySel.classList.toggle('is-filtered', !!hasYear);
   if (pPill) pPill.classList.toggle('is-filtered', !!hasType);
 
   if (!banner || !textEl || !btnEl) return;
@@ -6252,9 +6286,14 @@ function updateActiveFilterReturnBanner() {
     parts.push((typePrefix[currentLang] || typePrefix.ckb) + typeName);
   }
   if (hasYear) {
-    const yrPrefix = { ckb: 'ساڵ: ', kmr: 'ساڵ: ', ar: 'السنة: ', en: 'Year: ' };
     const yrVal = (typeof localizeDigits === 'function') ? localizeDigits(selectedYearFilter) : selectedYearFilter;
-    parts.push((yrPrefix[currentLang] || yrPrefix.ckb) + yrVal);
+    const yrMsg = {
+      ckb: 'تۆ تەنها ئەو کاڵایانە دەبینیت کە لە ساڵی ' + yrVal + 'ـدا دانراون',
+      kmr: 'تو تنێ وان کاڵایان دبینیت یێن ل ساڵا ' + yrVal + ' هاتینە دانان',
+      ar: 'أنت تشاهد فقط القطع التي أُضيفت في سنة ' + yrVal,
+      en: 'Showing only items added in ' + yrVal
+    };
+    parts.push(yrMsg[currentLang] || yrMsg.ckb);
   }
 
   const leadMap = {
@@ -18531,7 +18570,7 @@ async function toggleAiVoiceInput() {
       // Safety auto-stop after 25s so audio stays light and fast
       _aiState._recTimer = setTimeout(() => {
         try { if (_aiState.recording && _aiState.mediaRecorder) _aiState.mediaRecorder.stop(); } catch (e) {}
-      }, 18000);
+      }, 24000);
       return;
     } catch (err) {
       _aiState.recording = false;
@@ -18551,9 +18590,14 @@ async function toggleAiVoiceInput() {
 
 let _aiActiveSpeakBtn = null;
 
+let _aiLockedBrowserVoiceName = '';
 function _pickPreferredFemaleVoice(targetLang) {
   try {
     const voices = (window.speechSynthesis && window.speechSynthesis.getVoices) ? window.speechSynthesis.getVoices() : [];
+    if (_aiLockedBrowserVoiceName) {
+      const locked = voices.find(v => v && v.name === _aiLockedBrowserVoiceName);
+      if (locked) return locked;
+    }
     if (!voices || !voices.length) return null;
     const isEn = targetLang === 'en';
     const langPrefix = isEn ? 'en' : 'ar';
@@ -18561,7 +18605,7 @@ function _pickPreferredFemaleVoice(targetLang) {
     const maleRe = /(male|david|mark|george|daniel|tarik|maged|naayf|bassam|hamed|shakir|majed|omar|ali|ahmad|mohammed|alex|fred|bruce|gordon|rishi|richard|james|thomas|paul|john|guy|christopher|eric|ryan|roger|steffan|ar-xa-x-arc|ar-xa-x-are|ar-xa-x-arn)/i;
     const sameLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(langPrefix));
     const femaleSame = sameLang.find(v => femaleRe.test(v.name || '') && !maleRe.test(v.name || ''));
-    if (femaleSame) return femaleSame;
+    if (femaleSame) { _aiLockedBrowserVoiceName = femaleSame.name; return femaleSame; }
     const notMaleSame = sameLang.find(v => !maleRe.test(v.name || ''));
     if (notMaleSame) return notMaleSame;
     if (sameLang.length) return sameLang[0];
@@ -19174,7 +19218,7 @@ async function sendAiAssistantMessage() {
 
   const _shopContextPrompt = _shopInfoLines.length
     ? ('[REAL SHOP CONTACT INFO — NEVER print raw phone digits or invite calls. Direct WhatsApp/Viber/Messenger buttons appear automatically below your message. When greeting or asked for contact info, include this exact note in ' + _langTargetName + ': «' + _activeNoCallLine + '»\n' +
-       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply 100% ONLY in ' + _langTargetName + ' — NEVER mix in sentences from another language! You are an expert technician for ALL home electrical appliances (normal & inverter refrigerators, freezers, normal & inverter split ACs, normal & automatic washing machines, dishwashers, vacuum cleaners, generators, chainsaws, microwaves, ovens, irons, blenders, water pumps, fans, heaters, water boilers). For ANY fault or error code the customer describes, clearly state: (1) the likely cause, (2) the practical fix/check step, and (3) the spare part needed (if any). Keep your reply clear and concise (2-5 short sentences) so it speaks naturally and loads fast. For MATCHED_IDS, ONLY include product IDs from the EXACT SAME appliance category that genuinely match; otherwise return MATCHED_IDS:[]. Customer question: ' + promptText)
+       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply 100% ONLY in ' + _langTargetName + ' — NEVER mix in words or sentences from another language! When replying in Sorani/Badini Kurdish, use ONLY pure Kurdish words (کێشە not مشكلة، پارچە not قطعة، تکایە not يرجى، سوپاس not شكراً، هەڵە not خطأ، کارەبا not كهرباء، بەردەستە not متوفر، پشکنین not فحص، چاککردنەوە not تصليح). You are an expert technician for ALL home electrical appliances (normal & inverter refrigerators, freezers, normal & inverter split ACs, normal & automatic washing machines, dishwashers, vacuum cleaners, generators, chainsaws, microwaves, ovens, irons, blenders, water pumps, fans, heaters, water boilers). For ANY fault or error code the customer describes, clearly state: (1) the likely cause, (2) the practical fix/check step, and (3) the spare part needed (if any). Keep your reply clear and concise (2-5 short sentences) so it speaks naturally and loads fast. For MATCHED_IDS, ONLY include product IDs from the EXACT SAME appliance category that genuinely match; otherwise return MATCHED_IDS:[]. Customer question: ' + promptText)
     : ('STRICT: Reply 100% ONLY in ' + _langTargetName + '. Keep your reply concise (2-4 short sentences). Customer question: ' + promptText);
 
   const _isGreeting = /^(سڵاو|سلاو|سلام|مرحبا|هلا|اهلا|أهلا|hi|hello|hey|salam|slaw|choni|چۆنی|چۆنیت)(\s|!|\?|\.|$)/i.test(promptText);
