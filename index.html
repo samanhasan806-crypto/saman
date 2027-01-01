@@ -18355,6 +18355,7 @@ function _startBrowserSpeechFallback() {
     const inp = document.getElementById('aiPromptInput');
     if (inp && txt) {
       inp.value = (inp.value ? inp.value + ' ' : '') + txt;
+      _aiState._autoSpeakNext = true;
       setTimeout(() => { if (typeof sendAiAssistantMessage === 'function') sendAiAssistantMessage(); }, 180);
     }
   };
@@ -18517,6 +18518,7 @@ async function toggleAiVoiceInput() {
           const inp = document.getElementById('aiPromptInput');
           if (inp) inp.value = (inp.value ? inp.value + ' ' : '') + transcript;
           _aiSetStatus('');
+          _aiState._autoSpeakNext = true;
           if (typeof sendAiAssistantMessage === 'function') {
             sendAiAssistantMessage();
           }
@@ -18555,7 +18557,7 @@ function _pickPreferredFemaleVoice(targetLang) {
     if (!voices || !voices.length) return null;
     const isEn = targetLang === 'en';
     const langPrefix = isEn ? 'en' : 'ar';
-    const femaleRe = /(female|sara|salma|laila|mariam|hoda|zeina|fatima|noor|amira|rana|zariyah|layla|samantha|victoria|karen|zira|aria|jenny|michelle|nancy|helen|natural|neural|ar-xa-x-ard|ar-xa-x-arz|ar-xa-x-ara|ar-xa-x-arm|ar-xa-x-arw)/i;
+    const femaleRe = /(aoede|leda|kore|maya|natural|neural|wavenet|female|sara|salma|laila|mariam|hoda|zeina|fatima|noor|amira|rana|zariyah|layla|samantha|victoria|karen|zira|aria|jenny|michelle|nancy|helen|ar-xa-x-ard|ar-xa-x-arz|ar-xa-x-ara|ar-xa-x-arm|ar-xa-x-arw)/i;
     const maleRe = /(male|david|mark|george|daniel|tarik|maged|naayf|bassam|hamed|shakir|majed|omar|ali|ahmad|mohammed|alex|fred|bruce|gordon|rishi|richard|james|thomas|paul|john|guy|christopher|eric|ryan|roger|steffan|ar-xa-x-arc|ar-xa-x-are|ar-xa-x-arn)/i;
     const sameLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(langPrefix));
     const femaleSame = sameLang.find(v => femaleRe.test(v.name || '') && !maleRe.test(v.name || ''));
@@ -18643,8 +18645,8 @@ function _speakAiFallbackBrowser(text, btnEl) {
     u.lang = currentLang === 'en' ? 'en-US' : (currentLang === 'ar' ? 'ar-SA' : 'ar-IQ');
     const femaleVoice = _pickPreferredFemaleVoice(currentLang);
     if (femaleVoice) u.voice = femaleVoice;
-    u.pitch = 1.08;
-    u.rate = 0.96;
+    u.pitch = 1.04;
+    u.rate = 0.94;
 
     const stopLabelMap = { ckb: '⏹️ وەستاندن', kmr: '⏹️ ڕاوەستاندن', ar: '⏹️ إيقاف', en: '⏹️ Stop' };
     if (btnEl) {
@@ -18710,6 +18712,7 @@ async function speakAiText(text, btnEl) {
         body: JSON.stringify({
           action: 'geminiTts',
           lang: currentLang || 'ckb',
+          voice: 'Aoede',
           text: rawClean
         })
       });
@@ -18946,6 +18949,12 @@ function _aiAppendMsg(role, text, matchedProducts, previewUrls, opts) {
     speakBtn.style.cssText = 'margin-top:6px; border:1px solid var(--border); background:var(--soft-surface); color:var(--text); border-radius:999px; padding:3px 10px; font-size:11px; font-weight:700; cursor:pointer;';
     speakBtn.onclick = () => speakAiText(txtEl.textContent, speakBtn);
     msgDiv.appendChild(speakBtn);
+    if (_aiState._autoSpeakNext && !_opts.isWelcome) {
+      _aiState._autoSpeakNext = false;
+      setTimeout(() => {
+        try { speakAiText(txtEl.textContent, speakBtn); } catch (e) {}
+      }, 150);
+    }
     const _wantsContactBtns = _opts.isWelcome || /(واتس|فايبر|ڤایبەر|ماسنجر|مەسنجەر|تەلەفۆن|ژمارە|پەیوەندی|whatsapp|viber|messenger|phone|call)/i.test(String(text || ''));
     const _rawShopWa = _aiToWaNumber((state && (state.whatsapp || state.viber || state.phone)) || '');
     const _hasAlreadyRenderedBtns = txtEl.innerHTML && txtEl.innerHTML.includes('wa.me/');
@@ -19165,7 +19174,7 @@ async function sendAiAssistantMessage() {
 
   const _shopContextPrompt = _shopInfoLines.length
     ? ('[REAL SHOP CONTACT INFO — NEVER print raw phone digits or invite calls. Direct WhatsApp/Viber/Messenger buttons appear automatically below your message. When greeting or asked for contact info, include this exact note in ' + _langTargetName + ': «' + _activeNoCallLine + '»\n' +
-       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply 100% ONLY in ' + _langTargetName + ' — NEVER mix in sentences from another language! Keep your reply concise (2-4 short sentences) for fast reading. For MATCHED_IDS, ONLY include product IDs from the EXACT SAME appliance category that genuinely match; otherwise return MATCHED_IDS:[]. Customer question: ' + promptText)
+       _shopInfoLines.join('\n') + ']\n\nSTRICT: Reply 100% ONLY in ' + _langTargetName + ' — NEVER mix in sentences from another language! You are an expert technician for ALL home electrical appliances (normal & inverter refrigerators, freezers, normal & inverter split ACs, normal & automatic washing machines, dishwashers, vacuum cleaners, generators, chainsaws, microwaves, ovens, irons, blenders, water pumps, fans, heaters, water boilers). For ANY fault or error code the customer describes, clearly state: (1) the likely cause, (2) the practical fix/check step, and (3) the spare part needed (if any). Keep your reply clear and concise (2-5 short sentences) so it speaks naturally and loads fast. For MATCHED_IDS, ONLY include product IDs from the EXACT SAME appliance category that genuinely match; otherwise return MATCHED_IDS:[]. Customer question: ' + promptText)
     : ('STRICT: Reply 100% ONLY in ' + _langTargetName + '. Keep your reply concise (2-4 short sentences). Customer question: ' + promptText);
 
   const _isGreeting = /^(سڵاو|سلاو|سلام|مرحبا|هلا|اهلا|أهلا|hi|hello|hey|salam|slaw|choni|چۆنی|چۆنیت)(\s|!|\?|\.|$)/i.test(promptText);
