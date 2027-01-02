@@ -2184,12 +2184,19 @@
           <textarea id="pDesc" rows="3" class="form-input" placeholder="وردەکاری، جۆری کارکردن، گەرەنتی..."></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">وێنە یان ڤیدیۆی کاڵا لە مۆبایلەکەتەوە (تا ٦ فایل)</label>
-          <input id="pImagesFile" type="file" accept="image/*,video/*" multiple class="form-input" onchange="previewNewProductMedia(event)">
+          <label class="form-label">📷 وێنەی کاڵا (تەنها وێنە — تا ٦ وێنە)</label>
+          <input id="pImagesFile" type="file" accept="image/*" multiple class="form-input" onchange="previewNewProductMedia(event)">
+        </div>
+        <div class="form-group" style="padding:10px; border-radius:11px; border:1px dashed var(--border); background:var(--soft-surface);">
+          <label class="form-label" style="margin-bottom:6px;">🎬 ڤیدیۆی کاڵا (جیاکراوە — باشترە لە یوتوب دایبنێیت)</label>
           <div class="yt-link-row">
-            <input id="pYoutubeUrl" type="url" class="form-input" placeholder="🎬 یان لینکی ڤیدیۆی یوتوب دابنێ (https://youtu.be/...)">
+            <input id="pYoutubeUrl" type="url" class="form-input" placeholder="لینکی ڤیدیۆی یوتوب دابنێ (https://youtu.be/...)">
             <button type="button" class="sm-btn red" onclick="addYoutubeToNewProduct()">▶️ زیادکردنی یوتوب</button>
           </div>
+          <details style="margin-top:8px; font-size:12px;">
+            <summary style="cursor:pointer; color:var(--muted); font-weight:700;">📤 بارکردنی ڤیدیۆ ڕاستەوخۆ لە مۆبایلەوە (دەچێتە ImageKit)</summary>
+            <input id="pVideoFile" type="file" accept="video/*" class="form-input" style="margin-top:6px;" onchange="previewNewProductMedia(event)">
+          </details>
           <div id="newProdPreview" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"></div>
         </div>
         <div class="sound-choice-box">
@@ -2249,13 +2256,20 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">وێنە یان ڤیدیۆی پۆست (تا ٦ فایل)</label>
-          <input id="npMediaFile" type="file" accept="image/*,video/*" multiple class="form-input" onchange="previewNoteMedia(event)">
+          <label class="form-label">📷 وێنەی پۆست (تەنها وێنە — تا ٦ وێنە)</label>
+          <input id="npMediaFile" type="file" accept="image/*" multiple class="form-input" onchange="previewNoteMedia(event)">
         </div>
       </div>
-      <div class="yt-link-row" style="margin-bottom:8px;">
-        <input id="npYoutubeUrl" type="url" class="form-input" placeholder="🎬 یان لینکی ڤیدیۆی یوتوب بۆ پۆست دابنێ (https://youtu.be/...)">
-        <button type="button" class="sm-btn red" onclick="addYoutubeToTextPost()">▶️ زیادکردنی یوتوب</button>
+      <div class="form-group" style="padding:10px; border-radius:11px; border:1px dashed var(--border); background:var(--soft-surface); margin-bottom:8px;">
+        <label class="form-label" style="margin-bottom:6px;">🎬 ڤیدیۆی پۆست (جیاکراوە — باشترە لە یوتوب دایبنێیت)</label>
+        <div class="yt-link-row">
+          <input id="npYoutubeUrl" type="url" class="form-input" placeholder="لینکی ڤیدیۆی یوتوب بۆ پۆست دابنێ (https://youtu.be/...)">
+          <button type="button" class="sm-btn red" onclick="addYoutubeToTextPost()">▶️ زیادکردنی یوتوب</button>
+        </div>
+        <details style="margin-top:8px; font-size:12px;">
+          <summary style="cursor:pointer; color:var(--muted); font-weight:700;">📤 بارکردنی ڤیدیۆ ڕاستەوخۆ لە مۆبایلەوە (دەچێتە ImageKit)</summary>
+          <input id="npVideoFile" type="file" accept="video/*" class="form-input" style="margin-top:6px;" onchange="previewNoteMedia(event)">
+        </details>
       </div>
       <div id="npMediaPreview" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"></div>
       <div class="sound-choice-box">
@@ -3557,10 +3571,18 @@
     <div class="form-group">
       <label class="form-label">وێنە و ڤیدیۆی ئێستا</label>
       <div id="editMediaChips" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"></div>
-      <input id="editMediaFile" type="file" accept="image/*,video/*" multiple class="form-input" onchange="handleEditMediaAdd(event)">
-      <div class="yt-link-row">
-        <input id="editYoutubeUrl" type="url" class="form-input" placeholder="🎬 زیادکردنی لینکی ڤیدیۆی یوتوب...">
-        <button type="button" class="sm-btn red" onclick="addYoutubeToEditMedia()">▶️ زیادکردنی یوتوب</button>
+      <label class="form-label" style="margin-top:6px;">📷 زیادکردنی وێنە (تەنها وێنە)</label>
+      <input id="editMediaFile" type="file" accept="image/*" multiple class="form-input" onchange="handleEditMediaAdd(event)">
+      <div style="margin-top:8px; padding:10px; border-radius:11px; border:1px dashed var(--border); background:var(--soft-surface);">
+        <label class="form-label" style="margin-bottom:6px;">🎬 ڤیدیۆ (جیاکراوە — باشترە لە یوتوب دایبنێیت)</label>
+        <div class="yt-link-row">
+          <input id="editYoutubeUrl" type="url" class="form-input" placeholder="زیادکردنی لینکی ڤیدیۆی یوتوب...">
+          <button type="button" class="sm-btn red" onclick="addYoutubeToEditMedia()">▶️ زیادکردنی یوتوب</button>
+        </div>
+        <details style="margin-top:8px; font-size:12px;">
+          <summary style="cursor:pointer; color:var(--muted); font-weight:700;">📤 بارکردنی ڤیدیۆ ڕاستەوخۆ لە مۆبایلەوە</summary>
+          <input id="editVideoFile" type="file" accept="video/*" class="form-input" style="margin-top:6px;" onchange="handleEditMediaAdd(event)">
+        </details>
       </div>
     </div>
     <div id="editNoteCommentBox" class="sound-choice-box hidden">
@@ -11036,7 +11058,7 @@ function renderFeed() {
         const ob = Number(b.item.pinOrder) > 0 ? Number(b.item.pinOrder) : 9999;
         if (oa !== ob) return oa - ob;
       }
-      return (b.item.createdAt || 0) - (a.item.createdAt || 0);
+      return (Number(b.item.createdAt) || 0) - (Number(a.item.createdAt) || 0);
     });
   }
 
@@ -16709,7 +16731,7 @@ function renderAdminProductsManageList() {
   const box = document.getElementById('adminProductsManageList');
   const cnt = document.getElementById('adminProdManageCount');
   const tabCnt = document.getElementById('adminProdManageTabCount');
-  const list = Array.isArray(state.products) ? state.products : [];
+  const list = (Array.isArray(state.products) ? state.products.slice() : []).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
   const q = (document.getElementById('adminProdSearchQuery')?.value || '').trim().toLowerCase();
   const filtered = q
     ? list.filter(p => ((p.title || '') + ' ' + (p.model || '') + ' ' + (p.desc || '')).toLowerCase().includes(q))
