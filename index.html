@@ -1839,7 +1839,7 @@
     flex-shrink: 0 !important;
     height: 32px !important;
     padding: 0 9px !important;
-    max-width: 112px !important;
+    max-width: 175px !important;
     border-radius: 999px !important;
     border: 1.5px solid var(--primary) !important;
     background: var(--card) !important;
@@ -5305,7 +5305,7 @@ const i18n = {
     viber: '', facebook: 'پەیج', share_site_btn: 'شێرکردنی سایت', instagram: 'ئینستاگرام', telegram: 'تێلێگرام', tiktok: 'تیکتۆک', imo: 'ئیمۆ',
     tv_news_label: 'هەواڵی ڕۆژانە',
     search_placeholder: '🔍 گەڕان بە ناوی کاڵا یان مۆدێل...',
-    all_years: '📅 ساڵ', year_prefix: 'ساڵی',
+    all_years: '📅 جیاکردنەوەی ساڵەکان', year_prefix: 'ساڵی',
     unified_search_btn: 'گەڕانی کامێرا، وێنە و بارکۆد',
     reset_vision_btn: 'لابردنی گەڕانی وێنە/بارکۆد',
     search_hub_title: '📷 هەڵبژاردنی شێوازی گەڕان',
@@ -5375,7 +5375,7 @@ const i18n = {
     viber: '', facebook: 'پەیج', share_site_btn: 'بەلاڤکرنا مالپەری', instagram: 'ئینستاگرام', telegram: 'تێلێگرام', tiktok: 'تیکتۆک', imo: 'ئیمۆ',
     tv_news_label: 'نووچەیێن رۆژانە',
     search_placeholder: '🔍 لێگەریان ب ناڤێ کەلوپەلی یان مۆدێلی...',
-    all_years: '📅 سال', year_prefix: 'سالا',
+    all_years: '📅 ژێکجوداکرنا سالان', year_prefix: 'سالا',
     unified_search_btn: 'لێگەریان ب کامێرا، وێنە و بارکۆد',
     reset_vision_btn: 'راکرنا لێگەریانا وێنە/بارکۆد',
     search_hub_title: '📷 هەلبژارتنا شێوازێ لێگەریانێ',
@@ -5445,7 +5445,7 @@ const i18n = {
     viber: '', facebook: 'الصفحة', share_site_btn: 'مشاركة الموقع', instagram: 'إنستغرام', telegram: 'تيليجرام', tiktok: 'تيك توك', imo: 'إيمو',
     tv_news_label: 'أخبار يومية',
     search_placeholder: '🔍 بحث باسم القطعة أو الموديل...',
-    all_years: '📅 سنة', year_prefix: 'سنة',
+    all_years: '📅 تصنيف السنوات', year_prefix: 'سنة',
     unified_search_btn: 'بحث بالكاميرا، الصورة والباركود',
     reset_vision_btn: 'إلغاء بحث الصورة/الباركود',
     search_hub_title: '📷 اختيار طريقة البحث',
@@ -5515,7 +5515,7 @@ const i18n = {
     viber: '', facebook: 'Page', share_site_btn: 'Share Site', instagram: 'Instagram', telegram: 'Telegram', tiktok: 'TikTok', imo: 'IMO',
     tv_news_label: 'Daily News',
     search_placeholder: '🔍 Search by part name or model...',
-    all_years: '📅 Year', year_prefix: 'Year',
+    all_years: '📅 Filter by Year', year_prefix: 'Year',
     unified_search_btn: 'Camera, Photo & Barcode Search',
     reset_vision_btn: 'Clear Photo/Barcode Filter',
     search_hub_title: '📷 Choose Search Method',
@@ -5900,19 +5900,23 @@ const PART_TYPE_FILTER_ITEMS = [
     hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|بوردا|لوحة|عقل|درایڤ|درايف|مۆدیول|موديول|board|pcb|card|driver|module|da41|ebr|bn44/i],
     hasAny: [/ئینڤێ?رتە?ر|ئینفێ?تە?ر|ئیاڤێتە?ر|انفرتر|إنفرتر|انفیرتر|إنفیرتر|أنفرتر|انفتر|inverter|inv\b|driver|درایڤ|درايف|سەلاج|ثلاج|سلاج|سامسۆنگ|سامسونج|samsung|\blg\b|دايوو|دایوو|daewoo|بیکۆ|بيكو|beko|da41|ebr/i],
     notAny: [/سبلێت|سپلیت|سبلت|مکیف|مكيف|\bac\b|غەسال|غساله|غسالة|جلشۆر|washer|قاپ|جلاي|dishwash|گسک|مکنس|مكنس|12\s*v|24\s*v/i] },
-  { group: 'fridge_inv', key: 'finv_driver', ckb: 'درایڤ / مۆدیولی کۆمپرێسەری ئینڤێتەر', kmr: 'درایڤێ کۆمپرێسەرێ ئینڤێرتەر', ar: 'درايف / موديول إنفرتر ثلاجة', en: 'Inverter Driver Module',
-    hasAll: [/درایڤ|درايف|مۆدیول|موديول|driver|module|inverter|انفرتر|انفیرتر|ئینڤێ?رتە?ر|ئینفێ?تە?ر/i],
-    notAny: [/سبلێت|سپلیت|سبلت|مکیف|مكيف|\bac\b|غەسال|غساله|غسالة/i] },
-  { group: 'fridge_inv', key: 'finv_comp', ckb: 'کۆمپرێسەری ئینڤێتەری سەلاجە', kmr: 'کۆمپرێسەرێ ئینڤێرتەرێ سەلاجێ', ar: 'كمبريسر إنفرتر ثلاجة', en: 'Inverter Fridge Compressor',
+  { group: 'fridge_inv', key: 'finv_sensor', ckb: 'حساس / هەستەوەری سەلاجەی ئینڤێتەر', kmr: 'حەساسێ سەلاجەیا ئینڤێرتەر', ar: 'حساس ثلاجة إنفرتر', en: 'Inverter Fridge Sensor',
+    hasAll: [/هەستەوەر|هەستەوەور|هستور|حەساس|حساس|حصاص|حساص|سێنسەر|سنسور|sensor|ntc/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b|غەسال|غسالة|قاپ|جلاي/i],
+    fuzzyHints: ['حساس', 'حساص', 'حصاص', 'هەستەوەر', 'سێنسەر', 'sensor'] },
+  { group: 'fridge_inv', key: 'nf_damper', ckb: 'دامپەر / دەمپەر (دەرگای هەوا)', kmr: 'دامپەر / دەمپەر (دەرگەهێ هەوای)', ar: 'دامبر / دمبر (بوابة هواء ثلاجة)', en: 'Air Damper',
+    rx: /دامپەر|دەمپەر|دامپیر|دەمپیر|دامبەر|دەمبەر|دامبر|دمبر|دمپر|دامپر|دەرباز|بوابه هواء|بوابة هواء|دەرگای هەوا|damper|dampor|air gate|flap/i,
+    fuzzyHints: ['دامپەر', 'دەمپەر', 'دامبر', 'دمبر', 'دمپر', 'damper'] },
+  { group: 'fridge_inv', key: 'finv_comp', ckb: 'ماتۆڕ / کۆمپرێسەری ئینڤێتەر', kmr: 'ماتۆر / کۆمپرێسەرێ ئینڤێرتەر', ar: 'ماطور / كمبريسر إنفرتر ثلاجة', en: 'Inverter Fridge Compressor',
     hasAll: [/ماتور|ماتۆڕ|ماتۆر|ماطور|کومبریس|کۆمپرێس|کمبریسر|کمبروسر|compressor/i],
     hasAny: [/ئینڤێ?رتە?ر|ئینفێ?تە?ر|ئیاڤێتە?ر|انفرتر|انفیرتر|انفتر|inverter|inv\b|سەلاج|ثلاج|سلج|ماتور|کمبریسر/i],
     notAny: [/سبلێت|سپلیت|سبلت|مکیف|مكيف|\bac\b|غەسال|غساله|غسالة|گسک|مکنس|مۆلید|مولد/i] },
+  { group: 'fridge_inv', key: 'finv_driver', ckb: 'درایڤ / مۆدیولی کۆمپرێسەری ئینڤێتەر', kmr: 'درایڤێ کۆمپرێسەرێ ئینڤێرتەر', ar: 'درايف / موديول إنفرتر ثلاجة', en: 'Inverter Driver Module',
+    hasAll: [/درایڤ|درايف|مۆدیول|موديول|driver|module|inverter|انفرتر|انفیرتر|ئینڤێ?رتە?ر|ئینفێ?تە?ر/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مکیف|مكيف|\bac\b|غەسال|غساله|غسالة/i] },
   { group: 'fridge_inv', key: 'finv_fan', ckb: 'پانکە / فانی DCـی سەلاجە', kmr: 'فانێ DC یێ سەلاجێ', ar: 'مروحة / فان DC ثلاجة', en: 'Inverter DC Fridge Fan',
     hasAll: [/فان|پانکە|مروحة|fan/i, /12\s*v|dc|ئینڤێ?رتە?ر|انفرتر|inverter/i],
     notAny: [/سبلێت|سپلیت|مكيف|\bac\b/i] },
-  { group: 'fridge_inv', key: 'finv_sensor', ckb: 'هەستەوەری سەلاجەی ئینڤێتەر', kmr: 'حەساسێ سەلاجەیا ئینڤێرتەر', ar: 'حساس ثلاجة إنفرتر', en: 'Inverter Fridge Sensor',
-    hasAll: [/هەستەوەر|حەساس|حساس|سێنسەر|sensor/i],
-    notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b|غەسال|غسالة|قاپ|جلاي/i] },
 
   // --- غەسالەی تۆماتیک ---
   { group: 'washer_auto', key: 'wa_board', ckb: 'کارتی غەسالەی تۆماتیک', kmr: 'کارتا غەسالەیا تۆماتیک', ar: 'كارت غسالة أوتوماتيك', en: 'Auto Washer Board',
@@ -5981,9 +5985,6 @@ const PART_TYPE_FILTER_ITEMS = [
     rx: /دڕەین|درەین|تصریف|قاپی ئاو|صينية ماء|سینیی ئاو|drain|drip tray/i },
   { group: 'fridge_nofrost', key: 'nf_display_board', ckb: 'بۆردی شاشەی دەرگای سەلاجە', kmr: 'بۆردێ شاشەیا سەلاجێ', ar: 'بورد / شاشة باب ثلاجة', en: 'Fridge Display Board',
     rx: /شاشە|شاشة|کۆنتڕۆڵ پەنێڵ|دیسپڵەی|display|control panel/i },
-  { group: 'fridge_nofrost', key: 'nf_damper', ckb: 'دامپەر / دەمپەر (دەرگای هەوا)', kmr: 'دامپەر / دەمپەر (دەرگەهێ هەوای)', ar: 'دامبر / دمبر (بوابة هواء ثلاجة)', en: 'Air Damper',
-    rx: /دامپەر|دەمپەر|دامپیر|دەمپیر|دامبەر|دەمبەر|دامبر|دمبر|دمپر|دامپر|دەرباز|بوابه هواء|بوابة هواء|دەرگای هەوا|damper|dampor|air gate|flap/i,
-    fuzzyHints: ['دامپەر', 'دەمپەر', 'دامبر', 'دمبر', 'دمپر', 'damper'] },
   { group: 'fridge_std', key: 'std_freezer_parts', ckb: 'پارچەی موجەمیدە (سەبەتە، قفڵ، لاستیک)', kmr: 'پارچەیێن موجەمیدێ', ar: 'قطع مجمدة / فريزر', en: 'Freezer Spare Parts',
     rx: /موجەمید|موجمد|مجمدە|مجمدة|فریزر|فريزر|سەبەت|سلة|freezer/i,
     fuzzyHints: ['موجەمیدە', 'مجمدة', 'فریزر', 'freezer'] },
