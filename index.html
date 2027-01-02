@@ -1837,13 +1837,14 @@
 
   .inline-year-pill {
     flex-shrink: 0 !important;
-    height: 36px !important;
-    padding: 0 12px !important;
+    height: 32px !important;
+    padding: 0 9px !important;
+    max-width: 112px !important;
     border-radius: 999px !important;
     border: 1.5px solid var(--primary) !important;
     background: var(--card) !important;
     color: var(--primary) !important;
-    font-size: 12px !important;
+    font-size: 11px !important;
     font-weight: 900 !important;
     cursor: pointer;
     margin: 0 !important;
@@ -5304,7 +5305,7 @@ const i18n = {
     viber: '', facebook: 'پەیج', share_site_btn: 'شێرکردنی سایت', instagram: 'ئینستاگرام', telegram: 'تێلێگرام', tiktok: 'تیکتۆک', imo: 'ئیمۆ',
     tv_news_label: 'هەواڵی ڕۆژانە',
     search_placeholder: '🔍 گەڕان بە ناوی کاڵا یان مۆدێل...',
-    all_years: '📅 هەموو ساڵەکان (٢٠٢٦ - ٢١٠٠)', year_prefix: 'ساڵی',
+    all_years: '📅 ساڵ', year_prefix: 'ساڵی',
     unified_search_btn: 'گەڕانی کامێرا، وێنە و بارکۆد',
     reset_vision_btn: 'لابردنی گەڕانی وێنە/بارکۆد',
     search_hub_title: '📷 هەڵبژاردنی شێوازی گەڕان',
@@ -5374,7 +5375,7 @@ const i18n = {
     viber: '', facebook: 'پەیج', share_site_btn: 'بەلاڤکرنا مالپەری', instagram: 'ئینستاگرام', telegram: 'تێلێگرام', tiktok: 'تیکتۆک', imo: 'ئیمۆ',
     tv_news_label: 'نووچەیێن رۆژانە',
     search_placeholder: '🔍 لێگەریان ب ناڤێ کەلوپەلی یان مۆدێلی...',
-    all_years: '📅 هەمی سال (٢٠٢٦ - ٢١٠٠)', year_prefix: 'سالا',
+    all_years: '📅 سال', year_prefix: 'سالا',
     unified_search_btn: 'لێگەریان ب کامێرا، وێنە و بارکۆد',
     reset_vision_btn: 'راکرنا لێگەریانا وێنە/بارکۆد',
     search_hub_title: '📷 هەلبژارتنا شێوازێ لێگەریانێ',
@@ -5444,7 +5445,7 @@ const i18n = {
     viber: '', facebook: 'الصفحة', share_site_btn: 'مشاركة الموقع', instagram: 'إنستغرام', telegram: 'تيليجرام', tiktok: 'تيك توك', imo: 'إيمو',
     tv_news_label: 'أخبار يومية',
     search_placeholder: '🔍 بحث باسم القطعة أو الموديل...',
-    all_years: '📅 كل السنوات (٢٠٢٦ - ٢١٠٠)', year_prefix: 'سنة',
+    all_years: '📅 سنة', year_prefix: 'سنة',
     unified_search_btn: 'بحث بالكاميرا، الصورة والباركود',
     reset_vision_btn: 'إلغاء بحث الصورة/الباركود',
     search_hub_title: '📷 اختيار طريقة البحث',
@@ -5514,7 +5515,7 @@ const i18n = {
     viber: '', facebook: 'Page', share_site_btn: 'Share Site', instagram: 'Instagram', telegram: 'Telegram', tiktok: 'TikTok', imo: 'IMO',
     tv_news_label: 'Daily News',
     search_placeholder: '🔍 Search by part name or model...',
-    all_years: '📅 All Years (2026 - 2100)', year_prefix: 'Year',
+    all_years: '📅 Year', year_prefix: 'Year',
     unified_search_btn: 'Camera, Photo & Barcode Search',
     reset_vision_btn: 'Clear Photo/Barcode Filter',
     search_hub_title: '📷 Choose Search Method',
@@ -5877,13 +5878,13 @@ let selectedPartTypeFilter = 'all';
 
 const PART_TYPE_GROUP_LABELS = {
   fridge_inv: { ckb: '⚡ سەلاجەی ئینڤێتەر', kmr: '⚡ سەلاجەیا ئینڤێرتەر', ar: '⚡ ثلاجة إنفرتر', en: '⚡ Inverter Fridge' },
-  fridge_std: { ckb: '🧊 سەلاجەی عادی', kmr: '🧊 سەلاجەیا عادی', ar: '🧊 ثلاجة عادية', en: '🧊 Normal Fridge' },
+  fridge_std: { ckb: '🧊 سەلاجەی عادی و موجەمیدە', kmr: '🧊 سەلاجەیا عادی و موجەمیدە', ar: '🧊 ثلاجة عادية ومجمدة', en: '🧊 Normal Fridge & Freezer' },
   fridge_nofrost: { ckb: '❄️ سەلاجەی هەوایی / نۆفرۆست', kmr: '❄️ سەلاجەیا هەوایی / نۆفرۆست', ar: '❄️ ثلاجة هوائية / نوفروست', en: '❄️ No-Frost Fridge' },
+  split_inv: { ckb: '⚡ سبلێتی ئینڤێتەر', kmr: '⚡ سپلیتێ ئینڤێرتەر', ar: '⚡ سبلت إنفرتر', en: '⚡ Inverter Split AC' },
+  split_ac: { ckb: '💨 سبلێتی عادی', kmr: '💨 سپلیتێ عادی', ar: '💨 سبلت عادي', en: '💨 Normal Split AC' },
   washer_auto: { ckb: '🤖 غەسالەی تۆماتیک', kmr: '🤖 غەسالەیا تۆماتیک', ar: '🤖 غسالة أوتوماتيك', en: '🤖 Automatic Washer' },
   washer_std: { ckb: '🧺 غەسالەی عادی', kmr: '🧺 غەسالەیا عادی', ar: '🧺 غسالة عادية', en: '🧺 Normal Washer' },
   washer: { ckb: '🧺 پارچەی غەسالە (گشت)', kmr: '🧺 پارچەیێن غەسالێ', ar: '🧺 قطع غسالات (عام)', en: '🧺 Washer Parts' },
-  split_inv: { ckb: '⚡ سبلێتی ئینڤێتەر', kmr: '⚡ سپلیتێ ئینڤێرتەر', ar: '⚡ سبلت إنفرتر', en: '⚡ Inverter Split AC' },
-  split_ac: { ckb: '💨 سبلێتی عادی', kmr: '💨 سپلیتێ عادی', ar: '💨 سبلت عادي', en: '💨 Normal Split AC' },
   dishwasher: { ckb: '🍽️ قاپشۆر', kmr: '🍽️ قاپشۆر', ar: '🍽️ جلاية صحون', en: '🍽️ Dishwasher' },
   vacuum: { ckb: '🧹 گسکی کارەبایی', kmr: '🧹 گسکێ کارەبایی', ar: '🧹 مكنسة كهربائية', en: '🧹 Vacuum Cleaner' },
   generator: { ckb: '⚡ مۆلیدەی کارەبا', kmr: '⚡ مۆلیدەیا کارەبێ', ar: '⚡ مولد كهرباء', en: '⚡ Electric Generator' },
@@ -5964,7 +5965,8 @@ const PART_TYPE_FILTER_ITEMS = [
   { group: 'fridge_std', key: 'std_door_gasket', ckb: 'لاستیک و قاڵبی دەرگای سەلاجە', kmr: 'لاستیکا دەرگەهێ سەلاجێ', ar: 'لاستيك / إطار باب ثلاجة', en: 'Fridge Door Gasket',
     rx: /لاستیک|لاستيك|کێشی دەرگا|دەرگای سەلاج|ربلة باب|جوان|gasket|door seal/i },
   { group: 'fridge_std', key: 'std_switch_led', ckb: 'سویچ دەرگا و گڵۆپ / لێد', kmr: 'سویچێ دەرگەهی و لێد', ar: 'سويتش باب ومصباح / ليد', en: 'Door Switch & LED Light',
-    rx: /سویچ|سويتش|دوگمە|لێد|ليد|گڵۆپ|مصباح|ڕووناکی|انارة|led|switch|light/i },
+    rx: /سویچ|سويتش|دوگمە|لێد|لید|ليد|گڵۆپ|گلوپ|کلۆپ|لامپ|مصباح|ڕووناکی|انارة|اناره|led|switch|light|bulb|lamp/i,
+    fuzzyHints: ['لێد', 'لید', 'ليد', 'گڵۆپ', 'سویچ', 'switch', 'led'] },
   { group: 'fridge_std', key: 'std_filter_drier', ckb: 'فلتەر و وشککەرەوە (درایر)', kmr: 'فلتەر و وشککەر (درایەر)', ar: 'فلتر ومجفف ثلاجة', en: 'Filter Drier',
     rx: /وشککەر|درایەر|دراير|مجفف|فلتر|فلتەر|filter drier|drier/i },
   { group: 'fridge_std', key: 'std_evaporator', ckb: 'ئێڤاپۆرەیتەر / موبەخیر', kmr: 'موبەخیر / ئێڤاپۆرەیتەر', ar: 'مبخر / فريزر ثلاجة', en: 'Evaporator Coil',
@@ -5979,8 +5981,12 @@ const PART_TYPE_FILTER_ITEMS = [
     rx: /دڕەین|درەین|تصریف|قاپی ئاو|صينية ماء|سینیی ئاو|drain|drip tray/i },
   { group: 'fridge_nofrost', key: 'nf_display_board', ckb: 'بۆردی شاشەی دەرگای سەلاجە', kmr: 'بۆردێ شاشەیا سەلاجێ', ar: 'بورد / شاشة باب ثلاجة', en: 'Fridge Display Board',
     rx: /شاشە|شاشة|کۆنتڕۆڵ پەنێڵ|دیسپڵەی|display|control panel/i },
-  { group: 'fridge_nofrost', key: 'nf_damper', ckb: 'دامپەر / دەرگای هەوای ناوەوە', kmr: 'دامپەرێ هەوایێ سەلاجێ', ar: 'دامبر / بوابة هواء ثلاجة', en: 'Air Damper',
-    rx: /دامپەر|دامبر|بوابه هواء|دەرگای هەوا|damper/i },
+  { group: 'fridge_nofrost', key: 'nf_damper', ckb: 'دامپەر / دەمپەر (دەرگای هەوا)', kmr: 'دامپەر / دەمپەر (دەرگەهێ هەوای)', ar: 'دامبر / دمبر (بوابة هواء ثلاجة)', en: 'Air Damper',
+    rx: /دامپەر|دەمپەر|دامپیر|دەمپیر|دامبەر|دەمبەر|دامبر|دمبر|دمپر|دامپر|دەرباز|بوابه هواء|بوابة هواء|دەرگای هەوا|damper|dampor|air gate|flap/i,
+    fuzzyHints: ['دامپەر', 'دەمپەر', 'دامبر', 'دمبر', 'دمپر', 'damper'] },
+  { group: 'fridge_std', key: 'std_freezer_parts', ckb: 'پارچەی موجەمیدە (سەبەتە، قفڵ، لاستیک)', kmr: 'پارچەیێن موجەمیدێ', ar: 'قطع مجمدة / فريزر', en: 'Freezer Spare Parts',
+    rx: /موجەمید|موجمد|مجمدە|مجمدة|فریزر|فريزر|سەبەت|سلة|freezer/i,
+    fuzzyHints: ['موجەمیدە', 'مجمدة', 'فریزر', 'freezer'] },
   { group: 'fridge_nofrost', key: 'nf_bimetal', ckb: 'بایمیتاڵ / تێرمۆفیوز / سێرمافیوز', kmr: 'بایمیتاڵ / تێرمۆفیوز', ar: 'بايميتال / ثرموفيوز ثلاجة', en: 'Bimetal / Thermal Fuse',
     rx: /بایمیتاڵ|بایمتال|بايميتال|تێرمۆفیوز|ترموفيوز|ثرموفيوز|سێرمافیوز|سەرمافیوز|فیوز|فيوز|bimetal|thermal fuse|fuse/i },
   { group: 'fridge_nofrost', key: 'nf_icemaker', ckb: 'یەخساز / ئایسمەیکەر و شەمعەی ئاو', kmr: 'یەخساز و شەمعەیا ئاڤێ', ar: 'صانع ثلج وفلتر ماء ثلاجة', en: 'Ice Maker & Water Filter',
@@ -5992,9 +5998,10 @@ const PART_TYPE_FILTER_ITEMS = [
   { group: 'fridge_nofrost', key: 'nf_board', ckb: 'کارتی سەلاجەی هەوایی / بۆرد', kmr: 'کارتا سەلاجەیا هەوایی / بۆرد', ar: 'كارت / بورد ثلاجة هوائية', en: 'No-Frost Fridge Board',
     hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|عقل|board|pcb/i],
     notAny: [/غەسال|غسالة|غساله|جلشۆر|washer|سبلێت|سپلیت|سبلت|مكيف|\bac\b|قاپ|جلاي|dishwash|گسک|مكنسة|12\s*v|24\s*v/i] },
-  { group: 'fridge_nofrost', key: 'nf_defrost_sensor', ckb: 'هەستەوەر / سێنسەری دیفرۆست', kmr: 'حەساسێ دیفرۆستێ', ar: 'حساس ديفروست', en: 'Defrost Sensor',
-    hasAll: [/هەستەوەر|هەستەوەور|حەساس|حساس|حصاص|حساص|سێنسەر|دیفرۆست|ديفروست|defrost|sensor/i],
-    notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b|غەسال|غسالة|قاپ|جلاي/i] },
+  { group: 'fridge_nofrost', key: 'nf_defrost_sensor', ckb: 'هەستەوەر / حساس / سێنسەری دیفرۆست', kmr: 'حەساسێ دیفرۆستێ', ar: 'حساس / حساص ديفروست', en: 'Defrost Sensor',
+    hasAll: [/هەستەوەر|هەستەوەور|هستور|حەساس|حساس|حصاص|حساص|سێنسەر|سنسور|دیفرۆست|دیفروست|ديفروست|defrost|sensor|ntc|probe/i],
+    notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b|غەسال|غسالة|قاپ|جلاي/i],
+    fuzzyHints: ['هەستەوەر', 'حساس', 'حساص', 'حصاص', 'دیفرۆست', 'سێنسەر', 'sensor', 'defrost'] },
   { group: 'fridge_nofrost', key: 'nf_heater', ckb: 'هیتەری سەلاجە', kmr: 'هیتەرێ سەلاجێ', ar: 'هيتر ثلاجة', en: 'Defrost Heater',
     hasAll: [/هیتەر|هيتر|heater/i],
     notAny: [/غەسال|غسالة|قاپ|جلاي|ئاوگەرم|بۆیلەر|سخان|مایکرۆ/i] },
@@ -6005,8 +6012,6 @@ const PART_TYPE_FILTER_ITEMS = [
   { group: 'fridge_nofrost', key: 'nf_fan', ckb: 'پانکە و ماتۆڕی پانکەی سەلاجە', kmr: 'پانکە و ماتۆرێ پانکا سەلاجێ', ar: 'مروحة وماطور مروحة ثلاجة', en: 'Fridge Fan Motor',
     hasAll: [/پانکە|پانک|پانك|پەروانە|مروحة|مروحه|fan/i],
     notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b/i] },
-  { group: 'fridge_nofrost', key: 'nf_damper', ckb: 'دامپەر (دەرگای هەوا)', kmr: 'دامپەر (دەرگەهێ هەوای)', ar: 'دامبر (بوابة هواء)', en: 'Air Damper',
-    rx: /دامپەر|دامبر|damper/i },
   { group: 'fridge_nofrost', key: 'nf_inv_board', ckb: 'کارتی ئینڤێتەری سەلاجە', kmr: 'کارتا ئینڤێرتەرا سەلاجێ', ar: 'كارت إنفرتر ثلاجة', en: 'Fridge Inverter Board',
     hasAll: [/کارت|كارت|بۆڕد|بۆرد|بورد|board|pcb/i, /ئینڤ|إنفر|انفر|invert/i],
     notAny: [/سبلێت|سپلیت|سبلت|مكيف|\bac\b|غەسال|غسالة/i] },
@@ -6174,6 +6179,43 @@ function _normKuArPart(raw) {
     .replace(/[ژز]/g, 'ز');
 }
 
+function _fuzzyEditDist(a, b, maxD) {
+  if (a === b) return 0;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > maxD) return maxD + 1;
+  let prev = new Array(lb + 1);
+  for (let j = 0; j <= lb; j++) prev[j] = j;
+  for (let i = 1; i <= la; i++) {
+    let cur = [i];
+    let rowMin = cur[0];
+    for (let j = 1; j <= lb; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > maxD) return maxD + 1;
+    prev = cur;
+  }
+  return prev[lb];
+}
+
+function fuzzyTokenMatchInText(queryToken, text) {
+  const qt = _normKuArPart(queryToken).replace(/[^a-z0-9؀-ۿ]/g, '');
+  if (!qt || qt.length < 2) return false;
+  const hay = _normKuArPart(text);
+  if (hay.includes(qt)) return true;
+  if (qt.length < 3) return false;
+  const maxD = qt.length >= 6 ? 2 : 1;
+  const words = hay.split(/[^a-z0-9؀-ۿ]+/).filter(Boolean);
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w.length < 3) continue;
+    if (Math.abs(w.length - qt.length) <= maxD && _fuzzyEditDist(qt, w, maxD) <= maxD) return true;
+  }
+  return false;
+}
+
 function productMatchesPartType(p, typeKey) {
   if (!typeKey || typeKey === 'all') return true;
   const rule = PART_TYPE_FILTER_ITEMS.find(it => it.key === typeKey);
@@ -6184,10 +6226,16 @@ function productMatchesPartType(p, typeKey) {
 
   if (rule.catOnly && p.cat && !rule.catOnly.includes(p.cat)) return false;
   if (rule.notAny && rule.notAny.some(testRx)) return false;
-  if (rule.rx) return testRx(rule.rx);
-  if (rule.hasAll && !rule.hasAll.every(testRx)) return false;
-  if (rule.hasAny && !rule.hasAny.some(testRx)) return false;
-  return true;
+  if (rule.rx) {
+    if (testRx(rule.rx)) return true;
+    if (Array.isArray(rule.fuzzyHints) && rule.fuzzyHints.some(h => fuzzyTokenMatchInText(h, rawText))) return true;
+    return false;
+  }
+  const hasAllOk = !rule.hasAll || rule.hasAll.every(testRx);
+  const hasAnyOk = !rule.hasAny || rule.hasAny.some(testRx);
+  if (hasAllOk && hasAnyOk) return true;
+  if (Array.isArray(rule.fuzzyHints) && rule.fuzzyHints.some(h => fuzzyTokenMatchInText(h, rawText))) return true;
+  return false;
 }
 
 function populateAllYearDropdowns() {
@@ -10872,13 +10920,22 @@ function normalizeCrossLangSearchText(raw) {
   // Normalize common Iraqi Arabic / Kurdish spelling variants BEFORE folding letters
   s = s
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/حصاص|حساص|حساس|حەساس|هەستەوەور|هەستەوەر|هستوور|هستور|سێنسەر|سنسور/g, ' حساس دیفروست ')
-    .replace(/بۆڕد|بۆرد|بوردة|بورد|کارت|كارت/g, ' كارت بورد ثلاجه ')
-    .replace(/سەلاجە|سلاجە|ثلاجة|ثلاجه|سلاجه/g, ' ثلاجه ')
-    .replace(/ماتۆڕ|ماتور|ماطور|كمبريسر|كومبريسر|کۆمپرێسەر|بزوێنەر/g, ' ماطور كمبريسر ')
-    .replace(/غەسالە|غساله|غسالة|جلشۆر|جلشور/g, ' غساله ')
-    .replace(/قاپشۆر|قاپشور|جلاية|جلايه/g, ' جلايه ')
-    .replace(/سبلێت|سپلیت|سبلت/g, ' سبلت ');
+    .replace(/حصاص|حساص|حساس|حەساس|هەستەوەور|هەستەوەر|هستوور|هستور|سێنسەر|سنسور|sensor/g, ' حساس دیفروست sensor ')
+    .replace(/دامپەر|دەمپەر|دامپیر|دەمپیر|دامبەر|دەمبەر|دامبر|دمبر|دمپر|دامپر|damper/g, ' دامبر damper ')
+    .replace(/لێد|لید|ليد|گڵۆپ|گلوپ|کلۆپ|لامپ|مصباح|led|bulb|lamp/g, ' ليد led ')
+    .replace(/بۆڕد|بۆرد|بوردة|بورد|کارت|كارت|board|pcb/g, ' كارت بورد board ')
+    .replace(/سەلاجە|سلاجە|ثلاجة|ثلاجه|سلاجه|fridge|refrigerator/g, ' ثلاجه fridge ')
+    .replace(/موجەمیدە|موجەمید|مجمدة|مجمده|فریزر|فريزر|freezer/g, ' مجمده freezer ')
+    .replace(/ماتۆڕ|ماتۆر|ماتور|ماطور|مۆتۆر|مۆتۆڕ|كمبريسر|كومبريسر|کۆمپرێسەر|کۆمپرێسۆر|بزوێنەر|compressor|motor/g, ' ماطور كمبريسر compressor motor ')
+    .replace(/ترمۆستات|تێرمۆستات|ثرموستات|ترموشتات|thermostat/g, ' ثرموستات thermostat ')
+    .replace(/ڕیڵەی|ریلی|ريلي|ئۆڤەرلۆد|اوفرلود|أوفرلود|relay|overload/g, ' ريلي اوفرلود relay overload ')
+    .replace(/کاپاسیتۆر|كاباستور|كاباسيتور|متسعة|مكثف|capacitor/g, ' كاباستور capacitor ')
+    .replace(/پانکە|پانک|فان|مروحة|مروحه|fan/g, ' مروحه فان fan ')
+    .replace(/هیتەر|هيتر|heater/g, ' هيتر heater ')
+    .replace(/تایمەر|تايمر|timer/g, ' تايمر timer ')
+    .replace(/غەسالە|غساله|غسالة|جلشۆر|جلشور|washer/g, ' غساله washer ')
+    .replace(/قاپشۆر|قاپشور|جلاية|جلايه|dishwasher/g, ' جلايه dishwasher ')
+    .replace(/سبلێت|سپلیت|سبلت|مکیف|مكيف/g, ' سبلت ac ');
   s = s
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/[ىيێ]/g, 'ی')
@@ -10946,7 +11003,12 @@ function renderFeed() {
         const qNorm = normalizeCrossLangSearchText(q);
         const hay = buildCrossLangSearchHaystack([p.title || '', p.model || '', p.desc || '', String(pYear || '')]);
         const hayRaw = ((p.title || '') + ' ' + (p.model || '') + ' ' + (p.desc || '') + ' ' + pYear).toLowerCase();
-        if (!hayRaw.includes(q) && !hay.includes(qNorm)) return;
+        const exactOk = hayRaw.includes(q) || hay.includes(qNorm);
+        if (!exactOk) {
+          const qWords = q.split(/\s+/).filter(w => w.length >= 2);
+          const fuzzyOk = qWords.length > 0 && qWords.every(qw => fuzzyTokenMatchInText(qw, hayRaw) || fuzzyTokenMatchInText(qw, hay));
+          if (!fuzzyOk) return;
+        }
       }
       combined.push({ kind: 'product', item: p });
     });
@@ -10991,7 +11053,23 @@ function renderFeed() {
       feed.innerHTML = '<div class="box-card" style="text-align:center; color:var(--muted); padding:26px;">⏳ پەیوەندی بە سێرڤەری داتاکانەوە کێشەی هەیە (' + escapeHtml(window._lastDbPullError) + ')؛ تکایە کەمێکی تر هەوڵبدەرەوە.</div>';
       return;
     }
-    feed.innerHTML = '<div class="box-card" style="text-align:center; color:var(--muted); padding:26px;">' + t.empty_feed + '</div>';
+    const aiHintBtnLbl = ({
+      ckb: '🤖 گەڕانی زیرەک لە وێنە و ناوەکانی سایتەکە',
+      kmr: '🤖 لێگەڕیانا زیرەک د وێنە و ناڤێن سایتێ دا',
+      ar: '🤖 بحث ذكي بالذكاء الاصطناعي في صور وأسماء الموقع',
+      en: '🤖 Smart AI Search across site photos & titles'
+    })[currentLang] || '🤖 گەڕانی زیرەک لە وێنە و ناوەکانی سایتەکە';
+    const aiNoMatchSub = ({
+      ckb: 'ئەگەر ناوەکە لەسەر کاڵاکە نەنووسرابێت یان جیاواز بێت، کلیک لێرە بکە تا بە زیرەکی دەستکرد لە وێنە و مۆدێلەکاندا بۆت بدۆزێتەوە:',
+      kmr: 'ئەگەر ناڤ ل سەر کاڵای نەهاتبیتە نڤیسین، ل ڤێرە کلیک بکە دا ب زیرەکیا دەستکرد د وێنەیان دا ببینیت:',
+      ar: 'إذا لم يكن الاسم مكتوباً على القطعة أو كان مختلفاً، اضغط هنا ليبحث الذكاء الاصطناعي في الصور والموديلات:',
+      en: 'If a part has no caption or a different name, tap below to let AI scan photos & models:'
+    })[currentLang] || '';
+    feed.innerHTML = '<div class="box-card" style="text-align:center; color:var(--muted); padding:26px;">' +
+      '<div style="font-size:14px; font-weight:800; margin-bottom:8px;">' + t.empty_feed + '</div>' +
+      (aiNoMatchSub ? '<p style="font-size:12px; color:var(--muted); margin:0 0 12px;">' + aiNoMatchSub + '</p>' : '') +
+      '<button type="button" class="sm-btn blue" onclick="openAiAssistantModal(); setTimeout(()=>{ const inp=document.getElementById(\'aiPromptInput\'); if(inp){ const sq=(document.getElementById(\'searchInput\')||{}).value||\'\'; inp.value = sq ? sq : \'\'; inp.focus(); }}, 180);">' + aiHintBtnLbl + '</button>' +
+      '</div>';
     return;
   }
 
